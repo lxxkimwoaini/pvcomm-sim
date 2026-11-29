@@ -26,13 +26,20 @@ from pvcomm.storage.parquet import iter_jsonl, source_hash
 def fixed_assignments(rows: list[dict[str, Any]], protocol: dict[str, Any]) -> list[dict[str, Any]]:
     """Reuse connected provenance groups, then apply the user's pre-frozen roles."""
     previous = {r["run_id"]: r for r in protocol["development_assignment"]["runs"]}
+    date_roles = dict(protocol.get("date_roles", {}))
+    for date in protocol["test_dates"]:
+        if date in date_roles and date_roles[date] != "test":
+            raise ValueError("reserved test date cannot change role")
+        date_roles[date] = "test"
+    if set(date_roles.values()) - {"train", "validation", "test"}:
+        raise ValueError("invalid frozen date role")
     catalogue = {r["run_id"]: r for r in rows}
     assignments = split_records(rows, 20261127)
     keys: dict[str, set[str]] = defaultdict(set)
     for row in assignments:
         record = catalogue[row["run_id"]]
         dates = {k.rsplit(":", 1)[-1] for k in record["group_keys"] if k.startswith("weather:")}
-        heldout = bool(dates.intersection(protocol["test_dates"]))
+        heldout = any(date_roles.get(d) == "test" for d in dates)
         if row["run_id"] in previous:
             if heldout:
                 raise ValueError("development run overlaps held-out source")
@@ -40,9 +47,10 @@ def fixed_assignments(rows: list[dict[str, Any]], protocol: dict[str, Any]) -> l
                 "validation" if previous[row["run_id"]]["partition"] == "validation" else "train"
             )
         else:
-            if heldout and not dates.issubset(set(protocol["test_dates"])):
-                raise ValueError("test segment crosses an unfrozen weather date")
-            row["partition"] = "test" if heldout else "train"
+            roles = {date_roles.get(d, "train") for d in dates}
+            if len(roles) != 1 or (heldout and not dates.issubset(date_roles)):
+                raise ValueError("segment crosses an unfrozen or incompatible weather date role")
+            row["partition"] = next(iter(roles)) if roles else "train"
         for key in [f"run:{row['run_id']}", *row["group_keys"]]:
             keys[key].add(row["partition"])
     if any(len(parts) != 1 for parts in keys.values()):
