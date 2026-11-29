@@ -58,6 +58,36 @@ def fixed_assignments(rows: list[dict[str, Any]], protocol: dict[str, Any]) -> l
     return assignments
 
 
+def collect_records(
+    old: list[dict[str, Any]], roots: list[Path], relocations: dict[str, str]
+) -> list[dict[str, Any]]:
+    """Reinspect losslessly relocated evidence; index a run only once at one path."""
+    records = []
+    for record in old:
+        if record.get("eligible") and record["site_count"] != 3:
+            record = dict(record, eligible=False, reasons=["historical_ten_site_index_only"])
+        elif record.get("eligible") and relocations:
+            if record["run_id"] not in relocations:
+                raise ValueError("development evidence relocation missing")
+            record = inspect_run(Path(relocations[record["run_id"]]))
+        records.append(record)
+    seen = {r["run_id"]: Path(r["path"]).resolve() for r in records if r.get("eligible")}
+    for directory in sorted(run_directories(roots)):
+        try:
+            record = inspect_run(directory)
+        except (OSError, ValueError, KeyError) as exc:
+            record = dict(path=str(directory), eligible=False, reasons=[f"incomplete:{exc}"])
+        if record.get("eligible"):
+            identity = record["run_id"]
+            if identity in seen:
+                if seen[identity] != directory.resolve():
+                    raise ValueError("duplicate valid run identity at different evidence paths")
+                continue
+            seen[identity] = directory.resolve()
+        records.append(record)
+    return records
+
+
 def export_snapshot(plan: Path, production: Path, root: Path) -> dict[str, Any]:
     began = time.monotonic()
     if code_record()["code_dirty"]:
@@ -72,17 +102,15 @@ def export_snapshot(plan: Path, production: Path, root: Path) -> dict[str, Any]:
     if source_hash(development / "release.json") != protocol["development_release_sha256"]:
         raise ValueError("frozen development release changed")
     old = list(iter_jsonl([development / "runs.jsonl"]))
-    records = []
-    for record in old:
-        if record.get("eligible") and record["site_count"] != 3:
-            record = dict(record, eligible=False, reasons=["historical_ten_site_index_only"])
-        records.append(record)
-    for directory in sorted(run_directories([production])):
-        try:
-            record = inspect_run(directory)
-        except (OSError, ValueError, KeyError) as exc:
-            record = dict(path=str(directory), eligible=False, reasons=[f"incomplete:{exc}"])
-        records.append(record)
+    roots = [Path(p) for p in protocol.get("production_roots", [str(production)])]
+    records = collect_records(old, roots, protocol.get("run_relocations", {}))
+    weather_sources = protocol.get("weather_sources", {})
+    for expected, directory in weather_sources.items():
+        if source_hash(Path(directory) / "weather.json") != expected:
+            raise ValueError("relocated weather source hash mismatch")
+    for record in records:
+        if record.get("eligible") and record["weather"]["sha256"] in weather_sources:
+            record["files"]["weather"] = weather_sources[record["weather"]["sha256"]]
     eligible = [r for r in records if r.get("eligible")]
     if len({r["run_id"] for r in eligible}) != len(eligible):
         raise ValueError("duplicate valid run identity")
@@ -154,6 +182,9 @@ def export_snapshot(plan: Path, production: Path, root: Path) -> dict[str, Any]:
             runs=[
                 dict(
                     run_id=r["run_id"],
+                    evidence_root=r["path"],
+                    evidence_manifest=str(Path(r["path"]) / "manifest.json"),
+                    code_version=r["code_version"],
                     files=r["files"],
                     label_path=r["label_path"],
                     evidence_sha256=r["evidence_sha256"],
@@ -188,12 +219,20 @@ def export_snapshot(plan: Path, production: Path, root: Path) -> dict[str, Any]:
         Counter(c for r in formal if r["violation_stations"] > 0 for c in r["fault_types"])
     )
     measured = sum((run_bounds(r)[2] - run_bounds(r)[1]) / 3.6e12 for r in normal)
+    normal_dates = sorted({r["weather"]["source_start"][:10] for r in normal})
+    faults = ("A01", "A02", "A04", "A05", "A06", "A08")
+    complete = (
+        measured >= 168 - 1e-9
+        and len(normal_dates) >= 7
+        and all(coverage.get(c, 0) > 0 for c in faults)
+    )
     result = dict(
         version="1.0",
-        status="first_validated_delivery_targets_in_progress",
+        status="formal_delivery" if complete else "first_validated_delivery_targets_in_progress",
         evaluation="formal_test_sealed_no_models_evaluated",
         **code_record(),
         production_simulation_code=protocol["code_version"],
+        simulation_code_versions=sorted({r["code_version"] for r in eligible}),
         protocol_sha256=source_hash(plan / "protocol.json"),
         eligible_three_site_runs=len(eligible),
         original_basis_runs=106,
@@ -204,6 +243,13 @@ def export_snapshot(plan: Path, production: Path, root: Path) -> dict[str, Any]:
             for p in ("train", "validation", "test")
         },
         independent_test_positive_runs=coverage,
+        independent_runs_by_fault=dict(Counter(c for r in eligible for c in r["fault_types"])),
+        independent_positive_runs_by_fault=dict(
+            Counter(c for r in eligible if r["violation_stations"] > 0 for c in r["fault_types"])
+        ),
+        normal_weather_dates=normal_dates,
+        normal_weather_date_count=len(normal_dates),
+        date_roles=protocol.get("date_roles", {}),
         normal_postwarmup_hours=measured,
         normal_target_hours=168,
         initial_normal_production_target_hours=24,
@@ -218,12 +264,13 @@ def export_snapshot(plan: Path, production: Path, root: Path) -> dict[str, Any]:
     for name in ("v10-dataset.md", "data-dictionary-v05.md", "data-dictionary-v051.md"):
         shutil.copyfile(docs / name, root / name)
     text = [
-        "# PVComm V1.0 首批正式数据",
+        "# PVComm V1.0 正式数据" if complete else "# PVComm V1.0 首批正式数据",
         "",
         "独立测试已封存，不用于调参或方法选择。",
         "",
         f"有效三站运行{len(eligible)}，独立测试阳性运行{coverage}。",
-        f"合格纯正常运行预热后累计{measured:.6f}小时，168小时尚未完成。",
+        f"合格纯正常运行预热后累计{measured:.6f}小时，目标168小时；"
+        f"尚缺{max(0, 168 - measured):.6f}小时，历史日期{len(normal_dates)}个。",
         "历史十站仅索引，原始证据不复制、不改写。各尺度13项独立QC通过。",
         "独立日期片段具有独立初始化和真实起止，不是连续一周实测。",
         "",

@@ -1,5 +1,15 @@
 # V1.0正式数据读取与生产续跑
 
+2026-11-29当前主线为实验室服务器[多日期生产](plans/2026-11-29-server-week.md)：旧正常28.783333小时，新279段139.216667小时，先8路真实门禁后12路。6月18日完整validation、20日完整正常test，27～29日异常test封存；三尺度及M0/M1/M2保持。WSL生产已按用户要求停止，**不要执行下文历史WSL生产续跑命令**。旧训练快照仍可读取，但尚不包含服务器新增全部证据。
+
+服务器计划`/home/zy/pvcomm-data/plans/v10_server_week_s1`，原件在对应runs目录。协调器必须先核对PID/start_ticks确已退出才能以同一冻结外置server_week.py control --plan原计划 --resume续跑；不能重复启动活跃Worker。每任务独立锁和有限两次尝试账本保持，不改批次并发1。parallel-index.json记录实际已QC小时，计划任务不算完成。
+
+旧WSL有效三站原件通过transfer_valid_runs.py无损转运，独立transfer-manifest.json保留原路径/新路径/每文件SHA，接收方逐文件验证，原件保留。中断转运目录不得作为已验证输入，也不覆盖；新唯一版本目录保存完整接收。十站只保留旧数据集元数据索引，不进入本轮训练。服务器freeze_release_plan冻结原106次assignment、所有生产根及新日期角色；不同证据路径复用同run_id拒绝导出，相同原件只索引一次。
+
+最终导出复用build_v10_dataset.py。finalize_server_week.py --wait仅在全部队列终态后执行，失败仍保留并报告实际缺口，不用等待脚本冒充已交付。正式服务器目标目录为`/home/zy/pvcomm-data/datasets/pvcomm_v1.0`（如存在须选新版本）；只有release.json及各尺度leakage_report.json全部通过才是可用快照。最终源/处理代码、运行版本、日期角色、原始证据根和天气路径均进入索引；原文件不修改。可在该快照存在后沿用下文读取代码，将root换成服务器路径，不运行benchmark。
+
+以下为2026-11-27首批WSL交付的历史记录和命令，不是当前生产位置或排队状态。
+
 本轮固定三站。正式测试来源为此前未使用的2024-06-27、28、29日，不参与训练、阈值、特征或方法选择。本轮不运行benchmark。旧版106次运行中100次三站用于开发训练/验证，6次十站保持历史索引，不进入本版主训练表。旧validation保留，旧train和已被分析的test合并为train；三个尺度共用固定来源划分，禁止重新随机分配窗口。
 
 当前生产源码冻结58aa8e5，目录`/var/lib/pvcomm/sources/v10_production_s2`；任务配置及协议位于`/var/lib/pvcomm/runs/v10_production_s2_plan`，真实运行在`/var/lib/pvcomm/runs/v10_production_s2`。s1因数据根符号链接被Git识别为未跟踪文件，在生成仿真前被干净门禁拒绝，失败日志保留。s2保留真实忽略目录及其内部气象链接，code_dirty=false。
