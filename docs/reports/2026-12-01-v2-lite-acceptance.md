@@ -40,6 +40,7 @@ NASA POWER小时全天空背景与合成灰色衰减明确分开；沿用已有�
 云场frozen_correlated_optical_depth_v2、种子20261135、8m/s、东偏北25°、10km区域、三站坐标及30/100/300kW、
 设备/网络/遥测周期/死区/600秒三站10kW/900秒恢复容量/1800秒相同。新成员用显式ScenarioConfig声明相同两项任务，
 没有补额外GI；原增强运行使用原生V03任务封装，因此不承诺真实调度时间或逐帧一致。
+原组件运行历史manifest为code_dirty=true；其原始物理QC通过，作为保留的科研诊断对照，不能由本次比较追认其正式数据集资格。
 除run_id、station_spatial_pv及经文件内容核验的weather.directory部署路径外，power_config须完全一致，否则比较脚本拒绝。
 
 成本另用V1.0既有正常片段`run_fffa29bbcf444da4bc3acc4b11591d59`，位置：
@@ -281,4 +282,10 @@ sh scripts/run_userns_lab.sh .venv/bin/python -m pvcomm.cli run-scenario \
 6. **生产建议：建议将轻量化V2.0作为完整数据集的生产路线。** 本次工程门槛已通过，旧组件模式继续用于局部遮挡/失配诊断。
    全量开工由用户审查本报告后另行决定；本轮只完成一个正常成员，不推断异常覆盖、跨日期泛化或检测精度，也未启动168小时生产。
 
-最终Git提交、远程SHA及CI实际状态在交付记录和`docs/progress.md`中列出，不以本地检查代替完整CI。
+实现与结果提交`be41db974422c1bfa78c6a39dd8e56a7b40371d5`已实际推送，ls-remote与HEAD一致。
+该提交push CI46580328028、PR CI46580335283均完成：Ubuntu/Windows Python、Physical models、
+Arrow contracts、Causal dataset五项实际success；Frontend and browser失败，故CI整体failure。
+失败为原`verify-cloud-replay.mjs`、`verify-dual-scale.mjs`的33项ESLint错误（另31 warnings，
+FIELD未使用及browser/Node全局未声明），后续前端CI build/browser未执行。
+实际下载本次失败日志核验，与基准已有问题一致；不在本轮更改可视化验收脚本或禁用检查。
+本报告补记的文档提交及远程最终SHA另存本地/服务器`delivery.json`，不得套用代码提交CI为其新的CI结果。

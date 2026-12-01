@@ -16,6 +16,8 @@ W10/W30/W60正式原函数兼容导出每模式5367/5307/1044行，原13/22/39�
 
 建议采用轻量化V2.0生产路线，完整生产仍由用户审查后决定。仓库https://github.com/lxxkimwoaini/pvcomm-sim，所有者lxxkimwoaini、PUBLIC、默认main；当前交付目标feat/v04-scenarios。本次提交、实际推送及CI以随后交付记录为准，不套用此前CI；已知原前端浏览器脚本ESLint失败未在本轮越界修复。
 
+实际交付代码/结果提交be41db974422c1bfa78c6a39dd8e56a7b40371d5已push，远端SHA一致。该提交push CI46580328028、PR CI46580335283均completed/failure：Ubuntu/Windows Python、Physical models、Arrow contracts、Causal dataset五项success，Frontend and browser在ESLint失败（原verify-cloud-replay.mjs/verify-dual-scale.mjs的33 errors、31 warnings），后续CI前端build/browser未执行。已下载本次失败日志核验，不宣称整体CI绿色，不越界修复UI脚本。文档补记提交的最终SHA和其新CI快照记录于outputs/v2-lite-30m-20261201/delivery.json及服务器同名文件，源码运行冻结仍为0be193c clean。
+
 ## 2026-12-01：新版三站仿真科研适用性审计完成
 
 本轮停止UI/物理模型扩展，审计trial_correlated_cloud_20261130_02和既有开发N03；独立服务器真实1×正常/A02/A04/A06各1800秒。运行源码冻结bf2cdecb4615adccd9c2557d35b24f3f04c16806；证据根/home/zy/pvcomm-web/v2-science-audit-20261201，四份run均completed、cleanup_errors=[]，独立背景去run_id后完全一致。没有修改V1.0、封存test、气象/组件模型或正式M0/M1/M2契约，没有训练或启动168小时重建。
