@@ -18,6 +18,11 @@ from resume_server_parallel import install_sampler
 from server_week import budget, parser_slot
 
 
+def require_lab_authorization() -> None:
+    if sys.platform != "linux" or os.environ.get("PVCOMM_ALLOW_LAB") != "1":
+        raise RuntimeError("set PVCOMM_ALLOW_LAB=1 in the authorized isolated Linux environment")
+
+
 def verify(plan: Path) -> dict[str, Any]:
     p = base.verify(plan)
     if (
@@ -124,6 +129,7 @@ def worker(plan: Path, name: str) -> None:
         raise RuntimeError("real workers require Linux")
     import resource
 
+    require_lab_authorization()
     from pvcomm.config.batch import BatchConfig
     from pvcomm.scenario import batch
 
@@ -131,7 +137,6 @@ def worker(plan: Path, name: str) -> None:
     spec = next(w for w in protocol["workers"] if w["worker_id"] == name)
     output = Path(spec["output"])
     original = batch.execute_job
-    output.mkdir(parents=True, exist_ok=True)
     patches = []
     for module_name, function, phase in [
         ("pvcomm.pipeline.iec104_parser", "parse_run", "parse"),
@@ -229,6 +234,7 @@ def gate_ready(workers: list[dict[str, Any]], *, require_positive: bool) -> bool
 def control(plan: Path, *, resume: bool) -> None:
     if sys.platform == "win32":
         raise RuntimeError("real coordinator requires Linux")
+    require_lab_authorization()
     from pvcomm.clock import ClockOrigin
     from pvcomm.scenario.batch_resources import descendants
 

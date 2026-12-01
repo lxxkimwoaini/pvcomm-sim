@@ -162,3 +162,13 @@ def test_preallocated_run_identity_reaches_real_runner(
         batch.execute_job(
             job, tmp_path, BatchConfig(matrix_id="fixture", tasks=(job,)), run_id=identity
         )
+
+
+def test_missing_lab_authorization_stops_before_any_worker(monkeypatch: pytest.MonkeyPatch) -> None:
+    m = helper("server_v20")
+    monkeypatch.setattr(m.sys, "platform", "linux")
+    monkeypatch.delenv("PVCOMM_ALLOW_LAB", raising=False)
+    with pytest.raises(RuntimeError, match="PVCOMM_ALLOW_LAB"):
+        m.require_lab_authorization()
+    monkeypatch.setenv("PVCOMM_ALLOW_LAB", "1")
+    m.require_lab_authorization()
