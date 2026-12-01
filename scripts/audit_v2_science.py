@@ -15,6 +15,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from pvcomm.domain.power import POWER_STATE_SOURCES
+
 FIELDS = (
     "ghi_w_m2",
     "optical_transmittance",
@@ -165,8 +167,7 @@ def build_audit(root: Path, output: Path, features: bool = False) -> dict[str, A
     electrical = [
         r
         for r in collect("truth/electrical_state_rtu*.jsonl")
-        if r.get("source") in ("pvlib_pvwatts_inverter_v02", "pvlib_module_string_v1")
-        and r.get("event_type") == "electrical_state"
+        if r.get("source") in POWER_STATE_SOURCES and r.get("event_type") == "electrical_state"
     ]
     terminal = collect("truth/terminal_events_rtu*.jsonl")
     observed = collect("observed/master_events*.jsonl")

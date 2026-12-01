@@ -17,6 +17,7 @@ from pvcomm.power.array import ComponentSolarModel, shaded_station_sample
 from pvcomm.power.device import Inverter
 from pvcomm.power.feeder import FeederNetwork
 from pvcomm.power.solar import SolarModel
+from pvcomm.power.spatial_station import SpatialStationSolarModel, footprint_samples
 from pvcomm.protocol.c104_runtime import RecordEvent
 from pvcomm.storage.jsonl import MAX_SNAPSHOT_BYTES, last_complete_record
 from pvcomm.weather import HistoricalWeather, station_weather
@@ -85,6 +86,27 @@ def prepare_power(root: Path, config: V02Config | V03Config) -> None:
             )
     (root / "power_config.json").write_text(config.model_dump_json(indent=2), encoding="utf-8")
     (root / "truth/ipc").mkdir()
+    if isinstance(config, V03Config) and config.station_spatial_pv is not None:
+        (root / "truth/spatial_pv.json").write_text(
+            json.dumps(
+                {
+                    "scope": "Oracle_station_spatial_sampling_not_component_truth",
+                    "model": config.station_spatial_pv.model_dump(mode="json"),
+                    "cloud_field": config.cloud_field.model_dump(mode="json")
+                    if config.cloud_field
+                    else None,
+                    "time_origin_source": "scene.json",
+                    "weather_source_start": config.weather.source_start.isoformat(),
+                    "static_layout_source": "power_config.json:devices[].component_array",
+                    "station_local_samples_x_y_weight": {
+                        d.station_id: footprint_samples(d) for d in config.devices
+                    },
+                },
+                indent=2,
+            )
+            + "\n",
+            encoding="utf-8",
+        )
 
 
 class PhysicalStationState:
@@ -119,7 +141,12 @@ class PhysicalStationState:
         self.solar = SolarModel(device, weather_config)
         if isinstance(config, V03Config) and config.cloud_field is not None:
             site = next(s for s in config.protocol.stations if s.station_id == device.station_id)
-            self.solar = ComponentSolarModel(
+            spatial_model = (
+                SpatialStationSolarModel
+                if config.station_spatial_pv is not None
+                else ComponentSolarModel
+            )
+            self.solar = spatial_model(
                 device, weather_config, config.cloud_field, site.x_m, site.y_m
             )
         now = time.monotonic()
@@ -169,7 +196,7 @@ class PhysicalStationState:
             )
         weather = self.weather.sample(elapsed)
         solar = self.solar.calculate(weather)
-        if isinstance(self.solar, ComponentSolarModel):
+        if isinstance(self.solar, (ComponentSolarModel, SpatialStationSolarModel)):
             weather = shaded_station_sample(weather, solar)
         self.inverter.advance(
             solar["p_avail_kw"], self.elapsed(now) if self.scene_clock is not None else now
@@ -191,9 +218,7 @@ class PhysicalStationState:
             "command_count": self.command_count,
             "model_mono_ns": int(now * 1e9),
             "constraint_reason": self.inverter.constraint_reason,
-            "source": "pvlib_module_string_v1"
-            if isinstance(self.solar, ComponentSolarModel)
-            else "pvlib_pvwatts_inverter_v02",
+            "source": self.solar.evidence_source,
         }
         self.sample = values
         append_snapshot(self.root / f"truth/ipc/{self.device.station_id}.jsonl", values)

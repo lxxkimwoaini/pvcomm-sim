@@ -15,6 +15,7 @@ from typing import Any, Literal
 from pvcomm.config.faults import FaultScenarioConfig
 from pvcomm.config.power import power_document
 from pvcomm.domain.labels import EventLabel, EvidenceRef, ServiceFinding
+from pvcomm.domain.power import POWER_STATE_SOURCES
 from pvcomm.pipeline.iec104_parser import PARSER_VERSION
 from pvcomm.storage.evidence_index import EvidenceIndex, EvidenceRecords, EvidenceRows
 from pvcomm.storage.parquet import iter_jsonl, read_jsonl
@@ -355,7 +356,7 @@ def command_findings(inputs: LabelInputs, station_id: str) -> list[ServiceFindin
                     r
                     for r in inputs.states
                     if r["station_id"] == station_id
-                    and r.get("source") in ("pvlib_pvwatts_inverter_v02", "pvlib_module_string_v1")
+                    and r.get("source") in POWER_STATE_SOURCES
                     and r.get("model_mono_ns", 0) <= command["sent_mono_ns"]
                 ),
                 key=lambda r: r.get("model_mono_ns", 0),
@@ -458,8 +459,7 @@ def command_findings(inputs: LabelInputs, station_id: str) -> list[ServiceFindin
                         r
                         for r in inputs.states
                         if r["station_id"] == station_id
-                        and r.get("source")
-                        in ("pvlib_pvwatts_inverter_v02", "pvlib_module_string_v1")
+                        and r.get("source") in POWER_STATE_SOURCES
                         and command["sent_mono_ns"]
                         <= r.get("model_mono_ns", 0)
                         <= power["ts_mono_ns"]

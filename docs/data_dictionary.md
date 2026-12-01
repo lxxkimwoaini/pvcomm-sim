@@ -183,3 +183,26 @@ authorized_maintenance.stations逐站区分connection_recovered_utc_ns、protoco
 0.4-batch.1包含matrix_id、normal/fault/pair任务、最多3次尝试、固定串行并发、RetentionPolicy、容量限额和可选冻结matching输入。manifest记录矩阵/代码指纹、每次尝试状态、产物路径/字节/哈希及覆盖计数。实际run_id/pair_id为UUID，source_group_id保持历史来源；一次任务的首次有效尝试贡献运行覆盖，不以站点或窗口膨胀数量。中断的实时协议尝试不从中间续传，保留并消耗预算。所有队列配置及结果均为Oracle管理数据，当前M2 API不读取这些字段。
 
 A01 QC v5（Oracle诊断）保留独立PCAP重组器的tcp_start_seq、connection_generation及incomplete_streams（next_expected_tcp_seq/pending_tcp_seq、缺口和待处理字节、原帧引用及时间）。严格限定已证实阻断内的目标下行S控制缺口，分类不完整传输残片，不将它计成完整APDU或业务接收，不进入M0/M1/M2特征。v4报告和严格正常比较保留，规则及负测试见ADR0028。
+# 2026-12-01 轻量化站级空间PV（显式独立试验）
+
+`V03Config.station_spatial_pv`缺省不输出，旧配置/旧运行仍使用既有模型。
+显式`model=pvlib_station_spatial_v1`、`sampling=footprint_midpoint_3x3_v1`时，
+按静态组件矩形包络（含排/串间隙）的3×3等面积格中点等权采样，得到场站代表性透射率；
+历史NASA POWER全天空GHI/DNI/DHI乘该灰色系数后输入原站级SolarModel。
+这是背景上额外施加的合成扰动假设，不是实测高频气象或组件串失配计算。
+
+电气JSONL的`source=pvlib_station_spatial_v1`，保留既有POA、等效电池温度、
+场站可用/实际AC、接受目标和时钟，额外标量`p_dc_available_kw`为限发前聚合可用DC（kW），
+`optical_transmittance_mean`为9点等权均值。不是组件实际AC、组串DC或失配损失。
+不输出`component_state*.jsonl`，不输出逐秒二维栅格。
+
+`truth/spatial_pv.json`为一次性Oracle来源：模型/采样版本、完整冻结云场参数、各站局部
+采样坐标及权重、静态布局配置引用、历史起点和`scene.json`逻辑时间原点引用。
+`power_config.json.devices[].component_array`保留静态阵列描述以确定占地和布局，
+存在该字段不代表实际采用组件级电气模型；应检查`station_spatial_pv`。
+轻量模式组件只读接口保留layout、samples为空，limitations明确没有逐组件工作功率真值。
+
+原协议/主站、标签及M0/M1/M2、W10/W30/W60契约不变；站级Oracle字段不进入主站特征。
+`domain.power.POWER_STATE_SOURCES`统一列举旧聚合、旧组件和新站级三种物理记录来源，
+用于物理/业务/维护/故障/标签QC、Parquet及只读诊断，不把未知记录当作有效物理来源。
+

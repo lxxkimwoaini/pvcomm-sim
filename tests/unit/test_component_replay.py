@@ -105,10 +105,21 @@ def test_component_replay_rejects_incomplete_or_wrong_inventory(tmp_path: Path) 
     rows[0]["module_mpp_kw"] = []
     path.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
     assert client.get(url).status_code == 409
+
     manifest = json.loads((run / "manifest.json").read_bytes())
     manifest["status"] = "running"
     (run / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
     assert client.get(url).status_code == 409
+
+
+def test_lightweight_replay_does_not_expose_component_electrical_truth(tmp_path: Path) -> None:
+    client, key, run = fixture(tmp_path)
+    cfg = json.loads((run / "power_config.json").read_bytes())
+    cfg["station_spatial_pv"] = {"model": "pvlib_station_spatial_v1"}
+    (run / "power_config.json").write_text(json.dumps(cfg), encoding="utf-8")
+    data = client.get(f"/api/diagnostics/runs/{key}/cloud/components?station=PV01").json()
+    assert len(data["layout"]) == 72 and data["samples"] == []
+    assert "没有实际逐组件" in data["limitations"]
 
 
 def test_separate_trial_root_never_adds_to_main_dataset(tmp_path: Path) -> None:

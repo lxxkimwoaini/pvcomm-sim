@@ -13,6 +13,7 @@ from typing import Any
 
 from pvcomm.config.power import DeviceConfig, WeatherConfig
 from pvcomm.config.spatial import CloudField, ComponentArray
+from pvcomm.domain.power import COMPONENT_SOURCE
 from pvcomm.power.solar import SolarModel
 from pvcomm.weather import WeatherSample, field_transmittance
 
@@ -72,6 +73,8 @@ def aggregate_strings(
 
 
 class ComponentSolarModel(SolarModel):
+    evidence_source = COMPONENT_SOURCE
+
     def __init__(
         self,
         config: DeviceConfig,

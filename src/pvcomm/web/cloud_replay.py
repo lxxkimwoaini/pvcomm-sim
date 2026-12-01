@@ -14,6 +14,7 @@ from pydantic import Field
 from pvcomm.config.models import Contract
 from pvcomm.config.power import CloudShadow
 from pvcomm.config.spatial import CloudField, ComponentArray
+from pvcomm.domain.power import POWER_STATE_SOURCES
 from pvcomm.power.array import module_layout
 from pvcomm.storage.parquet import iter_jsonl
 from pvcomm.web.observation_index import ObservationIndex
@@ -189,7 +190,7 @@ def _samples(
         with path.open("rb") as stream:
             hashes[path.name] = hashlib.file_digest(stream, "sha256").hexdigest()
         for row in iter_jsonl([path]):
-            if row.get("source") not in ("pvlib_pvwatts_inverter_v02", "pvlib_module_string_v1"):
+            if row.get("source") not in POWER_STATE_SOURCES:
                 continue
             sample = PhysicalSample.model_validate({k: row[k] for k in fields if k in row})
             grouped.setdefault(row["station_id"], []).append(sample)
@@ -381,6 +382,20 @@ def component_window(
     end_s = min(start_s + span_s, (snapshot.last_available_at - origin) / 1e9)
     if start_s > end_s:
         raise ValueError("component window outside run")
+    if config.get("station_spatial_pv"):
+        return ComponentWindow(
+            station_id=station_id,
+            start_s=start_s,
+            end_s=end_s,
+            array=cfg,
+            layout=[ModulePosition.model_validate(m) for m in module_layout(cfg)],
+            samples=[],
+            limitations=(
+                "轻量化站级空间PV：阵列仅为冻结静态布局，场站使用9点平均透射率及聚合pvlib计算。"
+                "本运行没有实际逐组件MPP、组件/组串工作DC或逆变器分区电气记录，相关数值不可用；"
+                "局部云场可确定性重构，但不是组件电气真值或独立气象观测。"
+            ),
+        )
     samples = []
     for file in sorted((root / "truth").glob("component_state*.jsonl")):
         path = safe(file.relative_to(root).as_posix())

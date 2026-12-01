@@ -3,6 +3,7 @@
 from typing import Any
 
 from pvcomm.config.scenes import ScenarioConfig
+from pvcomm.domain.power import POWER_STATE_SOURCES
 
 
 def audit_maintenance(
@@ -88,7 +89,7 @@ def audit_maintenance(
             r["ts_event_utc_ns"]
             for r in states
             if r.get("station_id") == event.station_id
-            and r.get("source") == "pvlib_pvwatts_inverter_v02"
+            and r.get("source") in POWER_STATE_SOURCES
             and begin <= r["ts_event_utc_ns"] < end
         )
         gaps = [(b - a) / 1e9 for a, b in zip(times, times[1:], strict=False)]

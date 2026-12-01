@@ -14,6 +14,8 @@ from pvcomm.weather import field_transmittance
 
 def audit_components(root: Path) -> dict[str, Any]:
     config = V03Config.model_validate_json((root / "power_config.json").read_bytes())
+    if config.station_spatial_pv is not None:
+        raise ValueError("lightweight station model has no component electrical truth")
     if config.cloud_field is None:
         raise ValueError("not a two-scale component trial")
     physical = {

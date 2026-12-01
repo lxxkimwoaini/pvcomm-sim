@@ -12,6 +12,7 @@ from typing import Any
 from pvcomm.config.faults import FaultScenarioConfig
 from pvcomm.config.power import power_document
 from pvcomm.domain.labels import EventLabel, ServiceFinding
+from pvcomm.domain.power import POWER_STATE_SOURCES
 from pvcomm.pipeline.labels import VERSION as LABEL_VERSION
 from pvcomm.pipeline.labels import LabelInputs, file_sha256, load_label_inputs
 
@@ -100,7 +101,7 @@ def audit_command_interval(
                 r
                 for r in inputs.states
                 if r["station_id"] == finding.station_id
-                and r.get("source") in ("pvlib_pvwatts_inverter_v02", "pvlib_module_string_v1")
+                and r.get("source") in POWER_STATE_SOURCES
                 and command["sent_mono_ns"] <= r.get("model_mono_ns", 0) <= power["ts_mono_ns"]
             ]
             if states:
@@ -355,7 +356,7 @@ def audit_command_finding(inputs: LabelInputs, finding: ServiceFinding) -> bool:
             r
             for r in inputs.states
             if r["station_id"] == finding.station_id
-            and r.get("source") in ("pvlib_pvwatts_inverter_v02", "pvlib_module_string_v1")
+            and r.get("source") in POWER_STATE_SOURCES
             and r["model_mono_ns"] <= command["sent_mono_ns"]
         ]
         state = max(states, key=lambda r: r["model_mono_ns"]) if states else None
@@ -388,7 +389,7 @@ def audit_command_finding(inputs: LabelInputs, finding: ServiceFinding) -> bool:
                 s
                 for s in inputs.states
                 if s["station_id"] == finding.station_id
-                and s.get("source") in ("pvlib_pvwatts_inverter_v02", "pvlib_module_string_v1")
+                and s.get("source") in POWER_STATE_SOURCES
                 and s["model_mono_ns"] <= r["ts_mono_ns"]
             ]
             state = max(states, key=lambda s: s["model_mono_ns"]) if states else None

@@ -13,6 +13,7 @@ from pvcomm.config.faults import StationScope
 from pvcomm.config.normal_scenes import normal_scenario
 from pvcomm.config.pairs import PairConfig, development_pair
 from pvcomm.domain.labels import EventLabel, EvidenceRef
+from pvcomm.domain.power import POWER_STATE_SOURCES
 from pvcomm.pipeline.iec104_parser import PARSER_VERSION
 from pvcomm.pipeline.labels import build_labels, file_sha256, load_label_inputs
 from pvcomm.qc.commands import audit_commands
@@ -239,7 +240,7 @@ def test_disk_index_closes_when_evaluation_raises(tmp_path: Path) -> None:
     "mode,violation",
     [("complete", False), ("reject", False), ("timeout", True), ("missing_feedback", True)],
 )
-@pytest.mark.parametrize("source", ("pvlib_pvwatts_inverter_v02", "pvlib_module_string_v1"))
+@pytest.mark.parametrize("source", POWER_STATE_SOURCES)
 def test_label_business_results_are_independently_audited(
     tmp_path: Path, mode: str, violation: bool, source: str
 ) -> None:

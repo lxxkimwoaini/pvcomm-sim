@@ -90,3 +90,13 @@ class ComponentArray(V01Contract):
     @property
     def module_count(self) -> int:
         return self.strings * self.modules_per_string
+
+
+class StationSpatialPV(V01Contract):
+    """Opt-in fixed quadrature; static module layout is not electrical truth."""
+
+    model: Literal["pvlib_station_spatial_v1"]
+    sampling: Literal["footprint_midpoint_3x3_v1"] = "footprint_midpoint_3x3_v1"
+    parameter_basis: Literal["engineering_spatial_approximation_not_component_physics"] = (
+        "engineering_spatial_approximation_not_component_physics"
+    )

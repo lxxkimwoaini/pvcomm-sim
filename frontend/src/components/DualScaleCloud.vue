@@ -643,7 +643,7 @@ onBeforeUnmount(() => {
         >
       </div>
       <p>
-        局部采样来自同一区域云场。组件以PVWatts计算独立MPP；串联工作点采用最小电流约束，每串理想独立MPPT，无旁路二极管与详细I–V扫描。损失和限幅进入实际RTU模型，组件工作DC不等于实际交流输出。
+        {{ windowData?.limitations ?? '正在读取该运行的物理模型与记录能力说明。' }}
       </p>
     </details>
   </section>

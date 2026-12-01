@@ -7,6 +7,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
+from pvcomm.domain.power import POWER_STATE_SOURCES
 from pvcomm.storage.parquet import read_jsonl
 
 VERSION = "parquet-v02-power-v2"
@@ -81,7 +82,7 @@ def source_rows(root: Path) -> dict[str, list[dict[str, Any]]]:
         "electrical_state": [
             r
             for r in read_jsonl(sorted((root / "truth").glob("electrical_state*.jsonl")))
-            if r.get("source") in ("pvlib_pvwatts_inverter_v02", "pvlib_module_string_v1")
+            if r.get("source") in POWER_STATE_SOURCES
         ],
         "powerflow": [
             r

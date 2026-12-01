@@ -19,6 +19,7 @@ from pvcomm.config.scenes import (
     instantiate_scenario,
     load_scenario,
 )
+from pvcomm.domain.power import POWER_STATE_SOURCES
 from pvcomm.pipeline.iec104_parser import PARSER_VERSION
 from pvcomm.qc.experiment import evaluate_experiment
 from pvcomm.qc.maintenance import audit_maintenance
@@ -301,7 +302,7 @@ def qc_schedule(root: Path) -> dict[str, Any]:
     states = [
         r
         for r in read_jsonl(list((root / "truth").glob("electrical_state*.jsonl")))
-        if r.get("source") in ("pvlib_pvwatts_inverter_v02", "pvlib_module_string_v1")
+        if r.get("source") in POWER_STATE_SOURCES
     ]
     business = audit_schedule(
         scenario, master, terminal, objects, experiment["command_assessments"], states

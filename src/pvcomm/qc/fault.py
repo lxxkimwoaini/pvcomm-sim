@@ -12,6 +12,7 @@ from typing import Any
 
 from pvcomm.config.faults import FaultScenarioConfig, instantiate_fault, load_fault_scenario
 from pvcomm.config.scenes import canonical_hash
+from pvcomm.domain.power import POWER_STATE_SOURCES
 from pvcomm.qc.experiment import evaluate_experiment
 from pvcomm.qc.fault_fragments import account_control_gaps
 from pvcomm.qc.pcap import read_apdus
@@ -225,7 +226,7 @@ def communication_effects(
                 r
                 for r in states
                 if r.get("station_id") == station.station_id
-                and r.get("source") == "pvlib_pvwatts_inverter_v02"
+                and r.get("source") in POWER_STATE_SOURCES
                 and begin - 1_000_000_000 <= r["ts_event_utc_ns"] < end + 1_000_000_000
             ),
             key=lambda r: r["model_mono_ns"],

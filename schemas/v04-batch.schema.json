@@ -2024,6 +2024,34 @@
       "title": "StationScope",
       "type": "object"
     },
+    "StationSpatialPV": {
+      "additionalProperties": false,
+      "description": "Opt-in fixed quadrature; static module layout is not electrical truth.",
+      "properties": {
+        "model": {
+          "const": "pvlib_station_spatial_v1",
+          "title": "Model",
+          "type": "string"
+        },
+        "parameter_basis": {
+          "const": "engineering_spatial_approximation_not_component_physics",
+          "default": "engineering_spatial_approximation_not_component_physics",
+          "title": "Parameter Basis",
+          "type": "string"
+        },
+        "sampling": {
+          "const": "footprint_midpoint_3x3_v1",
+          "default": "footprint_midpoint_3x3_v1",
+          "title": "Sampling",
+          "type": "string"
+        }
+      },
+      "required": [
+        "model"
+      ],
+      "title": "StationSpatialPV",
+      "type": "object"
+    },
     "TerminalFault": {
       "additionalProperties": false,
       "properties": {
@@ -2266,6 +2294,17 @@
           "anyOf": [
             {
               "$ref": "#/$defs/SpatialCloud"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "station_spatial_pv": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StationSpatialPV"
             },
             {
               "type": "null"

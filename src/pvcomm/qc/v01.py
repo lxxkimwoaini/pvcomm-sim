@@ -17,6 +17,7 @@ from typing import Any
 
 from pvcomm.config.lab import load_v01_config, v01_config_sha256
 from pvcomm.config.multisite import V03Config
+from pvcomm.domain.power import POWER_STATE_SOURCES
 from pvcomm.pipeline.iec104_parser import PARSER_VERSION
 from pvcomm.qc.commands import audit_commands
 from pvcomm.qc.pcap import read_apdus
@@ -295,8 +296,7 @@ def evaluate_run(run_dir: Path) -> dict[str, Any]:
             (
                 s
                 for s in states
-                if s.get("source") in ("pvlib_pvwatts_inverter_v02", "pvlib_module_string_v1")
-                and s["station_id"] == station.station_id
+                if s.get("source") in POWER_STATE_SOURCES and s["station_id"] == station.station_id
             ),
             key=lambda s: s["model_mono_ns"],
         )

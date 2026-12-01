@@ -9,10 +9,12 @@ from typing import Any
 
 from pvcomm.config.multisite import V03Config
 from pvcomm.config.power import power_document
+from pvcomm.domain.power import POWER_STATE_SOURCES
 from pvcomm.power.array import ComponentSolarModel, shaded_station_sample
 from pvcomm.power.feeder import FeederNetwork
 from pvcomm.power.runtime import weather_directory
 from pvcomm.power.solar import SolarModel
+from pvcomm.power.spatial_station import SpatialStationSolarModel
 from pvcomm.qc.electrical import classify_feeder
 from pvcomm.qc.performance import records
 from pvcomm.qc.v01 import evaluate_run
@@ -31,7 +33,7 @@ def evaluate_power(root: Path, *, require_normal_business: bool = True) -> dict[
     rows = [
         r
         for r in read_jsonl(list((root / "truth").glob("electrical_state*.jsonl")))
-        if r.get("source") in ("pvlib_pvwatts_inverter_v02", "pvlib_module_string_v1")
+        if r.get("source") in POWER_STATE_SOURCES
     ]
     terminal = read_jsonl(list((root / "truth").glob("terminal_events*.jsonl")))
     flow = [r for r in terminal if r["event_type"] == "terminal_powerflow_solved"]
@@ -101,9 +103,12 @@ def evaluate_power(root: Path, *, require_normal_business: bool = True) -> dict[
         model = SolarModel(device, weather_config)
         if isinstance(config, V03Config) and config.cloud_field is not None:
             site = next(s for s in config.protocol.stations if s.station_id == device.station_id)
-            model = ComponentSolarModel(
-                device, weather_config, config.cloud_field, site.x_m, site.y_m
+            spatial_model = (
+                SpatialStationSolarModel
+                if config.station_spatial_pv is not None
+                else ComponentSolarModel
             )
+            model = spatial_model(device, weather_config, config.cloud_field, site.x_m, site.y_m)
         local_operations = sorted(
             (
                 e
@@ -178,7 +183,7 @@ def evaluate_power(root: Path, *, require_normal_business: bool = True) -> dict[
                 )
             expected_weather = weather.sample(mapped_elapsed)
             expected = model.calculate(expected_weather)
-            if isinstance(model, ComponentSolarModel):
+            if isinstance(model, (ComponentSolarModel, SpatialStationSolarModel)):
                 expected_weather = shaded_station_sample(expected_weather, expected)
             models &= all(
                 abs(row[field] - getattr(expected_weather, field)) <= TOLERANCE
