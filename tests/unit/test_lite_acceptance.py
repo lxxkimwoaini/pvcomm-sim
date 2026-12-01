@@ -50,3 +50,32 @@ def test_duplicate_models_keep_last_and_missing_physics_fails(tmp_path: Path) ->
     path.write_text(json.dumps(rows[0]) + "\n" + json.dumps(rows[-1]) + "\n", encoding="utf-8")
     with pytest.raises(ValueError, match="gap"):
         module.physical(tmp_path, "PV01")
+
+
+def test_weather_path_alias_requires_identical_content_and_other_parameters(tmp_path: Path) -> None:
+    module = comparison_module()
+    roots = [tmp_path / "lite", tmp_path / "component"]
+    for idx, root in enumerate(roots):
+        folder = root / "truth/weather"
+        folder.mkdir(parents=True)
+        for name in ("weather.json", "source.json", "raw.json"):
+            (folder / name).write_text("{}", encoding="utf-8")
+        cfg: dict[str, Any] = dict(
+            protocol=dict(run_id=str(idx)),
+            weather=dict(directory="relative/path" if idx == 0 else "/absolute/path", speed=8),
+        )
+        if idx == 0:
+            cfg["station_spatial_pv"] = dict(model="test")
+        (root / "power_config.json").write_text(json.dumps(cfg), encoding="utf-8")
+    _, hashes = module.paired_background(*roots)
+    assert len(hashes) == 3
+    (roots[0] / "truth/weather/raw.json").write_text('{"changed":true}', encoding="utf-8")
+    with pytest.raises(ValueError, match="content differs"):
+        module.paired_background(*roots)
+    (roots[0] / "truth/weather/raw.json").write_text("{}", encoding="utf-8")
+    path = roots[0] / "power_config.json"
+    cfg = json.loads(path.read_bytes())
+    cfg["weather"]["speed"] = 9
+    path.write_text(json.dumps(cfg), encoding="utf-8")
+    with pytest.raises(ValueError, match="configuration differs"):
+        module.paired_background(*roots)

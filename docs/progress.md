@@ -1,5 +1,21 @@
 # PVComm 开发进度
 
+## 2026-12-01：轻量化V2.0真实1800秒验收通过
+
+执行前fetch核对实际本地/远程基准6fb4a88。按用户批准实现显式station_spatial_pv：固定3×3场站占地中点采样、原SolarModel/pvlib聚合DC/AC、原云场/温度/爬坡/调控/pandapower/IEC104；组件模式保留。模型source识别统一更新物理、业务、六类既有故障和独立标签QC，不修改正式特征/标签契约。轻量模式不记录组件时序/云栅格，静态重构元数据单独留存；只读接口及两处说明明确没有真实组件电气记录，未扩展UI。
+
+运行源码冻结0be193c852b20f265c4b22421e895fbb20f10248 clean，初版验收脚本冻结6e8c8d1cd34d544e05c1f21b6852395793dfcc9a。服务器独立根/home/zy/pvcomm-web/v2-lite-30m-20261201，run=trial_v2_lite_30m_01。2026-12-01上海12:26启动，真实1×1800秒完成，外层1805.683秒；四路PCAP完整APDU18868/18868，drop0，协议/电力/正常业务QC/正式标签及独立标签QC全部passed，3 valid、0 uncertain/invalid、0违约。每站1809物理记录、0组件时序文件，原V1/组件/新运行22/25/23份审计输入SHA全部不变；结束后本次worker、原user/mount/net引用和临时trial目录均0、宿主netns为空。
+
+固定原云种子20261135/8m/s/25°、NASA背景、三站位置与30/100/300kW及600秒10kW/900秒恢复；同场景秒全程比较通过1% MAE/3% P95/2%能量门槛。实际AC归一化MAE 0.06787/0.07652/0.08776%，P95 0.35462/0.35471/0.40361%，能量偏差+0.09879/+0.12514/+0.13532%。周期报告900/360/180、主动3/67/159与组件版一致，ASDU/COT分布一致，APDU只因S帧多6条。PV01主动仍全邻近调控，不夸大为独立云影触发证据。
+
+原比较因天气相对/绝对目录字符串不同退出1，原log和finalizer失败结果保留；六份留存气象文件SHA完全相同，修正为内容核验后允许路径别名，其他参数仍严格相同，新增不同天气字节/物理参数拒绝测试。外置compare_lite_trial_recheck.py SHA256=8acc33a220d193b7575d99a8113c6202f6e0827756acf1403a762d38f3bd4ac0，analysis/comparison-recheck独立复核退出0，没有重跑物理或放宽阈值。旧兼容预检item/element元数据失败同样保留。仅指定脚本mypy首次import-untyped，纳入实际src解析后通过，未加忽略项。
+
+W10/W30/W60正式原函数兼容导出每模式5367/5307/1044行，原13/22/39列与Arrow元数据往返通过；每窗口future检查0，独立首中末/调控边界45/45/36样本及全部18868 APDU重组时间核验通过。无Oracle填充、无伪造划分、不注册V1.0，不训练。完整单运行82.47982MB，比组件版213.542092MB下降61.375%，时长归一化比真实V1参照高12.292%；168h线性27.713GB，外置特征/临时缓存/失败/安全余量另计。运行RSS峰948.285MB未降低，CPU单核均值5.632%；成功后处理110.713秒。未测新版并发/全程临时磁盘峰值，不沿用12路吞吐假设。
+
+实际测试：服务器科学/Arrow预检8 passed；Windows全普通552 passed/79 deselected（36.16s），比较新增后专项3 passed（0.38s）；Ruff check/format342文件、mypy src+四验收脚本+专项测试117文件、schema --check、diff --check通过。前端改动文件ESLint0 errors/24既有warnings，26 Vitest、vue-tsc/Vite build通过，既有大包警告保留。未新增异常运行、未覆盖旧证据、未启动168小时生产。报告及精简统计在docs/reports/2026-12-01-v2-lite-*，本地outputs/v2-lite-30m-20261201/plots四套PNG/SVG已逐幅查看，并同步服务器plots。
+
+建议采用轻量化V2.0生产路线，完整生产仍由用户审查后决定。仓库https://github.com/lxxkimwoaini/pvcomm-sim，所有者lxxkimwoaini、PUBLIC、默认main；当前交付目标feat/v04-scenarios。本次提交、实际推送及CI以随后交付记录为准，不套用此前CI；已知原前端浏览器脚本ESLint失败未在本轮越界修复。
+
 ## 2026-12-01：新版三站仿真科研适用性审计完成
 
 本轮停止UI/物理模型扩展，审计trial_correlated_cloud_20261130_02和既有开发N03；独立服务器真实1×正常/A02/A04/A06各1800秒。运行源码冻结bf2cdecb4615adccd9c2557d35b24f3f04c16806；证据根/home/zy/pvcomm-web/v2-science-audit-20261201，四份run均completed、cleanup_errors=[]，独立背景去run_id后完全一致。没有修改V1.0、封存test、气象/组件模型或正式M0/M1/M2契约，没有训练或启动168小时重建。

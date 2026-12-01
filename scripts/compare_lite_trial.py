@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
 import math
 from bisect import bisect_right
@@ -18,6 +19,35 @@ from pvcomm.storage.parquet import iter_jsonl
 from pvcomm.weather import field_transmittance
 
 FIELDS = ("ghi_w_m2", "optical_transmittance", "p_avail_kw", "p_actual_kw")
+
+
+def paired_background(lite: Path, component: Path) -> tuple[list[dict[str, Any]], dict[str, str]]:
+    """Allow deployment path aliases only after retained weather bytes match."""
+    cfgs = [json.loads((r / "power_config.json").read_bytes()) for r in (lite, component)]
+    if not cfgs[0].get("station_spatial_pv") or cfgs[1].get("station_spatial_pv"):
+        raise ValueError("expected lightweight candidate and original component reference")
+    snapshots = []
+    stripped = []
+    for root, cfg in zip((lite, component), cfgs, strict=True):
+        folder = root / "truth/weather"
+        hashes = {
+            str(p.relative_to(folder)): hashlib.sha256(p.read_bytes()).hexdigest()
+            for p in sorted(folder.rglob("*"))
+            if p.is_file()
+        }
+        if not {"weather.json", "source.json", "raw.json"} <= hashes.keys():
+            raise ValueError("retained weather evidence missing")
+        snapshots.append(hashes)
+        normalized = json.loads(json.dumps(cfg))
+        normalized.pop("station_spatial_pv", None)
+        normalized["protocol"]["run_id"] = "identity_removed"
+        normalized["weather"]["directory"] = "retained_weather_content_verified"
+        stripped.append(normalized)
+    if snapshots[0] != snapshots[1]:
+        raise ValueError("retained weather content differs")
+    if stripped[0] != stripped[1]:
+        raise ValueError("paired non-model simulation configuration differs")
+    return cfgs, snapshots[0]
 
 
 def physical(root: Path, station: str) -> tuple[list[float], list[dict[str, Any]]]:
@@ -143,22 +173,14 @@ def comparison(lite: Path, component: Path, output: Path) -> dict[str, Any]:
         if json.loads((root / "manifest.json").read_bytes())["status"] != "completed":
             raise ValueError("comparison requires completed real runs")
     output.mkdir(parents=True, exist_ok=True)
-    cfgs = [json.loads((r / "power_config.json").read_bytes()) for r in (lite, component)]
-    if not cfgs[0].get("station_spatial_pv") or cfgs[1].get("station_spatial_pv"):
-        raise ValueError("expected lightweight candidate and original component reference")
-    stripped = []
-    for cfg in cfgs:
-        normalized = json.loads(json.dumps(cfg))
-        normalized.pop("station_spatial_pv", None)
-        normalized["protocol"]["run_id"] = "identity_removed"
-        stripped.append(normalized)
-    if stripped[0] != stripped[1]:
-        raise ValueError("paired non-model simulation configuration differs")
+    cfgs, weather_hashes = paired_background(lite, component)
     report: dict[str, Any] = dict(
         scope="offline_Oracle_physical_comparison_not_M2_features",
         reference_run=component.name,
         lite_run=lite.name,
         unchanged_background=True,
+        weather_snapshot_sha256=weather_hashes,
+        configuration_exceptions=["protocol.run_id", "station_spatial_pv", "weather.directory"],
         alignment="model monotonic scene time; last duplicate retained; 1s linear grid",
         endpoint="hold outside support for final boundary only; coverage reported",
         thresholds=dict(capacity_mae=0.01, capacity_p95=0.03, energy_relative=0.02),

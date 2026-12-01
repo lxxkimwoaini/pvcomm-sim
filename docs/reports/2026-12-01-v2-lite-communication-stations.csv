@@ -1,0 +1,10 @@
+version,station_id,periodic,deadband,power_received,power_stale_s,ghi_received,available_received
+V1,PV01,901,3,907,0,907,907
+V1,PV02,358,0,362,13,362,362
+V1,PV03,181,0,183,0,183,183
+component,PV01,900,3,904,0,904,904
+component,PV02,360,67,429,0,429,429
+component,PV03,180,159,340,0,340,340
+lite,PV01,900,3,904,0,904,904
+lite,PV02,360,67,429,0,429,429
+lite,PV03,180,159,340,0,340,340
