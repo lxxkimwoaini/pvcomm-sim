@@ -76,11 +76,11 @@ import json
 from pathlib import Path
 import pyarrow.parquet as pq
 
-root = Path('/home/zy/pvcomm-data/datasets/pvcomm_v2.0')
-assert json.loads((root / 'release.json').read_text())['version'] == '2.0'
-folder = root / 'W30/features-M2'
-columns = json.loads((folder / 'whitelist.json').read_text())['features']
-for batch in pq.ParquetFile(folder / 'features.parquet').iter_batches(columns=columns):
+root = Path("/home/zy/pvcomm-data/datasets/pvcomm_v2.0")
+assert json.loads((root / "release.json").read_text())["version"] == "2.0"
+folder = root / "W30/features-M2"
+columns = json.loads((folder / "whitelist.json").read_text())["features"]
+for batch in pq.ParquetFile(folder / "features.parquet").iter_batches(columns=columns):
     print(batch.num_rows, batch.num_columns)
 ```
 

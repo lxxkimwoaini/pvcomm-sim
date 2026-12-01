@@ -1,5 +1,22 @@
 # PVComm 开发进度
 
+## 2026-12-01 14:58：独立后处理冻结上线与持久生产检查点
+
+代码/报告9fd925c6594a0e80751b5191601e8f9ab82f65db已推送并ls-remote核验。
+服务器处理clone processing-s3保持clean，57份科学/协议/标签/特征/QC Python与仿真1f71逐字节一致，
+专项16 passed/2.06s，原计划verify通过；仿真source-s2没有修改。
+旧导出等待器PID54446在核验身份及尚未导出后SIGTERM退出，新独立等待器PID71988/start8591393，
+协调器PID54445未变，独立SID核验成功。记录processing-s3-freeze.json、finalizer-s3-launch.json及finalizer-s3.log。
+
+14:58服务器44完成/12运行/364排队、失败0，主正常4h+短对照1513s，完成APDU212507、尝试留存1097203030B。
+可用磁盘266.44GB、内存54.79GB、动态准入允许。checkpoint-1459.zip（实际采集14:58）741749B/26成员已取回
+outputs/v20-production并testzip完整性通过；包含门禁、计划、资源、清理/保护及进程身份，不包含原始PCAP。
+轻量快照提交docs/reports/v20-production-checkpoint-20261201.json。完整生产仍在继续，尚未发布。
+
+9fd CI push46594181472/PR46594193222实际物理/Arrow/因果3项通过，两平台Python因本次新增文档代码块格式失败，
+已用Ruff修正文档，完整dev.py lint通过355文件、完整typecheck通过235文件；原前端33错误/31警告仍记录不越界修复。
+下次文档提交不替换任一冻结源码，不重复启动仿真，不重跑已验收数据。
+
 ## 2026-12-01 14:49：V2.0六类及8路验收通过，12路真实生产进行中
 
 仿真实际冻结1f71fe3e5b516f9ad34dbc1a44d40132608da580，服务器source-s2保持clean，协调器PID54445/start_ticks8289171。

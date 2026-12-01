@@ -1,0 +1,64 @@
+{
+  "compatibility_passed": true,
+  "compatibility_passed_at": "2026-12-01T06:15:57.157236+00:00",
+  "coordinator_pid": 54445,
+  "core_normal_seconds": 14400.0,
+  "degraded": false,
+  "failed_runs": 0,
+  "phase_counts": {
+    "completed": 44,
+    "queued": 364,
+    "running": 12
+  },
+  "production_concurrency": 12,
+  "resource_admission": {
+    "allowed": true,
+    "at": "2026-12-01T06:57:54.026746+00:00",
+    "concurrency": 4,
+    "disk_ok": true,
+    "free_bytes": 266438918144,
+    "mem_available_bytes": 54788780032,
+    "memory_ok": true,
+    "parser_concurrency": 4,
+    "remaining_retained_budget_bytes": 82935839704,
+    "required_bytes": 113000610776,
+    "safety_bytes": 21474836480,
+    "temporary_allowance_bytes": 8589934592,
+    "worker_concurrency": 12
+  },
+  "stage_gate_passed": true,
+  "stage_gate_passed_at": "2026-12-01T06:47:24.170971+00:00",
+  "started_at": "2026-12-01T06:06:21.879581+00:00",
+  "status": "production",
+  "updated_at": "2026-12-01T06:57:54.026778+00:00",
+  "valid_normal_seconds": 15913.0,
+  "valid_runs": 44,
+  "version": "2.0-production.1",
+  "snapshot_at": "2026-12-01T06:58:02.627532+00:00",
+  "simulation_sha": "1f71fe3e5b516f9ad34dbc1a44d40132608da580",
+  "processing_sha": "9fd925c6594a0e80751b5191601e8f9ab82f65db",
+  "release_exists": false,
+  "retained_attempt_bytes": 1097203030,
+  "core_normal_completed_runs": 8,
+  "actual_completed_apdus": 212507,
+  "gate_windows": {
+    "W10": {
+      "checks": 12,
+      "rows_per_mode": 8754,
+      "positive_at_end": 188
+    },
+    "W30": {
+      "checks": 12,
+      "rows_per_mode": 8034,
+      "positive_at_end": 188
+    },
+    "W60": {
+      "checks": 12,
+      "rows_per_mode": 1398,
+      "positive_at_end": 36
+    }
+  },
+  "twelve_host_samples": 127,
+  "twelve_host_cpu_mean_percent": 29.062067052430724,
+  "twelve_min_mem_available_bytes": 53777186816
+}

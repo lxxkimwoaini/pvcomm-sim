@@ -4,6 +4,11 @@
 后续以`queue-s2/parallel-index.json`和最终独立QC为准。正常目标168小时尚未完成，正式release不存在。
 用户已授权任务独立持续运行，SSH断开或本地电脑关闭不影响生产。
 
+14:58补记：44/420完成、12运行、364待执行，实际失败0；主正常仍4小时、对照1513秒，
+已完成实际APDU总数212,507、尝试留存1,097,203,030B。磁盘266.44GB、可用内存54.79GB，资源准入正常。
+同期12路监测127样本CPU全主机均值29.06%、最低可用内存53.78GB，尚未得到完整正常12路吞吐。
+机器快照见`v20-production-checkpoint-20261201.json`；这不是最终统计，不将短异常吞吐外推正常片段。
+
 ## 冻结与路径
 
 仓库：https://github.com/lxxkimwoaini/pvcomm-sim；所有者lxxkimwoaini，PUBLIC，默认main；生产开发分支feat/v04-scenarios。
@@ -17,6 +22,14 @@
 - 资源监测：PID56677；`host-resources-s2.jsonl`及`queue-s2/coordinator-resources-*`
 - 日志：`coordinator-s2.log`、`queue-s2/item_*.log`、每项`phase-ledger.jsonl`
 - 原后处理等待器PID54446，仅等待全队列；后处理增补采用独立源码冻结，不修改上述仿真源码。
+
+14:56已完成处理冻结部署和等待器交接：处理源`9fd925c6594a0e80751b5191601e8f9ab82f65db`，
+目录`/home/zy/pvcomm-tools/v20-production/processing-s3`，clean；57个物理/协议/场景/标签/特征/QC源文件
+与1f71仿真源逐字节一致。服务器16项专项测试通过/2.06s，原queue-s2冻结验证通过。
+旧等待器核对完整cmdline、PID/start_ticks、未开始导出及目标不存在后正常SIGTERM退出，
+新等待器PID71988/start_ticks8591393，独立SID71988；仿真协调器PID/SID54445保持不变。
+证据`processing-s3-freeze.json`、`finalizer-s3-launch.json`，日志`finalizer-s3.log`。
+新等待器仍等待全量生产，没有提前生成数据集或release。
 
 420个任务及840个最多两次尝试的run_id预先固定。336个正常主成员，各1802秒、预热2秒；
 另外6个短正常对照、72个预期阳性和6个预期阴性退化运行，实际标签决定最终覆盖。
@@ -110,6 +123,12 @@ user/mount/net namespace独立性检查通过，各实例独立配置、锁、SQ
 14:54快照32完成/12运行/376待执行，12路首批短故障全部阳性、全部QC通过，0实际失败；主正常仍4小时。
 1f71 CI push46587788099、PR46587797108中5个后端/物理/Arrow/因果检查成功；Frontend/browser因已有33个ESLint错误失败。
 按用户要求不以此前端错误阻塞后端生产，不扩展UI修复；新处理提交的CI须另外核验，不继承旧结果。
+
+9fd925c已推送并核验远程SHA。实际push46594181472及PR46594193222中物理/Arrow/因果三项通过，
+两平台Python任务因新增操作文档Python代码块未按Ruff格式失败；Frontend仍为原33错误/31警告。
+已修正文档代码块，实际完整`uv run python scripts/dev.py lint`通过（355文件），
+`uv run python scripts/dev.py typecheck`通过235文件，不改测试/检查标准。后续文档提交不修改两份冻结源码。
+因此不得把本次最初CI描述为全部后端已绿。最终文档提交的CI单独记录。
 
 ## 安全续跑
 
