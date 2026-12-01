@@ -301,7 +301,7 @@ def qc_schedule(root: Path) -> dict[str, Any]:
     states = [
         r
         for r in read_jsonl(list((root / "truth").glob("electrical_state*.jsonl")))
-        if r.get("source") == "pvlib_pvwatts_inverter_v02"
+        if r.get("source") in ("pvlib_pvwatts_inverter_v02", "pvlib_module_string_v1")
     ]
     business = audit_schedule(
         scenario, master, terminal, objects, experiment["command_assessments"], states

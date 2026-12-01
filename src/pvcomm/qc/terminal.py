@@ -292,7 +292,7 @@ def evaluate_terminal(root: Path) -> dict[str, Any]:
             r["model_mono_ns"]
             for r in states
             if r["station_id"] == station
-            and r.get("source") == "pvlib_pvwatts_inverter_v02"
+            and r.get("source") in ("pvlib_pvwatts_inverter_v02", "pvlib_module_string_v1")
             and effect.get("begin_utc_ns", 0) <= r["ts_event_utc_ns"] < effect.get("end_utc_ns", 0)
         )
         gaps = [(b - a) / 1e9 for a, b in zip(times, times[1:], strict=False)]

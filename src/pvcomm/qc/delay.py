@@ -417,7 +417,7 @@ def evaluate_delay(root: Path) -> dict[str, Any]:
         times = sorted(
             r["model_mono_ns"]
             for r in physical
-            if r.get("source") == "pvlib_pvwatts_inverter_v02"
+            if r.get("source") in ("pvlib_pvwatts_inverter_v02", "pvlib_module_string_v1")
             and r["station_id"] == site.station_id
             and begin <= r["model_mono_ns"] < end
         )
