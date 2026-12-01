@@ -7,6 +7,7 @@ import json
 import math
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from functools import lru_cache
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Protocol
 
@@ -15,7 +16,75 @@ if TYPE_CHECKING:
     from pvcomm.config.power import V02Config
 
 from pvcomm.config.power import WeatherConfig
+from pvcomm.config.spatial import CloudField
 from pvcomm.config.weather import HistoricalInput
+
+
+@lru_cache(maxsize=32768)
+def _cloud_knot(seed: int, x: int, y: int) -> float:
+    """Frozen non-repeating Gaussian knots, identically defined in Python/TS."""
+    mask = 0xFFFFFFFF
+
+    def uniform(salt: int) -> float:
+        h = (seed ^ (x * 0x9E3779B1) ^ (y * 0x85EBCA77) ^ salt) & mask
+        h = ((h ^ (h >> 16)) * 0x7FEB352D) & mask
+        h = ((h ^ (h >> 15)) * 0x846CA68B) & mask
+        return ((h ^ (h >> 16)) + 0.5) / 4294967296
+
+    return math.sqrt(-2 * math.log(uniform(0))) * math.cos(2 * math.pi * uniform(0x68BC21EB))
+
+
+def _cloud_weights(t: float) -> tuple[float, float, float, float]:
+    return (
+        (1 - t) ** 3 / 6,
+        (3 * t**3 - 6 * t**2 + 4) / 6,
+        (-3 * t**3 + 3 * t**2 + 3 * t + 1) / 6,
+        t**3 / 6,
+    )
+
+
+def correlated_cloud_value(seed: int, scale: float, x: float, y: float) -> float:
+    """C2 tensor cubic B-spline correlated Gaussian field; no periodic tiling."""
+    fx, fy = x / scale, y / scale
+    ix, iy = math.floor(fx), math.floor(fy)
+    wx, wy = _cloud_weights(fx - ix), _cloud_weights(fy - iy)
+    value = sum(
+        wx[c] * wy[r] * _cloud_knot(seed, ix + c - 1, iy + r - 1)
+        for r in range(4)
+        for c in range(4)
+    )
+    return value / math.sqrt(sum(w * w for w in wx) * sum(w * w for w in wy))
+
+
+def field_transmittance(field: CloudField, x_m: float, y_m: float, elapsed_s: float) -> float:
+    """Frozen retained optical field, advected without evolution.
+
+    Coefficients are retained simulation inputs, never front-end randomness.
+    Smooth positive optical depth obeys Beer-Lambert; no measured clouds implied.
+    """
+    angle = math.radians(field.direction_degrees)
+    x = x_m - field.speed_m_s * elapsed_s * math.cos(angle)
+    y = y_m - field.speed_m_s * elapsed_s * math.sin(angle)
+    if field.model == "frozen_correlated_optical_depth_v2":
+        p = field.correlated
+        assert p is not None
+        scalar = correlated_cloud_value(p.seed, p.main_scale_m, x, y)
+        if p.detail_weight:
+            scalar += p.detail_weight * correlated_cloud_value(
+                p.seed ^ 0xA511E9B3, p.detail_scale_m, x, y
+            )
+        core = max(0.0, (scalar - p.clear_threshold) / p.edge_width)
+        tau = field.optical_depth * core * core / (1 + core * core)
+        return math.exp(-tau)
+    scalar = field.bias
+    for wave in field.waves:
+        a = math.radians(wave.direction_degrees)
+        phase = 2 * math.pi * (x * math.cos(a) + y * math.sin(a)) / wave.wavelength_m
+        scalar += wave.amplitude * math.sin(phase + wave.phase_radians)
+    z = field.contrast * scalar
+    tau = field.optical_depth * (max(z, 0) + math.log1p(math.exp(-abs(z))))
+    return math.exp(-tau)
+
 
 PARAMETERS = {
     "ALLSKY_SFC_SW_DWN": ("ghi_w_m2", "Wh/m^2", 0, 1500),

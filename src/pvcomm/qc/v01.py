@@ -295,7 +295,7 @@ def evaluate_run(run_dir: Path) -> dict[str, Any]:
             (
                 s
                 for s in states
-                if s.get("source") == "pvlib_pvwatts_inverter_v02"
+                if s.get("source") in ("pvlib_pvwatts_inverter_v02", "pvlib_module_string_v1")
                 and s["station_id"] == station.station_id
             ),
             key=lambda s: s["model_mono_ns"],

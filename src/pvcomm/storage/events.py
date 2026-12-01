@@ -71,6 +71,15 @@ class RunRecorder:
             stream = "master"
         elif event_type == "electrical_state":
             stream = "electrical"
+        elif event_type == "component_state":
+            stream = "components"
+            with self._lock:
+                if stream not in self._streams:
+                    electrical = Path(self._streams["electrical"].name)
+                    path = electrical.with_name(
+                        electrical.name.replace("electrical_state", "component_state")
+                    )
+                    self._streams[stream] = path.open("x", encoding="utf-8")
         elif event_type.startswith(("rtu_", "terminal_")):
             stream = "terminal"
         else:

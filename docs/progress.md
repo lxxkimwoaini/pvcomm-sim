@@ -1,5 +1,65 @@
 # PVComm 开发进度
 
+## 2026-11-30：OpenLayers双图交互与GPU渲染（实际验收通过）
+
+按最新用户授权引入OpenLayers 10.11.0，保留左右布局。两独立局部米制Map/View，鼠标锚点连续缩放/动画、惯性平移、双击站点定位、单击切换并适配右图、独立复位及动态ScaleLine。原冻结高斯结点RGBA32F纹理初始化一次，GPU按同一B样条/归一化/透射率和传播公式采样；组件静态实例化缓冲、仅物理采样变更更新标量。普通对象rAF时钟与约10 Hz Vue数值解耦；复用Intl及有界时间标签缓存。仅前端，未改气象/光伏模型、数据/协议/API，没有新仿真。
+
+先实际采CPU profile：CPU原型当次9.57 FPS、未通过18 FPS断言；六秒profile中visibleFieldGrid自耗约1.834秒，保留失败。改为GPU后最终不录屏1/5/10倍率分别54.70/53.32/53.05 FPS，P95帧间隔33.3 ms，长任务0/1/1（75/70 ms）；两图CPU提交P95约0.2 ms。环境为1800×1500/DPR1 Chromium SwiftShader软件后端，不能声称真GPU已测或稳定60 FPS；GPU timer扩展不可用。最终66.4秒录屏同版分别48.04/47.21/46.70 FPS、P9533.4 ms，已解码核看20/40/60秒。
+
+640个五时刻两图GPU像素对原公式最大8位通道误差0；PV03组件MPP/组串DC/逆变器AC及查询值与原记录一致。锚点测试初次忽略边框和小数CSS比例失败，改用OL实际事件坐标后原误差门槛通过。三倍率持续缩放/拖拽/三站切换/悬停：无buffering，地图/Canvas/页面与ECharts实例不变，保持双图中心和分辨率，高度/滚动差0，pageErrors=[]，无在线底图请求。31次实际API请求均为有限窗口/快照，不逐帧加载。
+
+最终JS堆67.35→55.33 MiB、GC后40.98 MiB；两图显式纹理/缓冲/绘制缓冲有效负载4.593 MiB、2上下文，每图纹理上传一直2次、几何初始化3次后不增长。驱动/合成器/进程总显存不可测，不冒充GPU总量。实际前端同步至ns-frontend，保留App/NsScrollbar和Dataset方法。证据、启动、文件与边界见[完整报告](reports/2026-11-30-openlayers-performance.md)。
+
+本轮实际：两目录各26个Vitest passed；vue-tsc/Vite build退出0；改动ESLint0错误20模板格式warning，Vite保留大包提示；真实工作台E2E4 passed/7.6s，12项宽窄屏/四页布局及NS滚轮/拖块通过。git diff --check通过（既有CRLF规范化提示保留），未运行后端/仿真（未改实现），未提交/推送。
+
+交付前19:27（上海）独立复查：前端/关键模块HTTP 200、仓库与运行时五个核心地图文件SHA一致，但组件API500，Vite代理到8000端口ECONNREFUSED。既有workbench.ps1 start实际退出1：远端SSH端口拒绝连接；独立TCP探测失败。当前在线数据读取受远端入口阻塞，未伪报恢复。上述已完成测试及66.4秒录屏文件保留，可离线查看；远端恢复后复用原启动器，不替换数据或重跑仿真。
+
+## 2026-11-30：双尺度组件物理及低频云团修正（最终验收通过）
+
+最终：新`trial_correlated_cloud_20261130_02`真实1800秒1×运行completed、cleanup_errors=[]；parse及协议/电力QC退出0，组件完整性passed。每站1809条组件记录，末时刻1800.012/1800.032/1800.097秒，最大间隔1.020秒；所有组件场采样、辐照度及DC/AC汇总最大绝对误差5.030642569181509e-12，最大站内组件透射率差0.161728。197份保护文件、110份冻结试验源码及80份新运行产物逐份重算SHA全部不变。默认正式列表仍451，显式含试验453；正式统计168小时、划分310/72/69保持不变。源审计首次误假设RunList有total字段，改用实际runs长度后通过，未修改API或数据。
+
+新浏览器`node scripts/verify-dual-scale.mjs`实际通过5时刻60/260/690/1530/1790秒、三站点击切换、720块组件模式、M2/Oracle切换、曲线拖动及快速乱序拖动。逐组件透射率与Python/TS同场公式11位小数一致；实际区域画布颜色探针五时刻最大8位通道误差均1。连续播放336帧/27.35 fps、p95帧间隔58.5 ms；Canvas/局部图/面板/ECharts实例相同，滚动及面板高度差均0，8个API请求、pageErrors=[]；390px无横向溢出。生成五幅完整截图、五幅区域图、移动端图及17.6秒真实连续视频，另解码查看视频3/9/16秒画面；已人工查看主云团边界和平移，无密集交叉纹理。证据均位于`outputs/v10-workbench/correlated-cloud-evidence`，不覆盖旧v1证据。
+
+第一次新浏览器入口500实际为Vite代理ECONNREFUSED（本机SSH转发断开），服务器只读后端11631及真实试验均正常；用既有`workbench.ps1 start`恢复转发后原验收脚本通过，未放宽断言/重跑试验。可访问页面`http://127.0.0.1:5173/?run=b8e652885b99757f&cloud=1&at_s=262`，对应PV01约260秒；启动命令和修改文件见`docs/cloud-replay.md`。
+
+真实电气原件：PV01约259秒GHI368.65 W/m²、可用/实际9.691 kW；PV02约689秒GHI312.43、可用27.230 kW、实际10 kW（600～900秒协议目标为10 kW，不能把限发全部归于云影）；PV03约1529秒GHI241.70、可用/实际62.403 kW，1790秒恢复约242.549 kW。区域色值采用精确当前模型秒，组件和M2数值保持实际采样/到达时间，不插值伪造遥测。主高斯场权重协方差诊断的1/e轴向集合相关长度约1.90 km，符合公里尺度；这不是实测天气相关长度。下面保留实施过程中的真实中间状态。
+
+最新用户要求优先于此前“仅展示、不新增模型”的历史范围，本轮只做独立三站30分钟双尺度试验与回放。先前`trial_dual_scale_20261130_01`使用多正弦光学厚度场，真实1×协议/电力QC通过；每站1809组件记录，最大复算误差5.1159e-13，8份保护文件及109源文件不变。其浏览器24.05 fps、DOM/图表及滚动稳定，但区域云场出现高频干涉纹，不满足用户最新视觉验收。旧源码、试验和截图/视频全部保留，不能充作新模型通过证据。
+
+新增显式`frozen_correlated_optical_depth_v2`：非周期冻结高斯结点经三次B样条相关插值，主尺度1600 m、次级350 m/8%，阈值0.15、边宽1.0、光学厚度上限2.8。晴空与强阴影连续映射，同一`weather.field_transmittance`参与实际组件计算；前端相同公式及25 m冻结全足迹栅格仅裁剪平移。种子20261135按三站先后遮挡及2～5主要阴影区的几何条件选择，不按模型检测性能挑选。100 m诊断网格五时刻主区3/5/4/4/3（T<0.45、四邻接面积≥0.4 km²），晴空T>0.95为63.8%～79.5%，小于500 m的Hann窗谱能量0.0317%～0.0810%；这些为模型诊断，非真实气象观测或运行QC。
+
+新配置`configs/trials/correlated-cloud-30m.json`，run=`trial_correlated_cloud_20261130_02`。2026-11-30 09:01:55 UTC（17:01:55上海）实际启动1800秒1×，runner11082、finalizer11083。源码单独冻结在`/home/zy/pvcomm-web/correlated-cloud-trial-20261130`，输出进入已有独立试验runs根的新目录；197份正式/旧试验保护文件和110份新源码SHA冻结。17:18仍running、无failures/cleanup_errors，尚未完成时不记QC通过，不提供虚构30分钟结果。正式V1.0、旧运行及生产源码不修改，未训练或扩展异常类型。
+
+只读Web增量部署仅更新独立`/home/zy/pvcomm-web/v10`的weather.py/spatial.py，备份`/home/zy/pvcomm-web/backups/correlated-web-20261130T091130Z`，PID11631；197保护文件、110试验源文件及2个Dataset专用app/runs文件SHA均不变。运行时ns-frontend仅同步云场公式、类型及验收脚本，保留App/style/NsScrollbar和Dataset方法；类型从live OpenAPI生成。GZipMiddleware使用现有依赖，minimum_size1024/compresslevel3，缓解大JSON冷加载；此前普通E2E一次3通过/1次配对加载超时的失败保留，gzip后复测4 passed/8.3s。滚动验收12项、NS滑块拖动/滚轮通过。
+
+实际本轮检查：云场/组件/只读接口相关29 passed/4.32s，旧电力/多站/Parquet相关35 passed/2.91s；修正测试依赖后新云场4 passed/1.53s。最初Ruff发现测试import顺序、mypy发现scipy无stub；已用四邻接遍历移除scipy依赖，将科学检查按power标记并使用可选numpy，未改测试门槛。最终Ruff check通过，mypy114源文件通过，schema --check通过。仓库与实际ns运行时各20前端tests通过，vue-tsc/build退出0，types:check/Prettier通过。ESLint零错误31条Vue模板格式warning，Vite仍有既有大包warning。新模型真实运行完成及新浏览器五截图/视频/帧率结果待追加，旧v1证据不替代。
+
+## 2026-11-30：动态云影与三站点响应回放
+
+仅增强已有结果展示：新增SVG云影/等米坐标、三站M2遥测卡片及tooltip、辐照度/实际/可用功率三行ECharts；接入共用游标、播放暂停、1/5/10倍浏览、时间轴和曲线点击跳转。场景秒来自manifest时钟，避免将启动日志偏移误当场景起点。复用weather.py原方向/横风光学厚度/半宽公式投影，电气记录不由前端公式生成。页面默认折叠的Oracle诊断明确NASA POWER小时背景、模型扰动及实际仿真输出，M2缺测不补真值。
+
+后端新cloud_replay.py及app/runs独立GET诊断接口，OpenAPI和TS类型按既有脚本生成；前端新增CloudReplayPanel.vue/cloudGeometry.ts及RunWorkbench/client接入，同时同步至当前outputs/v10-workbench/ns-frontend，保留ns-ui 0.29.1外壳和NsScrollbar。README、API、数据字典和docs/cloud-replay.md记录启动/参数/来源。未新增依赖、模拟任务、数据库，不修改协议/标签/特征或正式数据集。示例为开发来源N03 run_25f6c678d358408ea8ab467b48887bc9，run_key=d7e1c9351466020f，2024-06-23小时背景；未用封存test。
+
+后端实际：`uv run pytest tests/unit/test_cloud_replay.py tests/contract/test_run_observations.py tests/contract/test_schemas_api.py tests/unit/test_web_reduction.py -q`为17 passed/2.54s；Ruff check/format通过；`uv run mypy src tests/unit/test_cloud_replay.py`108源文件通过；`uv run python scripts/generate_schemas.py --check`通过。新增合成fixture回归覆盖游标未来截断、白名单/零与缺测/过期、不完整运行、极值/缺口降采样、路径越界和跨运行缓存隔离。
+
+前端仓库及当前运行时`pnpm run build`退出0、Vitest各4文件10 tests通过；最终运行时vue-tsc及仓库types:check/Prettier通过。ESLint改动文件零错误16条Vue模板缩进/换行warning；Vite保留大包提示，未引入分包重构。实际真实服务E2E `node node_modules/@playwright/test/cli.js test --config playwright.remote.config.ts`4 passed/13.2s，451运行、数据集和配对入口保持可用。`node scripts/verify-scroll-layout.mjs`12项宽窄屏/四页检查、NsScrollbar滚轮及滑块拖动通过。
+
+真实云影浏览器脚本`node scripts/verify-cloud-replay.mjs`通过：20/45/54/63/90秒云影移动、坐标(0,0)/(100,0)/(200,0)、三站辐照依次低谷、功率恢复、同一游标、播放暂停、拖动、曲线点击跳转、Oracle切换及390px无根页面横溢出，pageerror为空。终端原件显示PV01在45秒GHI302.019/P8.012kW、PV02在54秒GHI302.249/P26.409kW、PV03在63秒GHI304.222/P78.314kW，90秒均恢复。截图及JSON保存在outputs/v10-workbench/cloud-evidence。首次浏览器脚本等待游标及点击隐藏radio的定位问题已修正为等待准确游标/点击可见标签，不放宽断言。
+
+服务器只更新独立`/home/zy/pvcomm-web/v10`，保留远端dataset专用接口和索引，未覆盖生产冻结源码。首次备份`/home/zy/pvcomm-web/backups/cloud-20261130T060843Z`；最终模块缓存哈希隔离修复备份cloud-update-20261130T061655Z，模块SHA256=6bec3aa59d570c6f82ec7988e1fd347f87b48fb212fc42390a584aa82641585c。只读后端优雅重启PID2325722，SSH转发/前端5173可访问。启动后首次立即探测遇连接尚未就绪，随后独立只读审计成功：5时刻×3站×6字段共90项与原电气JSONL一致，release/manifest/config/电气原件8文件部署前后SHA不变；证据source-audit.json位于最终备份。未运行仿真、训练、正式数据派生或压力测试。本轮未推送/合并，工作区保留可审查修改。
+
+## 2026-11-30：工作台铺满可用宽度并接入NsScrollbar
+
+按用户追加截图，移除运行时 `outputs/v10-workbench/ns-frontend/src/style.css` 中main的1580px上限和居中外边距。`src/App.vue`从已安装ns-ui 0.29.1导入真实NsScrollbar，统一包裹四页main，滚动视口独立于main，隐藏原生轨道并使用6px自定义滑块；切页重建滚动容器回到顶部。保留内容内边距及顶栏/导航固定，未改后端和数据。改动仍在Git忽略的既有运行时目录。
+
+实际验证命令均在该ns-frontend目录：`node scripts/verify-scroll-layout.mjs` 在2560×1400、1440×1000及390×844下共12项页面检查通过，根页面无横纵溢出，内容左右边缘匹配工作区且无宽度上限，NsScrollbar自定义轨道实际存在；滚轮及指针拖动滑块均通过。vue-tsc退出0，ESLint零错误（7条模板缩进warning），Prettier已格式化改动文件，Vite build退出0（保留大包提示）。`node node_modules/@playwright/test/cli.js test --config playwright.remote.config.ts` 真实数据E2E全部4 passed/11.1s；未运行模型或启动仿真。
+
+## 2026-11-30：当前工作台仅主内容区滚动
+
+按用户截图修复正在运行的 `outputs/v10-workbench/ns-frontend/src/style.css`：html/body/#app固定视口高度，workbench以顶栏和剩余空间两行布局；workspace限制高度，main独立纵向滚动，桌面侧栏固定。760px以下导航置顶后仍只让main滚动。启动器继续指向既有ns-frontend；本次未迁移或覆盖仓库旧frontend。该运行时目录受Git忽略，样式改动保存在本机运行目录。
+
+实际执行 `node scripts/verify-scroll-layout.mjs`，在1440×1000和390×844下逐项验证运行、数据集、Oracle、配置四页：真实数据加载后根页面无横纵溢出、scrollTop始终0，长内容main可滚动，顶栏和导航位置不变，共8项通过。该命令目录为上述ns-frontend。`prettier --check src/style.css`、vue-tsc及Vite build退出0；构建保留既有大包提示。首次真实E2E因本地127.0.0.1:8000连接拒绝失败；以既有 `outputs/v10-workbench/workbench.ps1 start` 恢复SSH转发后，`node node_modules/@playwright/test/cli.js test --config playwright.remote.config.ts` 实际4 passed/7.3s，读取真实451次运行和数据集、标签证据及配对回放。未重启服务器已有后端、未启动仿真或模型训练。桌面截图保存在运行目录scroll-layout-desktop.png。
+
 日期：2026-11-29（Asia/Shanghai）。当前阶段：**两端盘点合格三站172次，正常110次累计28.783333小时；服务器旧48段24小时已验收，不重跑。新6日期279项于12:48:58实际启动8路，尚待首批真实门禁后12路，不能标记并行验证完成。6月18日validation、20日正常test、27～29日异常test预先封存。旧WSL122次三站原件已无损转运服务器，19941份文件SHA全部通过。168小时及统一训练快照导出尚未完成。WSL生产保持停止，仅服务器生产。** 推荐训练快照仍pvcomm_v1.0_s2，后续新增原件不可冒称已增量入库。按[最新生产计划](plans/2026-11-29-server-week.md)执行；不训练、不重跑异常、不扩站或平台。旧规模目标取消、V1.3和历史证据保留。
 
 ## 2026-11-29：多日期正常生产清单与8→12路准入

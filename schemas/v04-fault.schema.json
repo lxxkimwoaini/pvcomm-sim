@@ -73,6 +73,101 @@
       "title": "AllocationTask",
       "type": "object"
     },
+    "CloudField": {
+      "additionalProperties": false,
+      "properties": {
+        "bias": {
+          "default": 0.0,
+          "maximum": 3,
+          "minimum": -3,
+          "title": "Bias",
+          "type": "number"
+        },
+        "contrast": {
+          "default": 1.5,
+          "exclusiveMinimum": 0,
+          "maximum": 5,
+          "title": "Contrast",
+          "type": "number"
+        },
+        "correlated": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CorrelatedCloud"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "direction_degrees": {
+          "exclusiveMaximum": 360,
+          "minimum": 0,
+          "title": "Direction Degrees",
+          "type": "number"
+        },
+        "extent_m": {
+          "const": 10000,
+          "default": 10000,
+          "title": "Extent M",
+          "type": "integer"
+        },
+        "model": {
+          "enum": [
+            "frozen_multiscale_optical_depth_v1",
+            "frozen_correlated_optical_depth_v2"
+          ],
+          "title": "Model",
+          "type": "string"
+        },
+        "optical_depth": {
+          "exclusiveMinimum": 0,
+          "maximum": 5,
+          "title": "Optical Depth",
+          "type": "number"
+        },
+        "parameter_basis": {
+          "const": "synthetic_research_assumption_not_observation",
+          "title": "Parameter Basis",
+          "type": "string"
+        },
+        "speed_m_s": {
+          "exclusiveMinimum": 0,
+          "maximum": 50,
+          "title": "Speed M S",
+          "type": "number"
+        },
+        "waves": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/CloudWave"
+          },
+          "maxItems": 24,
+          "title": "Waves",
+          "type": "array"
+        },
+        "x_min_m": {
+          "default": -5000.0,
+          "title": "X Min M",
+          "type": "number"
+        },
+        "y_min_m": {
+          "default": -5000.0,
+          "title": "Y Min M",
+          "type": "number"
+        }
+      },
+      "required": [
+        "model",
+        "parameter_basis",
+        "speed_m_s",
+        "direction_degrees",
+        "optical_depth"
+      ],
+      "title": "CloudField",
+      "type": "object"
+    },
     "CloudShadow": {
       "additionalProperties": false,
       "properties": {
@@ -113,6 +208,206 @@
       "title": "CloudShadow",
       "type": "object"
     },
+    "CloudWave": {
+      "additionalProperties": false,
+      "properties": {
+        "amplitude": {
+          "exclusiveMinimum": 0,
+          "maximum": 3,
+          "title": "Amplitude",
+          "type": "number"
+        },
+        "direction_degrees": {
+          "exclusiveMaximum": 360,
+          "minimum": 0,
+          "title": "Direction Degrees",
+          "type": "number"
+        },
+        "phase_radians": {
+          "maximum": 6.283185307179586,
+          "minimum": 0,
+          "title": "Phase Radians",
+          "type": "number"
+        },
+        "wavelength_m": {
+          "maximum": 30000,
+          "minimum": 20,
+          "title": "Wavelength M",
+          "type": "number"
+        }
+      },
+      "required": [
+        "wavelength_m",
+        "direction_degrees",
+        "amplitude",
+        "phase_radians"
+      ],
+      "title": "CloudWave",
+      "type": "object"
+    },
+    "ComponentArray": {
+      "additionalProperties": false,
+      "properties": {
+        "model": {
+          "const": "pvwatts_module_current_limited_strings_v1",
+          "title": "Model",
+          "type": "string"
+        },
+        "module_columns": {
+          "default": 6,
+          "maximum": 30,
+          "minimum": 1,
+          "title": "Module Columns",
+          "type": "integer"
+        },
+        "module_gap_m": {
+          "default": 0.15,
+          "maximum": 2,
+          "minimum": 0,
+          "title": "Module Gap M",
+          "type": "number"
+        },
+        "module_height_m": {
+          "default": 2.2,
+          "exclusiveMinimum": 0,
+          "maximum": 5,
+          "title": "Module Height M",
+          "type": "number"
+        },
+        "module_stc_kw": {
+          "default": 0.5,
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Module Stc Kw",
+          "type": "number"
+        },
+        "module_vmp_v": {
+          "default": 40.0,
+          "exclusiveMinimum": 10,
+          "maximum": 100,
+          "title": "Module Vmp V",
+          "type": "number"
+        },
+        "module_width_m": {
+          "default": 1.15,
+          "exclusiveMinimum": 0,
+          "maximum": 5,
+          "title": "Module Width M",
+          "type": "number"
+        },
+        "modules_per_string": {
+          "default": 12,
+          "maximum": 30,
+          "minimum": 4,
+          "title": "Modules Per String",
+          "type": "integer"
+        },
+        "parameter_basis": {
+          "const": "synthetic_layout_not_surveyed_inventory",
+          "title": "Parameter Basis",
+          "type": "string"
+        },
+        "row_gap_m": {
+          "default": 1.2,
+          "maximum": 10,
+          "minimum": 0,
+          "title": "Row Gap M",
+          "type": "number"
+        },
+        "string_columns": {
+          "maximum": 12,
+          "minimum": 1,
+          "title": "String Columns",
+          "type": "integer"
+        },
+        "string_gap_m": {
+          "default": 2.0,
+          "maximum": 10,
+          "minimum": 0,
+          "title": "String Gap M",
+          "type": "number"
+        },
+        "strings": {
+          "maximum": 100,
+          "minimum": 1,
+          "title": "Strings",
+          "type": "integer"
+        },
+        "strings_per_inverter": {
+          "maximum": 100,
+          "minimum": 1,
+          "title": "Strings Per Inverter",
+          "type": "integer"
+        },
+        "voltage_temp_coefficient_per_c": {
+          "default": -0.003,
+          "maximum": 0,
+          "minimum": -0.01,
+          "title": "Voltage Temp Coefficient Per C",
+          "type": "number"
+        }
+      },
+      "required": [
+        "model",
+        "parameter_basis",
+        "strings",
+        "strings_per_inverter",
+        "string_columns"
+      ],
+      "title": "ComponentArray",
+      "type": "object"
+    },
+    "CorrelatedCloud": {
+      "additionalProperties": false,
+      "properties": {
+        "clear_threshold": {
+          "default": 0.15,
+          "maximum": 1,
+          "minimum": -1,
+          "title": "Clear Threshold",
+          "type": "number"
+        },
+        "detail_scale_m": {
+          "maximum": 500,
+          "minimum": 150,
+          "title": "Detail Scale M",
+          "type": "number"
+        },
+        "detail_weight": {
+          "default": 0.1,
+          "maximum": 0.15,
+          "minimum": 0,
+          "title": "Detail Weight",
+          "type": "number"
+        },
+        "edge_width": {
+          "default": 1.0,
+          "maximum": 2,
+          "minimum": 0.5,
+          "title": "Edge Width",
+          "type": "number"
+        },
+        "main_scale_m": {
+          "maximum": 2500,
+          "minimum": 800,
+          "title": "Main Scale M",
+          "type": "number"
+        },
+        "seed": {
+          "maximum": 4294967295,
+          "minimum": 0,
+          "title": "Seed",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "seed",
+        "main_scale_m",
+        "detail_scale_m"
+      ],
+      "title": "CorrelatedCloud",
+      "type": "object"
+    },
     "DeviceConfig": {
       "additionalProperties": false,
       "properties": {
@@ -122,6 +417,17 @@
           "minimum": 0,
           "title": "Azimuth Degrees",
           "type": "number"
+        },
+        "component_array": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ComponentArray"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "connected": {
           "default": true,
@@ -1382,6 +1688,17 @@
     "V03Config": {
       "additionalProperties": false,
       "properties": {
+        "cloud_field": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CloudField"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "contract_revision": {
           "default": 1,
           "enum": [

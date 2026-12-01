@@ -13,6 +13,7 @@ from typing import Any
 from pvcomm.clock import ClockOrigin, SceneClock
 from pvcomm.config.multisite import V03Config
 from pvcomm.config.power import DeviceConfig, V02Config, WeatherConfig
+from pvcomm.power.array import ComponentSolarModel, shaded_station_sample
 from pvcomm.power.device import Inverter
 from pvcomm.power.feeder import FeederNetwork
 from pvcomm.power.solar import SolarModel
@@ -116,6 +117,11 @@ class PhysicalStationState:
             weather_directory(root, config, device.station_id) / "weather.json", weather_config
         )
         self.solar = SolarModel(device, weather_config)
+        if isinstance(config, V03Config) and config.cloud_field is not None:
+            site = next(s for s in config.protocol.stations if s.station_id == device.station_id)
+            self.solar = ComponentSolarModel(
+                device, weather_config, config.cloud_field, site.x_m, site.y_m
+            )
         now = time.monotonic()
         available = self.solar.calculate(self.weather.sample(self.elapsed(now)))["p_avail_kw"]
         self.inverter = Inverter(
@@ -163,6 +169,8 @@ class PhysicalStationState:
             )
         weather = self.weather.sample(elapsed)
         solar = self.solar.calculate(weather)
+        if isinstance(self.solar, ComponentSolarModel):
+            weather = shaded_station_sample(weather, solar)
         self.inverter.advance(
             solar["p_avail_kw"], self.elapsed(now) if self.scene_clock is not None else now
         )
@@ -183,11 +191,17 @@ class PhysicalStationState:
             "command_count": self.command_count,
             "model_mono_ns": int(now * 1e9),
             "constraint_reason": self.inverter.constraint_reason,
-            "source": "pvlib_pvwatts_inverter_v02",
+            "source": "pvlib_module_string_v1"
+            if isinstance(self.solar, ComponentSolarModel)
+            else "pvlib_pvwatts_inverter_v02",
         }
         self.sample = values
         append_snapshot(self.root / f"truth/ipc/{self.device.station_id}.jsonl", values)
         self._record("electrical_state", values)
+        if isinstance(self.solar, ComponentSolarModel):
+            self._record(
+                "component_state", {"station_id": self.device.station_id, **self.solar.components}
+            )
 
     def accept(self, target: float, now: float) -> bool:
         # Account for the OLD target up to receipt; weather/model time is real 1x.

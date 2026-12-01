@@ -14,6 +14,26 @@ OpenAPI 位于 `/openapi.json`，交互文档 `/docs`。服务仅用于本机科
 
 CLI `pvcomm --version` 和 `validate-config --config <path>` 已实现。成功返回0，配置/参数错误返回2；run/parse/qc及Oracle label已实现，split/features/benchmark仍返回3（not implemented）。校验命令不创建运行或输出数据；运行和派生命令按指定路径创建实际产物。
 
+## 双尺度云影只读诊断
+
+`CloudReplay.field`按显式模型版本解释：当前`frozen_correlated_optical_depth_v2`携带`correlated`参数（冻结种子、主/次尺度、细节权重、晴空阈值和边界宽度）；旧`frozen_multiscale_optical_depth_v1`保留`waves/contrast/bias`。前端按版本复算相同透射率投影，不将旧物理日志改套新场。组件局部数据来自同场的实际运行采样。模型和配置字段经既有schema/OpenAPI生成流程更新，M2快照不接收上述Oracle配置。
+
+独立试验根由服务端 `PVCOMM_TRIAL_RUN_ROOT` 指定。`GET /api/runs` 默认保持正式运行列表；只有显式 `include_trials=true` 才列出独立试验。试验不加入正式 FrozenDataset，不修改其451次运行和168小时统计。HTTP客户端不能选择任意运行目录。
+
+| 新增只读接口 | 边界与用途 |
+|---|---|
+| `GET /api/diagnostics/runs/{run_key}/cloud/window?start_s=0&span_s=120` | 站点遥测与Oracle诊断窗口，最大180秒；供回放分段缓存 |
+| `GET /api/diagnostics/runs/{run_key}/cloud/overview` | 仅已完成、最长1小时的运行；一次预载全程站点曲线和二维场配置 |
+| `GET /api/diagnostics/runs/{run_key}/cloud/components?station=PV01&start_s=0&span_s=30` | 显式组件试验的布局和原始组件记录；最大60秒，每文件最多256记录；scope为`Oracle_component_physics_never_M2` |
+
+预加载可包含当前游标之后的历史文件记录，仅供完成运行的Oracle回放缓存；不构成在线M2观测。页面M2当前数值仍按`available_at`、连接、品质及新鲜度筛选。组件记录与物理场保持Oracle隔离，不发送到主站IPC或模型特征。组件索引仅缓存文件字节偏移，浏览器按站保留两个30秒段，不预载全部组件时序。
+
+`GET /api/diagnostics/runs/{run_key}/cloud?at_ns=<UTC纳秒>` 返回 `CloudReplay`，scope固定 `Oracle_cloud_diagnostic_never_M2_features`。默认游标沿用snapshot，按manifest.scene_clock给出场景秒。仅已完成运行提供诊断；未完成、无配置/时钟或无空间云影给出明确unavailable_reason，不生成替代数据。未知运行/缺失证据404，原件损坏或路径越界409，非法参数422。
+
+响应包含站点历史背景起点、既有spatial_cloud/cloud_shadow参数及白名单电气记录（背景/站点辐照度、光学透过率、实际/可用功率、已接受目标、小时区间起点）。记录按事件UTC≤游标截断；current超过2.5秒为空，history每站最多600点保留端点、六指标极值和缺口，单位不转换。历史显示降采样不修改原件。证据SHA在缓存建档时计算，按绝对路径/大小/mtime签名隔离；不接受客户端文件路径、来源目录或模型参数。
+
+该API从独立诊断入口读取power_config及truth/electrical_state；M2 snapshot及特征接口保持原观测白名单，不能用本响应补遥测或宣称独立M3。背景为历史小时气象、局部云影为已有模型扰动，非卫星云图或秒级观测。页面及真实示例见[云影回放](cloud-replay.md)。
+
 ## V0.4 独立Oracle实验管理
 
 全部使用`/api/diagnostics/experiments`前缀，scope固定`Oracle_experiment_management_never_M2_features`，不进入M2接口或特征。服务显式设置PVCOMM_EXPERIMENT_ROOT才允许提交；成对配置PVCOMM_SIMILARITY_POLICY和PVCOMM_SIMILARITY_CALIBRATION后开放配对。文件路径仅由服务启动环境提供，不由HTTP输入选择。

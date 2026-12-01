@@ -8,7 +8,7 @@ import tempfile
 import threading
 import weakref
 from pathlib import Path
-from typing import Annotated, Any, Literal
+from typing import TYPE_CHECKING, Annotated, Any, Literal
 
 from pydantic import Field, PlainSerializer
 
@@ -17,6 +17,10 @@ from pvcomm.config.models import Contract
 from pvcomm.config.multisite import MultisiteProtocol
 from pvcomm.storage.jsonl import last_complete_record
 from pvcomm.web.observation_index import ObservationIndex
+
+if TYPE_CHECKING:
+    from pvcomm.web.cloud_replay import CloudReplay, CloudWindow, ComponentWindow
+
 
 Nanoseconds = Annotated[int, PlainSerializer(str, return_type=str, when_used="json")]
 
@@ -197,8 +201,9 @@ class ResourceView(Contract):
 
 
 class RunRepository:
-    def __init__(self, root: Path) -> None:
+    def __init__(self, root: Path, trial_root: Path | None = None) -> None:
         self.root = root.resolve()
+        self.trial_root = trial_root.resolve() if trial_root else None
         self._cache = tempfile.TemporaryDirectory(prefix="pvcomm-m2-index-")
         self._indexes: dict[str, ObservationIndex] = {}
         self._lock = threading.Lock()
@@ -214,25 +219,45 @@ class RunRepository:
         cache.cleanup()
 
     def _directories(self) -> dict[str, Path]:
-        if not self.root.is_dir():
+        return {**self._root_directories(self.root), **self._trial_directories()}
+
+    @staticmethod
+    def _root_directories(root: Path) -> dict[str, Path]:
+        if not root.is_dir():
             return {}
         return {
             hashlib.sha256(path.name.encode()).hexdigest()[:16]: path
-            for path in self.root.iterdir()
+            for path in root.iterdir()
             if path.is_dir()
             and not path.is_symlink()
-            and path.resolve().parent == self.root
+            and path.resolve().parent == root
             and (path / "manifest.json").is_file()
         }
 
+    def _trial_directories(self) -> dict[str, Path]:
+        if self.trial_root is None:
+            return {}
+        return {
+            key: path
+            for key, path in self._root_directories(self.trial_root).items()
+            if json.loads((path / "manifest.json").read_bytes()).get("status") == "completed"
+        }
+
     def _safe_file(self, path: Path) -> Path:
-        if not path.resolve().is_relative_to(self.root):
+        roots = [self.root] + ([self.trial_root] if self.trial_root else [])
+        if not any(path.resolve().is_relative_to(root) for root in roots):
             raise ValueError("evidence path escapes the configured root")
         return path
 
-    def list_runs(self) -> RunList:
+    def list_runs(self, include_trials: bool = False) -> RunList:
         runs = []
         for key, path in sorted(self._directories().items()):
+            if (
+                not include_trials
+                and self.trial_root is not None
+                and path.parent == self.trial_root
+            ):
+                continue
             manifest = json.loads(
                 self._safe_file(path / "manifest.json").read_text(encoding="utf-8")
             )
@@ -244,6 +269,43 @@ class RunRepository:
     def snapshot(self, key: str, at_ns: int | None) -> RunSnapshot:
         with self._lock:
             return self._snapshot(key, at_ns)
+
+    def cloud_replay(self, key: str, at_ns: int | None) -> CloudReplay:
+        from pvcomm.web.cloud_replay import cloud_replay
+
+        with self._lock:
+            snapshot = self._snapshot(key, at_ns)
+            root, _ = self._indexed(key)
+            return cloud_replay(root, snapshot)
+
+    def cloud_window(self, key: str, start_s: float, span_s: float) -> CloudWindow:
+        from pvcomm.web.cloud_replay import cloud_window
+
+        with self._lock:
+            snapshot = self._snapshot(key, None)
+            root, index = self._indexed(key)
+            return cloud_window(root, snapshot, index, start_s, span_s)
+
+    def component_window(
+        self, key: str, station: str, start_s: float, span_s: float
+    ) -> ComponentWindow:
+        from pvcomm.web.cloud_replay import component_window
+
+        with self._lock:
+            snapshot = self._snapshot(key, None)
+            root, _ = self._indexed(key)
+            return component_window(root, snapshot, station, start_s, span_s)
+
+    def cloud_overview(self, key: str) -> CloudWindow:
+        from pvcomm.web.cloud_replay import cloud_window
+
+        with self._lock:
+            snapshot = self._snapshot(key, None)
+            root, index = self._indexed(key)
+            result = cloud_window(root, snapshot, index, 0, 3600)
+            if result.duration_s > 3600:
+                raise ValueError("full cloud overview limited to one-hour research runs")
+            return result
 
     def event_page(
         self, key: str, at_ns: int, before: tuple[int, str] | None, limit: int

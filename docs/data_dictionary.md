@@ -2,6 +2,33 @@
 
 当前包含0.0工程配置、0.1协议证据、0.2/0.3物理及多站证据、0.4开发场景/配对/分层标签与队列契约；未发布正式科研数据集或训练特征。标签0.4-label.3已实现，完整阶段门禁以进度/报告为准。0.0 JSON schema 位于 schemas/foundation.schema.json，由 Pydantic 生成；不是场景运行 schema 1.0。
 
+## 云影可视化诊断投影
+
+本次显式试验可选配置`cloud_field`和`devices[].component_array`，旧配置不启用这两个字段，序列化时不写入空字段。新增模型只用于独立试验，不变更正式V1.0数据集格式。
+
+| 字段/记录 | 单位与定义 |
+|---|---|
+| `CloudField` | 当前`frozen_correlated_optical_depth_v2`；10 km正方形，冻结相关高斯结点经三次B样条插值、连续正光学厚度映射及Beer–Lambert透射率，整场按风速平移；旧多正弦v1仅保留历史兼容 |
+| `CloudField.correlated` | v2必填、v1禁止：`seed`为uint32冻结种子，`main_scale_m`为800～2500 m主相关结点尺度，`detail_scale_m`为150～500 m，`detail_weight`为0～0.15；`clear_threshold/edge_width`定义晴空与阴影平滑转换 |
+| `CloudField.waves/contrast/bias` | 旧v1的波模及Softplus映射参数；v2禁止waves且不使用contrast/bias，避免把旧模型参数误解释成新场控制量 |
+| `ComponentArray` | `pvwatts_module_current_limited_strings_v1`；组件规格、串/逆变器分组和米制间距；布局是参与真实计算的仿真假设，非测绘清单 |
+| `truth/component_state_rtu*.jsonl` | 终端独立Oracle原始计算流，未进入主站M2 IPC |
+| `source_weather_ts` / `model_elapsed_s` | 精确气象采样UTC/相对背景起点的模型秒；复算场采样使用该时间，不能用稍晚的日志事件时间替代 |
+| `layout[].x_m/y_m` | 相对站点中心的组件米制坐标；同一布局用于后端采样和前端绘制 |
+| `transmittance` / `ghi_w_m2` | 按组件索引排列的无量纲透射率/局部水平辐照度W/m² |
+| `module_mpp_kw` | 各组件PVWatts独立可用最大功率，kW DC，包含配置的DC损失 |
+| `module_working_dc_kw` / `string_working_dc_kw` | 串联最小电流近似约束后的组件/组串工作DC，kW；不等于组件实际AC |
+| `inverter_dc_kw` / `inverter_available_ac_kw` | 分逆变器汇总的输入DC/效率及容量限幅后的可用AC，kW |
+| `p_avail_kw` / `p_actual_kw` | 站点可用AC/受已接受协议设定值及动态约束后的实际AC，kW；可用AC等于各逆变器可用AC之和 |
+
+每串理想独立MPPT，工作点采用最小MPP电流和温度修正Vmp近似；无旁路二极管、详细I–V扫描或设备实测校准。组件独立MPP之和、工作DC和站点实际AC须分别解释。二维场是合成冻结平移扰动，NASA POWER仅提供历史小时背景。
+
+`CloudReplay`只属于Oracle只读展示，不是新数据集schema，不进入M2/特征。`scene_start_utc_ns`来自manifest；`cursor_utc_ns`沿用回放游标，两者及电气样本`ts_event_utc_ns`均编码十进制字符串，`elapsed_s`为场景秒。`stations[].layer.direction_degrees`为从东逆时针至北的角度，`crosswind_width_m`为原高斯横风尺度；`shadow`原样采用center_s/speed_m_s/half_width_m/optical_depth。
+
+`current`及`history[]`仅投影已记录的站点电气输出，来源为旧`pvlib_pvwatts_inverter_v02`或显式组件模型汇总：`source_ghi_w_m2`历史背景、`ghi_w_m2`局部模型辐照度（W/m²），`optical_transmittance`无量纲，`p_actual_kw/p_avail_kw/p_set_accepted_kw`单位kW，`source_interval_start`为原小时输入区间；缺测为null、真实零值保留。current超过游标前2.5秒为空；history的gap_before表示原件间隔>2.5秒，显示时断线。`evidence_sha256`按相对文件名给出哈希，不返回宿主路径。原始电气记录、标签、划分及特征格式不变。
+
+页面主站卡片/默认曲线另用既有snapshot IOA1005/1008/1001/1006；不可用电气记录填充主站缺测。站点坐标及容量仍来自既有snapshot字段。
+
 ## Oracle实验请求与队列投影
 
 `request_version=v04-experiment-request-v1`保存受限模板参数、创建UTC、唯一experiment_id及规范化matrix_sha256；所有信息仅用于Oracle管理。模板限定N01～N10、A01/A02/A04/A05/A06/A08及四种既有三站配对；site_count为3/10/30、variant为0/1/2、seed显式记录。strength必须采用既定档位，A02单位毫秒、A04/A08周期，其余秒。站点/区域目标需在配置中实际存在；正常及配对模板不接受任意业务目标覆盖。

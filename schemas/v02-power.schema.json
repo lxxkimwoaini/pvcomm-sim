@@ -40,6 +40,118 @@
       "title": "CloudShadow",
       "type": "object"
     },
+    "ComponentArray": {
+      "additionalProperties": false,
+      "properties": {
+        "model": {
+          "const": "pvwatts_module_current_limited_strings_v1",
+          "title": "Model",
+          "type": "string"
+        },
+        "module_columns": {
+          "default": 6,
+          "maximum": 30,
+          "minimum": 1,
+          "title": "Module Columns",
+          "type": "integer"
+        },
+        "module_gap_m": {
+          "default": 0.15,
+          "maximum": 2,
+          "minimum": 0,
+          "title": "Module Gap M",
+          "type": "number"
+        },
+        "module_height_m": {
+          "default": 2.2,
+          "exclusiveMinimum": 0,
+          "maximum": 5,
+          "title": "Module Height M",
+          "type": "number"
+        },
+        "module_stc_kw": {
+          "default": 0.5,
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Module Stc Kw",
+          "type": "number"
+        },
+        "module_vmp_v": {
+          "default": 40.0,
+          "exclusiveMinimum": 10,
+          "maximum": 100,
+          "title": "Module Vmp V",
+          "type": "number"
+        },
+        "module_width_m": {
+          "default": 1.15,
+          "exclusiveMinimum": 0,
+          "maximum": 5,
+          "title": "Module Width M",
+          "type": "number"
+        },
+        "modules_per_string": {
+          "default": 12,
+          "maximum": 30,
+          "minimum": 4,
+          "title": "Modules Per String",
+          "type": "integer"
+        },
+        "parameter_basis": {
+          "const": "synthetic_layout_not_surveyed_inventory",
+          "title": "Parameter Basis",
+          "type": "string"
+        },
+        "row_gap_m": {
+          "default": 1.2,
+          "maximum": 10,
+          "minimum": 0,
+          "title": "Row Gap M",
+          "type": "number"
+        },
+        "string_columns": {
+          "maximum": 12,
+          "minimum": 1,
+          "title": "String Columns",
+          "type": "integer"
+        },
+        "string_gap_m": {
+          "default": 2.0,
+          "maximum": 10,
+          "minimum": 0,
+          "title": "String Gap M",
+          "type": "number"
+        },
+        "strings": {
+          "maximum": 100,
+          "minimum": 1,
+          "title": "Strings",
+          "type": "integer"
+        },
+        "strings_per_inverter": {
+          "maximum": 100,
+          "minimum": 1,
+          "title": "Strings Per Inverter",
+          "type": "integer"
+        },
+        "voltage_temp_coefficient_per_c": {
+          "default": -0.003,
+          "maximum": 0,
+          "minimum": -0.01,
+          "title": "Voltage Temp Coefficient Per C",
+          "type": "number"
+        }
+      },
+      "required": [
+        "model",
+        "parameter_basis",
+        "strings",
+        "strings_per_inverter",
+        "string_columns"
+      ],
+      "title": "ComponentArray",
+      "type": "object"
+    },
     "DeviceConfig": {
       "additionalProperties": false,
       "properties": {
@@ -49,6 +161,17 @@
           "minimum": 0,
           "title": "Azimuth Degrees",
           "type": "number"
+        },
+        "component_array": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ComponentArray"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "connected": {
           "default": true,
