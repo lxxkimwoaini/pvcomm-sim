@@ -1,5 +1,22 @@
 # PVComm 开发进度
 
+## 2026-12-01：新版三站仿真科研适用性审计完成
+
+本轮停止UI/物理模型扩展，审计trial_correlated_cloud_20261130_02和既有开发N03；独立服务器真实1×正常/A02/A04/A06各1800秒。运行源码冻结bf2cdecb4615adccd9c2557d35b24f3f04c16806；证据根/home/zy/pvcomm-web/v2-science-audit-20261201，四份run均completed、cleanup_errors=[]，独立背景去run_id后完全一致。没有修改V1.0、封存test、气象/组件模型或正式M0/M1/M2契约，没有训练或启动168小时重建。
+
+四份run/parse/机制或正常业务QC退出0，完整APDU分别18803/18839/18809/19002，共75453/75453，16路捕获drop0，日志对应P99最大3.846147ms；四份组件复算均passed，最大误差5.030642569181509e-12。A02实际反向基线/作用/恢复中位时延11.2815/1011.4835/11.316ms但无业务违约；A04实际抑制10.040937s、A06反馈保持30.031536s，仅两者PV01主标签true。原/新正常及三个故障共2682个独立诊断采样窗口复用原13/22/39列函数，不把诊断采样当正式数据导出。
+
+真实失败保留：首轮非交互PATH缺已有TShark，四次预检退出1、未创建运行目录；logs/及driver-results.json保留。补已有工具PATH后在logs-attempt2/实跑。三处机制QC的旧记录源过滤已兼容组件记录。首次四份标签QC均因command_deadlines_and_evidence失败，标签生成/独立核验也只识别旧聚合模型source；修复冻结087e222c99c1e3b41776141e0a3421ac5f2f6a76，没有改期限/误差/标签定义，旧目录不覆盖。analysis/<成员>/label-recheck外置派生全部通过，12 valid、0 uncertain/invalid；前三成员标签JSONL SHA完全不变，A06补有旁证的执行恢复，主标签/状态均不变。原始输入SHA复核全部不变。最终本次真实lab_worker残留0、宿主命名namespace为空；独立user/mount/net证据保留。
+
+结论：不建议立即全量重建V2.0。新版具空间响应、失配和调控背景，但原正常主动报告仅3/67/159次，对照旧120秒N03为14/21/23次，时长/业务/布局不同，非严格因果比较；PV01三个主动事件都落在命令后30秒内。原新版213542092B/30min，168h线性约71.75GB；新共同正常约71.59GB，故障同类型约75.04～77.24GB，额外临时空间/安全余量另计，约为旧146.5MB/h预算2.92倍。四路只为本次有限试验，未测8/12/16路吞吐。资源范围、部分进程树覆盖及循环论证风险详见报告。
+
+交付：[科研适用性报告](reports/2026-12-01-v2-scientific-validity.md)、[机读汇总](reports/2026-12-01-v2-science-summary.json)、两份汇总CSV。outputs/v2-science-audit-20261201/analysis为6成员字段/时序/特征诊断，plots含3套PNG/SVG，已实际逐幅核看。原始PCAP/完整运行/失败仍在服务器，不提交Git。新增审计、绘图、配置生成及外置标签复核脚本，未改工作台。
+
+实际检查：配置均经Pydantic/CLI校验；初始相关QC70 passed；标签兼容及反例52 passed/7.32s；最终Windows普通命令“.venv/Scripts/python.exe -m pytest -m 'not lab and not power and not data' -q”544 passed、77 deselected/30.04s（退出0），选择排除的特权/科学/Arrow pytest不能冒称通过，真实服务器run/parse/QC/组件/Arrow往返结果单独列出。Ruff check/format通过，mypy src+本轮脚本/测试116文件通过；git diff --check通过。没有改前端，未重复前端验收。开发中审计非物理快照KeyError、浮点精确字符串断言、缺可选matplotlib静态导入及格式/类型问题均已修正，未放宽科研门槛。
+
+远程仓库实际核验https://github.com/lxxkimwoaini/pvcomm-sim，所有者lxxkimwoaini、PUBLIC、默认main；目标feat/v04-scenarios。源码/标签冻结提交见上，最终报告提交、实际推送及CI单独在本地outputs/v2-science-audit-20261201/delivery.json和交付回复核验，不套用旧CI。
+
+
 ## 2026-11-30：OpenLayers双图交互与GPU渲染（实际验收通过）
 
 按最新用户授权引入OpenLayers 10.11.0，保留左右布局。两独立局部米制Map/View，鼠标锚点连续缩放/动画、惯性平移、双击站点定位、单击切换并适配右图、独立复位及动态ScaleLine。原冻结高斯结点RGBA32F纹理初始化一次，GPU按同一B样条/归一化/透射率和传播公式采样；组件静态实例化缓冲、仅物理采样变更更新标量。普通对象rAF时钟与约10 Hz Vue数值解耦；复用Intl及有界时间标签缓存。仅前端，未改气象/光伏模型、数据/协议/API，没有新仿真。
