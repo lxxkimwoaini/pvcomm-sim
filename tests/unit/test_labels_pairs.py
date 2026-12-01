@@ -239,10 +239,13 @@ def test_disk_index_closes_when_evaluation_raises(tmp_path: Path) -> None:
     "mode,violation",
     [("complete", False), ("reject", False), ("timeout", True), ("missing_feedback", True)],
 )
+@pytest.mark.parametrize("source", ("pvlib_pvwatts_inverter_v02", "pvlib_module_string_v1"))
 def test_label_business_results_are_independently_audited(
-    tmp_path: Path, mode: str, violation: bool
+    tmp_path: Path, mode: str, violation: bool, source: str
 ) -> None:
     inputs = fixture_inputs(tmp_path, mode)
+    for state in inputs.states:
+        state["source"] = source
     rows = build_labels(inputs)
     assert rows[0].service_violation is violation
     assert all(r.fault_applied is False for r in rows)
@@ -539,6 +542,39 @@ def test_feedback_restoration_does_not_prove_execution(tmp_path: Path) -> None:
     raw["findings"][0]["execution_recovery_utc_ns"] = 35 * 10**9
     rows[0] = EventLabel.model_validate(raw)
     assert not audit_label_records(inputs, rows)["passed"]
+
+
+def test_component_feedback_recovery_requires_matching_physical_output(tmp_path: Path) -> None:
+    inputs = fixture_inputs(tmp_path, "missing_feedback")
+    point = dict(
+        inputs.master[1],
+        event_id="component_recovered_target",
+        ioa=1006,
+        station_id="PV01",
+        value=20.0,
+        available_at=35 * 10**9,
+        ts_mono_ns=35 * 10**9,
+    )
+    inputs.master.append(point)
+    inputs.records[point["event_id"]] = ("observed/master_events_master.jsonl", point)
+    state = dict(
+        inputs.states[0],
+        event_id="component_physical_after_command",
+        source="pvlib_module_string_v1",
+        model_mono_ns=20_500_000_000,
+        ts_mono_ns=20_500_000_000,
+        p_actual_kw=4.0,
+        p_set_accepted_kw=20.0,
+    )
+    inputs.states.append(state)
+    inputs.records[state["event_id"]] = ("truth/electrical_state_test.jsonl", state)
+    rows = build_labels(inputs)
+    assert rows[0].findings[0].execution_recovery_utc_ns == 35 * 10**9
+    assert audit_label_records(inputs, rows)["passed"]
+    state["p_actual_kw"] = 99.0
+    rows = build_labels(inputs)
+    assert rows[0].findings[0].execution_recovery_utc_ns is None
+    assert audit_label_records(inputs, rows)["passed"]
 
 
 def test_same_value_successor_cannot_restore_previous_transaction(tmp_path: Path) -> None:

@@ -355,7 +355,7 @@ def command_findings(inputs: LabelInputs, station_id: str) -> list[ServiceFindin
                     r
                     for r in inputs.states
                     if r["station_id"] == station_id
-                    and r.get("source") == "pvlib_pvwatts_inverter_v02"
+                    and r.get("source") in ("pvlib_pvwatts_inverter_v02", "pvlib_module_string_v1")
                     and r.get("model_mono_ns", 0) <= command["sent_mono_ns"]
                 ),
                 key=lambda r: r.get("model_mono_ns", 0),
@@ -458,7 +458,8 @@ def command_findings(inputs: LabelInputs, station_id: str) -> list[ServiceFindin
                         r
                         for r in inputs.states
                         if r["station_id"] == station_id
-                        and r.get("source") == "pvlib_pvwatts_inverter_v02"
+                        and r.get("source")
+                        in ("pvlib_pvwatts_inverter_v02", "pvlib_module_string_v1")
                         and command["sent_mono_ns"]
                         <= r.get("model_mono_ns", 0)
                         <= power["ts_mono_ns"]
@@ -763,8 +764,12 @@ def label_run(root: Path) -> dict[str, Any]:
         return write_labels(root, inputs)
 
 
-def write_labels(root: Path, inputs: LabelInputs) -> dict[str, Any]:
-    destination = root / "labels" / VERSION
+def write_labels(
+    root: Path, inputs: LabelInputs, *, destination: Path | None = None
+) -> dict[str, Any]:
+    destination = destination or root / "labels" / VERSION
+    if destination.exists():
+        raise FileExistsError(f"labels already exist: {destination}")
     rows = build_labels(inputs)
     pa, pq = importlib.import_module("pyarrow"), importlib.import_module("pyarrow.parquet")
     repository = Path(__file__).resolve().parents[3]

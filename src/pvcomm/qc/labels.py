@@ -100,7 +100,7 @@ def audit_command_interval(
                 r
                 for r in inputs.states
                 if r["station_id"] == finding.station_id
-                and r.get("source") == "pvlib_pvwatts_inverter_v02"
+                and r.get("source") in ("pvlib_pvwatts_inverter_v02", "pvlib_module_string_v1")
                 and command["sent_mono_ns"] <= r.get("model_mono_ns", 0) <= power["ts_mono_ns"]
             ]
             if states:
@@ -355,7 +355,7 @@ def audit_command_finding(inputs: LabelInputs, finding: ServiceFinding) -> bool:
             r
             for r in inputs.states
             if r["station_id"] == finding.station_id
-            and r.get("source") == "pvlib_pvwatts_inverter_v02"
+            and r.get("source") in ("pvlib_pvwatts_inverter_v02", "pvlib_module_string_v1")
             and r["model_mono_ns"] <= command["sent_mono_ns"]
         ]
         state = max(states, key=lambda r: r["model_mono_ns"]) if states else None
@@ -388,7 +388,7 @@ def audit_command_finding(inputs: LabelInputs, finding: ServiceFinding) -> bool:
                 s
                 for s in inputs.states
                 if s["station_id"] == finding.station_id
-                and s.get("source") == "pvlib_pvwatts_inverter_v02"
+                and s.get("source") in ("pvlib_pvwatts_inverter_v02", "pvlib_module_string_v1")
                 and s["model_mono_ns"] <= r["ts_mono_ns"]
             ]
             state = max(states, key=lambda s: s["model_mono_ns"]) if states else None
@@ -607,9 +607,17 @@ def qc_labels(root: Path) -> dict[str, Any]:
         return audit_label_files(root, inputs)
 
 
-def audit_label_files(root: Path, inputs: LabelInputs) -> dict[str, Any]:
-    destination = root / "qc" / VERSION
-    folder = root / "labels" / LABEL_VERSION
+def audit_label_files(
+    root: Path,
+    inputs: LabelInputs,
+    *,
+    label_folder: Path | None = None,
+    destination: Path | None = None,
+) -> dict[str, Any]:
+    destination = destination or root / "qc" / VERSION
+    if destination.exists():
+        raise FileExistsError(f"label QC already exists: {destination}")
+    folder = label_folder or root / "labels" / LABEL_VERSION
     metadata = json.loads((folder / "manifest.json").read_bytes())
     labels = [
         EventLabel.model_validate_json(line)
