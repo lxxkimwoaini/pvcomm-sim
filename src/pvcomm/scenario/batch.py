@@ -124,7 +124,9 @@ def pair_counts(report: dict[str, Any]) -> dict[str, int]:
     )
 
 
-def execute_job(task: BatchJob, directory: Path, config: BatchConfig) -> dict[str, Any]:
+def execute_job(
+    task: BatchJob, directory: Path, config: BatchConfig, *, run_id: str | None = None
+) -> dict[str, Any]:
     """One new attempt; real-time protocols are never resumed partway through."""
     if isinstance(task, PairJob):
         from pvcomm.qc.similarity import evaluate_pair_similarity
@@ -166,7 +168,7 @@ def execute_job(task: BatchJob, directory: Path, config: BatchConfig) -> dict[st
     from pvcomm.storage.parquet import export_parquet
     from pvcomm.storage.power_parquet import export_power_parquet
 
-    identity = f"run_{uuid.uuid4().hex}"
+    identity = run_id or f"run_{uuid.uuid4().hex}"
     if isinstance(task, FaultJob):
         fault = instantiate_fault(task.scenario, identity)
         scene = fault.background
