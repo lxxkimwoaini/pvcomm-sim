@@ -160,3 +160,5 @@ python scripts/plot_v2_science_audit.py --root outputs/v2-science-audit-20261201
 产物索引：`analysis/{original,v1-n03,normal,a02,a04,a06}/`含audit.json、physical-timeseries.csv、master-points.csv、terminal-reports.csv、active-report-relations.csv、features-M2-diagnostic.csv；四个新成员另含`label-recheck/`。`plots/normal-cloud-power-telemetry`、`v1-v2-descriptive-comparison`、`paired-reception-freshness`均有PNG/SVG，已实际渲染并逐幅核看。三组异常图直接画接收事件和年龄，未跨缺口补插真值。
 
 Windows普通回归、静态检查及最终交付记录见docs/progress.md。真实仿真/QC没有被单元测试或CI替代；大型神经网络、检测模型训练、8/12/16路生产和168小时重建均未执行。
+
+代码/报告提交8b624c9已推送。其CI46571261671与46571270469的Python Ubuntu、物理、Arrow及因果数据任务实际通过；现有前端验证脚本33项ESLint错误使Frontend and browser失败，前端构建/浏览器步骤跳过。本轮未改frontend、工作流或dev入口，按“停止可视化修改”的范围保留该失败，不能据科研QC通过宣称整个平台CI全绿。精确交付SHA和后续CI状态另见交付记录。

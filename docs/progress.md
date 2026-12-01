@@ -16,6 +16,8 @@
 
 远程仓库实际核验https://github.com/lxxkimwoaini/pvcomm-sim，所有者lxxkimwoaini、PUBLIC、默认main；目标feat/v04-scenarios。源码/标签冻结提交见上，最终报告提交、实际推送及CI单独在本地outputs/v2-science-audit-20261201/delivery.json和交付回复核验，不套用旧CI。
 
+交付提交8b624c966fe196795f5408e53b0c71cb1c79165e已实际推送且ls-remote一致。该SHA的CI46571261671/46571270469：Python Ubuntu、Physical models、Arrow contracts、Causal dataset已实际success；Frontend and browser在web-test的ESLint阶段失败（verify-cloud-replay.mjs/verify-dual-scale.mjs共33 errors，另31 warnings），后续前端build/browser被跳过，不能报告CI整体通过。本轮相对4d05a6d没有frontend、.github或scripts/dev.py改动；不为本轮科研审计修改已有可视化或禁用检查。Windows job及最终文档交付SHA的CI状态以delivery.json实际查询为准。
+
 
 ## 2026-11-30：OpenLayers双图交互与GPU渲染（实际验收通过）
 
