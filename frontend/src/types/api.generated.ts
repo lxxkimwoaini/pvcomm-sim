@@ -175,6 +175,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/diagnostics/runs/{run_key}/cloud": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cloud */
+        get: operations["cloud_api_diagnostics_runs__run_key__cloud_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/diagnostics/runs/{run_key}/cloud/components": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Components Window */
+        get: operations["components_window_api_diagnostics_runs__run_key__cloud_components_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/diagnostics/runs/{run_key}/cloud/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cloud Overview */
+        get: operations["cloud_overview_api_diagnostics_runs__run_key__cloud_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/diagnostics/runs/{run_key}/cloud/window": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cloud Window */
+        get: operations["cloud_window_api_diagnostics_runs__run_key__cloud_window_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/diagnostics/runs/{run_key}/resources": {
         parameters: {
             query?: never;
@@ -281,6 +349,329 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** CloudField */
+        CloudField: {
+            /**
+             * Bias
+             * @default 0
+             */
+            bias: number;
+            /**
+             * Contrast
+             * @default 1.5
+             */
+            contrast: number;
+            correlated?: components["schemas"]["CorrelatedCloud"] | null;
+            /** Direction Degrees */
+            direction_degrees: number;
+            /**
+             * Extent M
+             * @default 10000
+             * @constant
+             */
+            extent_m: 10000;
+            /**
+             * Model
+             * @enum {string}
+             */
+            model: "frozen_multiscale_optical_depth_v1" | "frozen_correlated_optical_depth_v2";
+            /** Optical Depth */
+            optical_depth: number;
+            /**
+             * Parameter Basis
+             * @constant
+             */
+            parameter_basis: "synthetic_research_assumption_not_observation";
+            /** Speed M S */
+            speed_m_s: number;
+            /**
+             * Waves
+             * @default []
+             */
+            waves: components["schemas"]["CloudWave"][];
+            /**
+             * X Min M
+             * @default -5000
+             */
+            x_min_m: number;
+            /**
+             * Y Min M
+             * @default -5000
+             */
+            y_min_m: number;
+        };
+        /** CloudLayer */
+        CloudLayer: {
+            /** Crosswind Width M */
+            crosswind_width_m: number;
+            /** Direction Degrees */
+            direction_degrees: number;
+            shadow: components["schemas"]["CloudShadow"];
+        };
+        /** CloudObservation */
+        CloudObservation: {
+            /** Available At */
+            available_at: string;
+            /** Event Type */
+            event_type: string;
+            /** Ioa */
+            ioa?: number | null;
+            /** Quality Valid */
+            quality_valid?: boolean | null;
+            /** State */
+            state?: string | null;
+            /** Value */
+            value?: number | null;
+        };
+        /** CloudReplay */
+        CloudReplay: {
+            /** Cursor Utc Ns */
+            cursor_utc_ns: string;
+            /** Elapsed S */
+            elapsed_s?: number | null;
+            /** Evidence Sha256 */
+            evidence_sha256?: {
+                [key: string]: string;
+            };
+            /**
+             * Limitations
+             * @default 背景气象为NASA POWER历史小时数据，局部云影为既有模型生成的空间扰动。电气记录属于Oracle诊断，主站遥测独立展示；不代表卫星云图、秒级实测或独立M3来源。
+             */
+            limitations: string;
+            /** Run Key */
+            run_key: string;
+            /** Scene Start Utc Ns */
+            scene_start_utc_ns?: string | null;
+            /**
+             * Scope
+             * @default Oracle_cloud_diagnostic_never_M2_features
+             * @constant
+             */
+            scope: "Oracle_cloud_diagnostic_never_M2_features";
+            /** Stations */
+            stations?: components["schemas"]["CloudStation"][];
+            /** Unavailable Reason */
+            unavailable_reason?: string | null;
+        };
+        /** CloudShadow */
+        CloudShadow: {
+            /** Center S */
+            center_s: number;
+            /** Half Width M */
+            half_width_m: number;
+            /**
+             * Model
+             * @constant
+             */
+            model: "advected_grey_optical_layer";
+            /** Optical Depth */
+            optical_depth: number;
+            /** Speed M S */
+            speed_m_s: number;
+        };
+        /** CloudStation */
+        CloudStation: {
+            current?: components["schemas"]["PhysicalSample"] | null;
+            /** History */
+            history?: components["schemas"]["PhysicalSample"][];
+            layer?: components["schemas"]["CloudLayer"] | null;
+            /** Source Start */
+            source_start?: string | null;
+            /** Station Id */
+            station_id: string;
+        };
+        /** CloudWave */
+        CloudWave: {
+            /** Amplitude */
+            amplitude: number;
+            /** Direction Degrees */
+            direction_degrees: number;
+            /** Phase Radians */
+            phase_radians: number;
+            /** Wavelength M */
+            wavelength_m: number;
+        };
+        /** CloudWindow */
+        CloudWindow: {
+            /**
+             * Duration S
+             * @default 0
+             */
+            duration_s: number;
+            /** End S */
+            end_s: number;
+            field?: components["schemas"]["CloudField"] | null;
+            /** Run Key */
+            run_key: string;
+            /** Scene Start Utc Ns */
+            scene_start_utc_ns?: string | null;
+            /**
+             * Scope
+             * @default Oracle_offline_cloud_window_never_M2_features
+             * @constant
+             */
+            scope: "Oracle_offline_cloud_window_never_M2_features";
+            /** Start S */
+            start_s: number;
+            /** Stations */
+            stations?: components["schemas"]["CloudWindowStation"][];
+            /** Unavailable Reason */
+            unavailable_reason?: string | null;
+        };
+        /** CloudWindowStation */
+        CloudWindowStation: {
+            array?: components["schemas"]["ComponentArray"] | null;
+            layer?: components["schemas"]["CloudLayer"] | null;
+            /** Physical */
+            physical?: components["schemas"]["PhysicalSample"][];
+            /** Source Start */
+            source_start?: string | null;
+            /** Station Id */
+            station_id: string;
+            /** Telemetry */
+            telemetry?: components["schemas"]["CloudObservation"][];
+        };
+        /** ComponentArray */
+        ComponentArray: {
+            /**
+             * Model
+             * @constant
+             */
+            model: "pvwatts_module_current_limited_strings_v1";
+            /**
+             * Module Columns
+             * @default 6
+             */
+            module_columns: number;
+            /**
+             * Module Gap M
+             * @default 0.15
+             */
+            module_gap_m: number;
+            /**
+             * Module Height M
+             * @default 2.2
+             */
+            module_height_m: number;
+            /**
+             * Module Stc Kw
+             * @default 0.5
+             */
+            module_stc_kw: number;
+            /**
+             * Module Vmp V
+             * @default 40
+             */
+            module_vmp_v: number;
+            /**
+             * Module Width M
+             * @default 1.15
+             */
+            module_width_m: number;
+            /**
+             * Modules Per String
+             * @default 12
+             */
+            modules_per_string: number;
+            /**
+             * Parameter Basis
+             * @constant
+             */
+            parameter_basis: "synthetic_layout_not_surveyed_inventory";
+            /**
+             * Row Gap M
+             * @default 1.2
+             */
+            row_gap_m: number;
+            /** String Columns */
+            string_columns: number;
+            /**
+             * String Gap M
+             * @default 2
+             */
+            string_gap_m: number;
+            /** Strings */
+            strings: number;
+            /** Strings Per Inverter */
+            strings_per_inverter: number;
+            /**
+             * Voltage Temp Coefficient Per C
+             * @default -0.003
+             */
+            voltage_temp_coefficient_per_c: number;
+        };
+        /** ComponentSample */
+        ComponentSample: {
+            /** Ghi W M2 */
+            ghi_w_m2: number[];
+            /** Inverter Available Ac Kw */
+            inverter_available_ac_kw: number[];
+            /** Inverter Dc Kw */
+            inverter_dc_kw: number[];
+            /** Model Elapsed S */
+            model_elapsed_s: number;
+            /** Module Mpp Kw */
+            module_mpp_kw: number[];
+            /** Module Working Dc Kw */
+            module_working_dc_kw: number[];
+            /** Source Weather Ts */
+            source_weather_ts: string;
+            /** String Working Dc Kw */
+            string_working_dc_kw: number[];
+            /** Transmittance */
+            transmittance: number[];
+            /** Ts Event Utc Ns */
+            ts_event_utc_ns: string;
+        };
+        /** ComponentWindow */
+        ComponentWindow: {
+            array: components["schemas"]["ComponentArray"];
+            /** End S */
+            end_s: number;
+            /** Layout */
+            layout: components["schemas"]["ModulePosition"][];
+            /**
+             * Limitations
+             * @default 组件PVWatts独立MPP；串联最小电流近似、每串理想独立MPPT，无旁路二极管/I-V扫描。组件工作DC不是实际AC；逆变器可用AC经过协议设定值和动态约束后才成为站点实际AC。
+             */
+            limitations: string;
+            /** Samples */
+            samples: components["schemas"]["ComponentSample"][];
+            /**
+             * Scope
+             * @default Oracle_component_physics_never_M2
+             * @constant
+             */
+            scope: "Oracle_component_physics_never_M2";
+            /** Start S */
+            start_s: number;
+            /** Station Id */
+            station_id: string;
+        };
+        /** CorrelatedCloud */
+        CorrelatedCloud: {
+            /**
+             * Clear Threshold
+             * @default 0.15
+             */
+            clear_threshold: number;
+            /** Detail Scale M */
+            detail_scale_m: number;
+            /**
+             * Detail Weight
+             * @default 0.1
+             */
+            detail_weight: number;
+            /**
+             * Edge Width
+             * @default 1
+             */
+            edge_width: number;
+            /** Main Scale M */
+            main_scale_m: number;
+            /** Seed */
+            seed: number;
+        };
         /** DispatchView */
         DispatchView: {
             /** Allocated Kw */
@@ -570,6 +961,19 @@ export interface components {
             /** Unit */
             unit: string;
         };
+        /** ModulePosition */
+        ModulePosition: {
+            /** Inverter */
+            inverter: number;
+            /** Module */
+            module: number;
+            /** String */
+            string: number;
+            /** X M */
+            x_m: number;
+            /** Y M */
+            y_m: number;
+        };
         /** PairList */
         PairList: {
             /** Pairs */
@@ -663,6 +1067,40 @@ export interface components {
             statistical_match: boolean | null;
             /** Status */
             status: string;
+        };
+        /** PhysicalSample */
+        PhysicalSample: {
+            /**
+             * Gap Before
+             * @default false
+             */
+            gap_before: boolean;
+            /** Ghi W M2 */
+            ghi_w_m2?: number | null;
+            /** Mismatch Loss Kw */
+            mismatch_loss_kw?: number | null;
+            /** Module Mpp Total Kw */
+            module_mpp_total_kw?: number | null;
+            /** Optical Transmittance */
+            optical_transmittance?: number | null;
+            /** P Actual Kw */
+            p_actual_kw?: number | null;
+            /** P Avail Kw */
+            p_avail_kw?: number | null;
+            /** P Set Accepted Kw */
+            p_set_accepted_kw?: number | null;
+            /** Sim Elapsed Ms */
+            sim_elapsed_ms: number;
+            /** Source Ghi W M2 */
+            source_ghi_w_m2?: number | null;
+            /** Source Interval Start */
+            source_interval_start?: string | null;
+            /** Source Weather Ts */
+            source_weather_ts?: string | null;
+            /** String Working Total Kw */
+            string_working_total_kw?: number | null;
+            /** Ts Event Utc Ns */
+            ts_event_utc_ns: string;
         };
         /** Point */
         Point: {
@@ -1317,6 +1755,139 @@ export interface operations {
             };
         };
     };
+    cloud_api_diagnostics_runs__run_key__cloud_get: {
+        parameters: {
+            query?: {
+                at_ns?: number | null;
+            };
+            header?: never;
+            path: {
+                run_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CloudReplay"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    components_window_api_diagnostics_runs__run_key__cloud_components_get: {
+        parameters: {
+            query: {
+                station: string;
+                start_s?: number;
+                span_s?: number;
+            };
+            header?: never;
+            path: {
+                run_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComponentWindow"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cloud_overview_api_diagnostics_runs__run_key__cloud_overview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CloudWindow"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cloud_window_api_diagnostics_runs__run_key__cloud_window_get: {
+        parameters: {
+            query?: {
+                start_s?: number;
+                span_s?: number;
+            };
+            header?: never;
+            path: {
+                run_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CloudWindow"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     resources_api_diagnostics_runs__run_key__resources_get: {
         parameters: {
             query?: never;
@@ -1370,7 +1941,9 @@ export interface operations {
     };
     runs_api_runs_get: {
         parameters: {
-            query?: never;
+            query?: {
+                include_trials?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -1384,6 +1957,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RunList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

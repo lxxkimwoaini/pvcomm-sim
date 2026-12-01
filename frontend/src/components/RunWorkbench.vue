@@ -1,5 +1,14 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import CloudReplayPanel from './CloudReplayPanel.vue'
+import { replayClockKey, type ReplayClock } from '../replayClock'
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  provide,
+  ref,
+} from 'vue'
 import {
   ElAlert,
   ElButton,
@@ -40,13 +49,23 @@ use([
   CanvasRenderer,
 ])
 const runs = ref<NonNullable<RunList['runs']>>([])
-const key = ref('')
+const key = ref(
+  new globalThis.URLSearchParams(globalThis.location.search).get('run') ?? '',
+)
 const snapshot = ref<RunSnapshot | null>(null)
 const error = ref('')
 const busy = ref(false)
 const offsetSeconds = ref(0)
 const live = ref(true)
+const playing = ref(false)
+const cloudBuffering = ref(false)
+const playbackRate = ref(5)
+const showCloud = ref(
+  new globalThis.URLSearchParams(globalThis.location.search).get('cloud') ===
+    '1',
+)
 const selectedRegion = ref('all')
+if (showCloud.value) live.value = false
 const eventPage = ref<EventsPage | null>(null)
 const resources = ref<ResourceView | null>(null)
 const visibleStations = computed(
@@ -77,16 +96,6 @@ const measurement = (station: RunSnapshot['stations'][number], ioa: number) =>
   station.measurements?.find((m) => m.ioa === ioa)?.points.at(-1)?.value
 const feederSites = (id: string) =>
   snapshot.value?.stations.filter((s) => s.feeder_id === id) ?? []
-const space = (value: number | null | undefined, axis: 'x_m' | 'y_m') => {
-  const values = snapshot.value?.stations.map((s) => s[axis] ?? 0) ?? [0]
-  const low = Math.min(...values),
-    high = Math.max(...values)
-  return (
-    45 +
-    (((value ?? low) - low) / Math.max(1, high - low)) *
-      (axis === 'x_m' ? 900 : 260)
-  )
-}
 const chartNode = ref<HTMLDivElement>()
 const physicalNode = ref<HTMLDivElement>()
 const physicalStation = ref('PV01')
@@ -94,7 +103,10 @@ const physicalMetric = ref('power')
 let physicalChart: EChartsType | undefined
 let chart: EChartsType | undefined
 let timer: ReturnType<typeof setInterval> | undefined
+let frame = 0
+let lastFrame = 0
 let generation = 0
+let seekTimer: ReturnType<typeof globalThis.setTimeout> | undefined
 let resize: ResizeObserver | undefined
 const durationSeconds = computed(() =>
   snapshot.value
@@ -105,10 +117,69 @@ const durationSeconds = computed(() =>
       )
     : 0,
 )
-const date = (ns: string) =>
-  new Date(Number(BigInt(ns) / 1000000n)).toLocaleTimeString('zh-CN', {
-    hour12: false,
-  })
+const cloudCursor = computed(() =>
+  snapshot.value
+    ? (
+        BigInt(snapshot.value.first_available_at) +
+        BigInt(Math.round(offsetSeconds.value * 1e9))
+      ).toString()
+    : '0',
+)
+const renderClock: ReplayClock = { cursorNs: '0', playing: false }
+provide(replayClockKey, renderClock)
+let smoothOffset = 0,
+  publishedOffset = -1,
+  lastPublish = 0
+function animate(now: number) {
+  if (offsetSeconds.value !== publishedOffset) {
+    smoothOffset = offsetSeconds.value
+    publishedOffset = offsetSeconds.value
+  }
+  if (
+    playing.value &&
+    !(showCloud.value && cloudBuffering.value) &&
+    lastFrame
+  ) {
+    smoothOffset = Math.min(
+      durationSeconds.value,
+      smoothOffset +
+        Math.min(0.1, (now - lastFrame) / 1000) * playbackRate.value,
+    )
+    if (smoothOffset >= durationSeconds.value) playing.value = false
+  }
+  renderClock.playing = playing.value
+  renderClock.cursorNs = snapshot.value
+    ? (
+        BigInt(snapshot.value.first_available_at) +
+        BigInt(Math.round(smoothOffset * 1e9))
+      ).toString()
+    : '0'
+  // High-frequency maps read the plain clock; Vue values/chart labels update
+  // at 10 Hz. A seek/pause still publishes immediately on the next rAF.
+  if (now - lastPublish >= 100 || !playing.value) {
+    offsetSeconds.value = smoothOffset
+    publishedOffset = smoothOffset
+    lastPublish = now
+  }
+  lastFrame = now
+  frame = globalThis.requestAnimationFrame(animate)
+}
+const timeFormatter = new globalThis.Intl.DateTimeFormat('zh-CN', {
+  hour12: false,
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+})
+const timeLabels = new Map<string, string>()
+function date(ns: string) {
+  let value = timeLabels.get(ns)
+  if (value === undefined) {
+    value = timeFormatter.format(Number(BigInt(ns) / 1000000n))
+    if (timeLabels.size >= 8192) timeLabels.clear()
+    timeLabels.set(ns, value)
+  }
+  return value
+}
 function eventContent(event: RunSnapshot['events'][number]): string {
   if (event.state) return event.state
   if (event.action) return event.action
@@ -225,7 +296,7 @@ async function loadSnapshot(replay = false) {
       replay && snapshot.value
         ? (
             BigInt(snapshot.value.first_available_at) +
-            BigInt(offsetSeconds.value) * 1000000000n
+            BigInt(Math.round(offsetSeconds.value * 1e9))
           ).toString()
         : undefined
     const result = await getSnapshot(key.value, cursor)
@@ -271,15 +342,26 @@ async function loadResources() {
 async function refreshRuns() {
   error.value = ''
   try {
-    runs.value = (await getRuns()).runs ?? []
+    runs.value = (await getRuns(showCloud.value)).runs ?? []
     if (!runs.value.some((run) => run.run_key === key.value))
       key.value = runs.value[0]?.run_key ?? ''
     await loadSnapshot()
+    const initial = new globalThis.URLSearchParams(
+      globalThis.location.search,
+    ).get('at_s')
+    if (initial !== null && Number.isFinite(Number(initial))) {
+      offsetSeconds.value = Math.max(
+        0,
+        Math.min(durationSeconds.value, Math.round(Number(initial))),
+      )
+      replay()
+    }
   } catch (cause) {
     error.value = cause instanceof Error ? cause.message : '读取失败'
   }
 }
 function changeRun() {
+  playing.value = false
   generation++
   busy.value = false
   snapshot.value = null
@@ -287,22 +369,58 @@ function changeRun() {
   resources.value = null
   selectedRegion.value = 'all'
   offsetSeconds.value = 0
-  live.value = true
+  live.value = !showCloud.value
   void loadSnapshot()
 }
 function replay() {
+  playing.value = false
   live.value = false
   void loadSnapshot(true)
 }
 function follow() {
+  playing.value = false
   live.value = true
   void loadSnapshot()
+}
+function toggleCloud() {
+  showCloud.value = !showCloud.value
+  if (showCloud.value) live.value = false
+}
+function togglePlayback() {
+  if (playing.value) {
+    playing.value = false
+    void loadSnapshot(true)
+    return
+  }
+  live.value = false
+  if (offsetSeconds.value >= durationSeconds.value) offsetSeconds.value = 0
+  playing.value = true
+  void loadSnapshot(true)
+}
+function seekCloud(utcNs: string) {
+  if (!snapshot.value) return
+  playing.value = false
+  live.value = false
+  offsetSeconds.value = Math.max(
+    0,
+    Math.min(
+      durationSeconds.value,
+      Number(BigInt(utcNs) - BigInt(snapshot.value.first_available_at)) / 1e9,
+    ),
+  )
+  if (seekTimer) globalThis.clearTimeout(seekTimer)
+  seekTimer = globalThis.setTimeout(() => {
+    void loadSnapshot(true)
+  }, 160)
 }
 onMounted(async () => {
   await refreshRuns()
   timer = setInterval(() => {
-    if (live.value) void loadSnapshot()
+    if (playing.value && !showCloud.value && !busy.value) {
+      void loadSnapshot(true)
+    } else if (live.value && !playing.value) void loadSnapshot()
   }, 1000)
+  frame = globalThis.requestAnimationFrame(animate)
   resize = new ResizeObserver(() => {
     chart?.resize()
     physicalChart?.resize()
@@ -313,6 +431,8 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   generation++
   if (timer) clearInterval(timer)
+  if (seekTimer) globalThis.clearTimeout(seekTimer)
+  globalThis.cancelAnimationFrame(frame)
   resize?.disconnect()
   chart?.dispose()
   physicalChart?.dispose()
@@ -370,8 +490,28 @@ onBeforeUnmount(() => {
         ><strong>{{ live ? '最新观测' : '因果回放' }}</strong>
       </div>
     </section>
-    <section class="editor-panel">
+    <section v-if="!showCloud" class="editor-panel">
       <h2>回放游标</h2>
+      <div class="run-controls">
+        <ElButton
+          :disabled="(busy && !playing) || !durationSeconds"
+          @click="togglePlayback"
+          >{{ playing ? '暂停回放' : '播放回放' }}</ElButton
+        >
+        <ElSelect
+          v-model="playbackRate"
+          aria-label="回放速度"
+          style="width: 120px"
+        >
+          <ElOption
+            v-for="rate in [1, 5, 10]"
+            :key="rate"
+            :value="rate"
+            :label="`${rate}× 回放`"
+          />
+        </ElSelect>
+        <span>回放仅浏览已有记录</span>
+      </div>
       <ElSlider
         v-model="offsetSeconds"
         :max="Math.max(1, durationSeconds)"
@@ -379,7 +519,35 @@ onBeforeUnmount(() => {
         aria-label="回放秒数"
         @change="replay"
       />
-      <p>起点后 {{ offsetSeconds }} 秒；仅显示游标时刻已到达主站的信息。</p>
+      <p>
+        起点后
+        {{ offsetSeconds.toFixed(1) }} 秒；仅显示游标时刻已到达主站的信息。
+      </p>
+    </section>
+    <section class="editor-panel" aria-label="云影空间诊断区域">
+      <div class="panel-heading">
+        <h2 v-if="!showCloud">动态云影与光伏站点响应</h2>
+        <span v-else>Oracle · 空间物理场与站点响应</span>
+        <ElButton @click="toggleCloud">{{
+          showCloud ? '收起云影诊断' : '展开云影诊断（Oracle）'
+        }}</ElButton>
+      </div>
+      <p v-if="!showCloud">
+        背景气象为历史小时数据，局部云影为模型生成的空间扰动。该区域为独立Oracle科研诊断，电气记录不进入M2观测。
+      </p>
+      <CloudReplayPanel
+        v-if="showCloud"
+        :key="key"
+        :run-key="key"
+        :snapshot="snapshot"
+        :cursor-ns="cloudCursor"
+        :playing="playing"
+        :rate="playbackRate"
+        @seek="seekCloud"
+        @play="togglePlayback"
+        @rate="playbackRate = $event"
+        @buffering="cloudBuffering = $event"
+      />
     </section>
     <section class="editor-panel">
       <h2>区域通信拓扑</h2>
@@ -517,39 +685,6 @@ onBeforeUnmount(() => {
           </g>
         </svg>
       </div>
-    </section>
-    <section
-      v-if="snapshot.stations.some((s) => s.x_m != null)"
-      class="editor-panel"
-    >
-      <h2>空间气象与站点响应</h2>
-      <p>
-        局部东/北坐标（m），颜色来自已收到的辐照度；灰色表示未知。秒级扰动为物理模型，背景为历史小时产品。
-      </p>
-      <svg viewBox="0 0 1000 350" role="img" aria-label="站点辐照度空间分布">
-        <g
-          v-for="site in snapshot.stations"
-          :key="site.station_id"
-          :transform="`translate(${space(site.x_m, 'x_m')},${space(site.y_m, 'y_m')})`"
-        >
-          <circle
-            r="12"
-            :fill="
-              measurement(site, 1005) === undefined
-                ? '#b8c2cb'
-                : `hsl(40 85% ${75 - Math.min(1200, measurement(site, 1005) ?? 0) / 40}%)`
-            "
-          />
-          <text y="26" text-anchor="middle" font-size="11">
-            {{ site.station_id }} ·
-            {{ site.latest_power_kw?.toFixed(1) ?? '未知' }}kW
-          </text>
-          <title>
-            {{ site.station_id }} ({{ site.x_m }}, {{ site.y_m }})m ·
-            {{ measurement(site, 1005)?.toFixed(1) ?? '未知' }} W/m²
-          </title>
-        </g>
-      </svg>
     </section>
     <section class="editor-panel">
       <h2>区域调控与协议统计</h2>

@@ -88,7 +88,8 @@ export const getEvents = (
   request<EventsPage>(
     `/api/runs/${encodeURIComponent(key)}/events?at_ns=${at}&before_ns=${before}&before_id=${encodeURIComponent(beforeId)}`,
   )
-export const getRuns = () => request<RunList>('/api/runs')
+export const getRuns = (includeTrials = false) =>
+  request<RunList>(`/api/runs${includeTrials ? '?include_trials=true' : ''}`)
 export const getSnapshot = (key: string, atNs?: string) =>
   request<RunSnapshot>(
     `/api/runs/${encodeURIComponent(key)}/snapshot?mode=M2${atNs ? `&at_ns=${encodeURIComponent(atNs)}` : ''}`,
@@ -99,7 +100,9 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   try {
     response = await fetch(path, {
       ...options,
-      signal: AbortSignal.timeout(10000),
+      signal: options?.signal
+        ? AbortSignal.any([options.signal, AbortSignal.timeout(10000)])
+        : AbortSignal.timeout(10000),
     })
   } catch {
     throw new Error('本地服务不可用，请检查后端是否已启动。')
@@ -122,3 +125,36 @@ export const validateConfig = (yamlText: string) =>
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ yaml_text: yamlText }),
   })
+
+export type CloudReplay = components['schemas']['CloudReplay']
+export const getCloudReplay = (key: string, atNs: string) =>
+  request<CloudReplay>(
+    `/api/diagnostics/runs/${encodeURIComponent(key)}/cloud?at_ns=${encodeURIComponent(atNs)}`,
+  )
+
+export type CloudWindow = components['schemas']['CloudWindow']
+export const getCloudOverview = (key: string, signal?: AbortSignal) =>
+  request<CloudWindow>(
+    `/api/diagnostics/runs/${encodeURIComponent(key)}/cloud/overview`,
+    { signal },
+  )
+export type ComponentWindow = components['schemas']['ComponentWindow']
+export const getComponentWindow = (
+  key: string,
+  station: string,
+  startS: number,
+  signal?: AbortSignal,
+) =>
+  request<ComponentWindow>(
+    `/api/diagnostics/runs/${encodeURIComponent(key)}/cloud/components?station=${encodeURIComponent(station)}&start_s=${startS}&span_s=30`,
+    { signal },
+  )
+export const getCloudWindow = (
+  key: string,
+  startS: number,
+  signal?: AbortSignal,
+) =>
+  request<CloudWindow>(
+    `/api/diagnostics/runs/${encodeURIComponent(key)}/cloud/window?start_s=${startS}&span_s=120`,
+    { signal },
+  )
