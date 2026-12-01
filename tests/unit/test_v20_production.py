@@ -2,6 +2,7 @@
 
 import importlib
 import json
+import os
 import sys
 from collections import Counter, defaultdict
 from datetime import timedelta
@@ -134,12 +135,69 @@ def test_incomplete_queue_cannot_create_release(
 ) -> None:
     m = helper("export_v20_dataset")
     monkeypatch.setattr(m, "verify", lambda _: {})
+    monkeypatch.setattr(m, "code_record", lambda: dict(code_dirty=False))
     (tmp_path / "parallel-index.json").write_text(
         json.dumps(dict(status="production")), encoding="utf-8"
     )
     with pytest.raises(ValueError, match="incomplete"):
         m.export(tmp_path, tmp_path / "release")
     assert not (tmp_path / "release").exists()
+
+
+def test_dirty_processing_source_cannot_publish(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    module = helper("export_v20_dataset")
+    monkeypatch.setattr(module, "code_record", lambda: dict(code_dirty=True))
+    with pytest.raises(ValueError, match="frozen and clean"):
+        module.export(tmp_path, tmp_path / "release")
+    assert not (tmp_path / "release").exists()
+
+
+def test_storage_statistics_count_hardlinks_once_for_allocation(tmp_path: Path) -> None:
+    module = helper("export_v20_dataset")
+    first = tmp_path / "one.parquet"
+    first.write_bytes(b"synthetic storage fixture")
+    os.link(first, tmp_path / "two.parquet")
+    (tmp_path / "capture.pcap").write_bytes(b"not real protocol evidence")
+    report = module.storage_sizes([tmp_path])
+    assert report["logical_bytes"]["parquet"] == 2 * first.stat().st_size
+    assert report["files"] == 3
+    assert report["unique_payload_allocated_bytes"] == sum(
+        getattr(path.stat(), "st_blocks", 0) * 512 for path in (first, tmp_path / "capture.pcap")
+    )
+
+
+def test_production_cost_uses_actual_joint_time_and_phase_ledgers(tmp_path: Path) -> None:
+    module = helper("export_v20_dataset")
+    plan = tmp_path / "queue"
+    plan.mkdir()
+    (plan / "protocol.json").write_text(json.dumps(dict(output=str(tmp_path / "runs"))))
+    workers = []
+    for i, phase in enumerate(("eight_worker", "production")):
+        output = tmp_path / "runs" / str(i)
+        output.mkdir(parents=True)
+        (output / "phase-ledger.jsonl").write_text(
+            json.dumps(
+                dict(phase="parse", wall_s=5, cpu_self_s=2, self_cumulative_peak_rss_bytes=1024)
+            )
+            + "\n"
+        )
+        workers.append(
+            dict(
+                phase=phase,
+                started_at="2026-12-01T00:00:00+00:00",
+                ended_at="2026-12-01T00:30:30+00:00",
+                output=str(output),
+                audit=dict(runs=[dict(effective_seconds=1800, elapsed_s=1830)]),
+            )
+        )
+    report = module.production_cost(plan, workers)
+    for cohort in report["cohorts"].values():
+        assert cohort["effective_joint_sim_seconds"] == 1800
+        assert cohort["throughput_joint_sim_hours_per_wall_hour"] == pytest.approx(1800 / 1830)
+        assert cohort["host_cpu_mean_percent"] is None
+        assert cohort["phase_command_totals"]["parse"]["wall_s"] == 5
 
 
 def test_preallocated_run_identity_reaches_real_runner(

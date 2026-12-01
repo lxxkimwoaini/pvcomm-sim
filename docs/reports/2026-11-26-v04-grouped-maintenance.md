@@ -1,5 +1,7 @@
 # V0.4 A08 分组维护恢复验收
 
+> 2026-12-01退役更新：本报告对应的旧仿真原始payload已按用户授权清理；配置、统计、曲线及报告保留。此前“原件保留/可读取/可复算”描述为当时状态，当前精确范围见[历史退役说明](2026-12-01-legacy-retirement.md)。
+
 冻结运行代码：bade029f97a1d1fd899cfd82d4cfb0dad4a0890a。源目录 `/var/lib/pvcomm/sources/v04d_maintenance_s2`，持久证据 `/var/lib/pvcomm/runs/v04d_maintenance_s2`。未覆盖第一轮失败目录 `v04d_maintenance_s1`。
 
 实际执行：`PVCOMM_ALLOW_LAB=1 PYTHONPATH=src /mnt/e/project/pv/.venv-wsl/bin/python -m pytest -q tests/lab/test_maintenance_runtime.py --basetemp=/var/lib/pvcomm/runs/v04d_maintenance_s2/experiments`，退出0，**3 passed in 642.53s**。日志为该根目录的 `lab.log`。

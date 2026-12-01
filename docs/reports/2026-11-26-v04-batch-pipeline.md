@@ -1,5 +1,7 @@
 # V0.4 有限队列真实验证
 
+> 2026-12-01退役更新：本报告对应的旧仿真原始payload已按用户授权清理；配置、统计、曲线及报告保留。此前“原件保留/可读取/可复算”描述为当时状态，当前精确范围见[历史退役说明](2026-12-01-legacy-retirement.md)。
+
 冻结代码8519edb8858b57b02cda000db4476dd1f95cced0，源目录`/var/lib/pvcomm/sources/v04d_batch_s2`。普通科学环境回归361 passed、65 deselected（19.49s）。真实命令：`PVCOMM_ALLOW_LAB=1 PYTHONPATH=src /mnt/e/project/pv/.venv-wsl/bin/python -m pytest -q tests/lab/test_batch_runtime.py --basetemp=/var/lib/pvcomm/runs/v04d_batch_s2/experiments`，退出0，**1 passed in 350.84s**。
 
 队列清单位于`/var/lib/pvcomm/runs/v04d_batch_s2/experiments/test_real_finite_batch_and_ver0/queue/manifest.json`。同一运行器串行完成N09合法拒绝与区域A08，实际自动解析、Arrow导出、场景/机制QC、标签生成及独立标签QC，不使用合成执行器。

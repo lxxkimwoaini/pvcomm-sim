@@ -1,5 +1,7 @@
 # V0.4 固定12组配对复验与终态独立审计
 
+> 2026-12-01退役更新：本报告对应的旧仿真原始payload已按用户授权清理；配置、统计、曲线及报告保留。此前“原件保留/可读取/可复算”描述为当时状态，当前精确范围见[历史退役说明](2026-12-01-legacy-retirement.md)。
+
 本轮预登记矩阵原字节SHA256为`2deeb091644a9675a5a4628f2350173f9d6dccfd27f23a9c11026d4ac236851f`，规范化矩阵SHA为`3282d35ef50ab94ff4512f3a5989854d7ee03c2c87e6ddf09c0949441a254e4b`。运行源冻结`8519edb8858b57b02cda000db4476dd1f95cced0`，输出`/var/lib/pvcomm/runs/v04d_pair_repeats_s1`。种子6000～6032及开发历史日期在运行前冻结，未按匹配率重试或调整阈值。
 
 实际命令为`PVCOMM_ALLOW_LAB=1 PYTHONPATH=src /mnt/e/project/pv/.venv-wsl/bin/python scripts/run_v04_batch.py --matrix configs/v0.4-pair-repeat-matrix.json --output /var/lib/pvcomm/runs/v04d_pair_repeats_s1`。队列状态`completed_with_failures`，退出1，墙钟1:13:32；不是全队列通过。资源原件为同根`.resources`；GNU time maxRSS421,228KiB为进程树所报告单进程峰值口径，不冒充同时驻留内存总和。当时有小规模工作台复验/归档负载，本次不是隔离吞吐测量。

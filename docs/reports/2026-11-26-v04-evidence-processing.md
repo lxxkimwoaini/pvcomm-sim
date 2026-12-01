@@ -1,5 +1,7 @@
 # V0.4 证据处理与保留运行复核
 
+> 2026-12-01退役更新：本报告对应的旧仿真原始payload已按用户授权清理；配置、统计、曲线及报告保留。此前“原件保留/可读取/可复算”描述为当时状态，当前精确范围见[历史退役说明](2026-12-01-legacy-retirement.md)。
+
 冻结代码761568f，源目录`/var/lib/pvcomm/sources/v04d_processing_s1`。WSL普通测试实际373 passed、65 deselected（22.46s），Windows373 passed、65 deselected（18.03s）。Ruff、mypy及schema检查通过。未改标签v3判据或Arrow契约。
 
 在同一保留真实运行`run_f340077c75674a6da68ebd0b81e10ab9`上分别执行：`PYTHONPATH=src /mnt/e/project/pv/.venv-wsl/bin/python scripts/profile_v04_evidence.py --run-dir /var/lib/pvcomm/runs/v04d_maintenance_s2/experiments/test_grouped_maintenance_real_1/run_f340077c75674a6da68ebd0b81e10ab9 --mode <list或indexed> --output /var/lib/pvcomm/runs/v04d_processing_s1/<同名模式>`。两次退出0。原始记录、标签及QC未重写；新报告与/usr/bin/time记录在外部目录。

@@ -1,5 +1,7 @@
 # V0.4 受控工作台首切片真实验证
 
+> 2026-12-01退役更新：本报告对应的旧仿真原始payload已按用户授权清理；配置、统计、曲线及报告保留。此前“原件保留/可读取/可复算”描述为当时状态，当前精确范围见[历史退役说明](2026-12-01-legacy-retirement.md)。
+
 冻结代码36b8e721bf3c344fa31d0ad87b9e509cc7c83de3，源`/var/lib/pvcomm/sources/v04d_workbench_s1`。Windows普通396 passed、66 deselected（20.21s），WSL普通396 passed、66 deselected（25.15s），退出0。Ruff、strict mypy161源文件、schema/生成TS、类型检查及构建通过。ESLint仅保留旧RunWorkbench两条缩进warning，Vite仍有>500kB体积提示。
 
 真实命令：`PVCOMM_ALLOW_LAB=1 PYTHONPATH=src /mnt/e/project/pv/.venv-wsl/bin/python -m pytest -q tests/lab/test_experiment_request_runtime.py --basetemp=/var/lib/pvcomm/runs/v04d_workbench_s2/experiments`。父目录在首次执行前创建，输出根未复用。**1 passed in 139.96s**，退出0。首个s1命令因basetemp父目录缺失在pytest setup退出1，未启动网络；其日志保留，不计真实实验尝试。

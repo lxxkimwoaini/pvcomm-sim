@@ -8,6 +8,7 @@ import json
 import os
 import time
 from collections import Counter, defaultdict
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -21,6 +22,105 @@ from pvcomm.pipeline.dataset import code_record, inspect_run, split_records, wri
 from pvcomm.pipeline.features import FEATURES, build_features
 from pvcomm.qc.dataset import qc_dataset
 from pvcomm.storage.parquet import source_hash
+
+
+def storage_sizes(roots: list[Path]) -> dict[str, Any]:
+    sizes = dict(pcap=0, jsonl=0, parquet=0, other=0)
+    inodes: set[tuple[int, int]] = set()
+    allocated = 0
+    files = 0
+    for root in roots:
+        for path in root.rglob("*"):
+            if not path.is_file() or path.is_symlink():
+                continue
+            stat = path.stat()
+            key = {".pcap": "pcap", ".jsonl": "jsonl", ".parquet": "parquet"}.get(
+                path.suffix, "other"
+            )
+            sizes[key] += stat.st_size
+            files += 1
+            identity = stat.st_dev, stat.st_ino
+            if identity not in inodes:
+                allocated += getattr(stat, "st_blocks", 0) * 512
+                inodes.add(identity)
+    return dict(
+        logical_bytes=sizes,
+        logical_total_bytes=sum(sizes.values()),
+        files=files,
+        unique_payload_allocated_bytes=allocated,
+        allocation_excludes_directory_overhead=True,
+    )
+
+
+def production_cost(plan: Path, workers: list[dict[str, Any]]) -> dict[str, Any]:
+    host_path = plan.parent / "host-resources-s2.jsonl"
+    hosts = [json.loads(line) for line in host_path.open()] if host_path.exists() else []
+    process_samples = [
+        json.loads(line)
+        for path in plan.glob("coordinator-resources-*/resources.jsonl")
+        for line in path.open()
+    ]
+    cohorts = {}
+    for phase, label in [("eight_worker", "8"), ("production", "12")]:
+        items = [w for w in workers if w["phase"] == phase]
+        end = max(datetime.fromisoformat(w["ended_at"]).timestamp() for w in items)
+        start = min(datetime.fromisoformat(w["started_at"]).timestamp() for w in items)
+        span = end - start
+        seconds = sum(w["audit"]["runs"][0]["effective_seconds"] for w in items)
+        samples = [
+            r
+            for r in hosts
+            if r["phase"] == ("eight_worker_validation" if label == "8" else "production")
+        ]
+        cpu = [
+            r["host_cpu_percent_all_logical_cores"]
+            for r in samples
+            if r["host_cpu_percent_all_logical_cores"] is not None
+        ]
+        processes = [r for r in process_samples if start <= r["ts_utc_ns"] / 1e9 <= end]
+        stages: dict[str, list[dict[str, Any]]] = defaultdict(list)
+        for worker in items:
+            for line in (Path(worker["output"]) / "phase-ledger.jsonl").open():
+                row = json.loads(line)
+                stages[row["phase"]].append(row)
+        cohorts[label] = dict(
+            valid_tasks=len(items),
+            effective_joint_sim_seconds=seconds,
+            wall_span_s=span,
+            throughput_joint_sim_hours_per_wall_hour=seconds / span,
+            host_samples=len(samples),
+            configured_concurrency_samples=dict(Counter(str(r["concurrency"]) for r in samples)),
+            host_cpu_mean_percent=sum(cpu) / len(cpu) if cpu else None,
+            host_cpu_peak_percent=max(cpu) if cpu else None,
+            host_mem_available_min_bytes=min(
+                (r["mem_available_bytes"] for r in samples), default=None
+            ),
+            sampled_process_tree_rss_peak_bytes=max(
+                (r["rss_bytes"] for r in processes), default=None
+            ),
+            process_samples=len(processes),
+            process_io_complete_samples=sum(r["process_io_complete"] for r in processes),
+            worker_attempt_elapsed_s=[w["audit"]["runs"][0]["elapsed_s"] for w in items],
+            phase_command_totals={
+                name: dict(
+                    wall_s=sum(r["wall_s"] for r in rs),
+                    self_cpu_s=sum(r["cpu_self_s"] for r in rs),
+                    self_cumulative_peak_rss_bytes=max(
+                        (r["self_cumulative_peak_rss_bytes"] for r in rs), default=None
+                    ),
+                    samples=len(rs),
+                )
+                for name, rs in stages.items()
+            },
+            cpu_scope=(
+                "whole host includes unrelated load; command self CPU excludes child processes"
+            ),
+        )
+    return dict(
+        cohorts=cohorts,
+        production_tree=storage_sizes([Path(base.read(plan / "protocol.json")["output"])]),
+        sampled_peaks_are_lower_bounds=True,
+    )
 
 
 def assignments(records: list[dict[str, Any]], roles: dict[str, str]) -> list[dict[str, Any]]:
@@ -123,6 +223,8 @@ def cumulative_modes(root: Path, scale: str) -> dict[str, Any]:
 
 
 def export(plan: Path, destination: Path) -> dict[str, Any]:
+    if code_record()["code_dirty"]:
+        raise ValueError("processing source must be frozen and clean")
     begin = time.monotonic()
     p = verify(plan)
     index = base.read(plan / "parallel-index.json")
@@ -244,8 +346,12 @@ def export(plan: Path, destination: Path) -> dict[str, Any]:
     )
     scales = {}
     for scale in ("W10", "W30", "W60"):
+        stage_begin = time.monotonic()
         build_features(destination, scale=scale)
+        feature_s = time.monotonic() - stage_begin
+        stage_begin = time.monotonic()
         qc = qc_dataset(destination, scale=scale)
+        qc_s = time.monotonic() - stage_begin
         if not qc["passed"]:
             raise RuntimeError(f"{scale} independent QC failed; no release")
         modes = cumulative_modes(destination, scale)
@@ -254,7 +360,17 @@ def export(plan: Path, destination: Path) -> dict[str, Any]:
             modes=modes,
             statistics=base.read(destination / scale / "dataset_statistics.json"),
             events=base.read(destination / scale / "event_coverage.json")["by_partition"],
+            feature_wall_s=feature_s,
+            qc_wall_s=qc_s,
         )
+        pq = importlib.import_module("pyarrow.parquet")
+        missing = Counter({name: 0 for name in FEATURES["M2"]})
+        for batch in pq.ParquetFile(
+            destination / scale / "features-M2/features.parquet"
+        ).iter_batches():
+            for name in FEATURES["M2"]:
+                missing[name] += batch.column(batch.schema.get_field_index(name)).null_count
+        scales[scale]["missing_feature_values"] = dict(missing)
         print(f"{scale} complete {time.monotonic() - begin:.3f}s", flush=True)
     result = dict(
         version="2.0",
@@ -264,6 +380,10 @@ def export(plan: Path, destination: Path) -> dict[str, Any]:
         normal_target_hours=168,
         **gate,
         eligible_runs=len(records),
+        core_normal_effective_seconds=index["core_normal_seconds"],
+        paired_normal_control_effective_seconds=(
+            index["valid_normal_seconds"] - index["core_normal_seconds"]
+        ),
         partition_runs=dict(Counter(r["partition"] for r in rows)),
         partition_source_groups={
             part: len({r["group_id"] for r in rows if r["partition"] == part})
@@ -284,7 +404,21 @@ def export(plan: Path, destination: Path) -> dict[str, Any]:
         encoding="utf-8",
     )
     (destination / "data_dictionary.md").write_text(
-        (docs / "data_dictionary.md").read_text(encoding="utf-8"), encoding="utf-8"
+        (docs / "v20-data-dictionary.md").read_text(encoding="utf-8"), encoding="utf-8"
+    )
+    write_json(
+        destination / "production_cost.json", production_cost(plan, list(index["workers"].values()))
+    )
+    write_json(
+        destination / "storage_statistics.json",
+        dict(
+            raw_runs=storage_sizes([Path(r["path"]) for r in records]),
+            dataset_before_release_manifest=storage_sizes([destination]),
+            note=(
+                "logical bytes count linked tables per path; "
+                "allocated payload counts hardlinks once"
+            ),
+        ),
     )
     files = {
         str(f.relative_to(destination)): source_hash(f)

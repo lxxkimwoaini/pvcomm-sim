@@ -1,5 +1,7 @@
 # V0.4配对及标签审查修正原件复核
 
+> 2026-12-01退役更新：本报告对应的旧仿真原始payload已按用户授权清理；配置、统计、曲线及报告保留。此前“原件保留/可读取/可复算”描述为当时状态，当前精确范围见[历史退役说明](2026-12-01-legacy-retirement.md)。
+
 2026-11-26（Asia/Shanghai）。冻结代码5cff30ba9381e97e9e06da37dbcde81dbdbf342a，源码/var/lib/pvcomm/sources/v04d_review_s1。未重跑实验；原始PCAP、日志、标签v1/v2及历史QC全部保留。
 
 已有四组P03、P04、P06及P03_recovery在原目录新增标签v3、独立标签QC v4及配对QC v2。八成员、24站点标签均valid，无uncertain/invalid；四组data_quality_passed、contrast_observed及passed均true。每个目标站正常成员有效无违约、改变成员出现预期业务违约，非目标站两成员均有效无违约。无效/不确定/null、正常违约、改变成员无预期违约、错误目标及控制站违约的负测试通过。

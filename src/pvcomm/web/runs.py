@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import tempfile
 import threading
 import weakref
@@ -225,14 +226,44 @@ class RunRepository:
     def _root_directories(root: Path) -> dict[str, Path]:
         if not root.is_dir():
             return {}
-        return {
-            hashlib.sha256(path.name.encode()).hexdigest()[:16]: path
-            for path in root.iterdir()
-            if path.is_dir()
-            and not path.is_symlink()
-            and path.resolve().parent == root
-            and (path / "manifest.json").is_file()
-        }
+        result: dict[str, Path] = {}
+        for folder, directories, files in os.walk(root, followlinks=False):
+            path = Path(folder)
+            directories[:] = [
+                name
+                for name in directories
+                if name
+                not in {
+                    "raw",
+                    "parsed",
+                    "truth",
+                    "observed",
+                    "qc",
+                    "labels",
+                    ".git",
+                    "node_modules",
+                    "sources",
+                    ".venv",
+                    ".venv-wsl",
+                }
+                and not (path / name).is_symlink()
+            ]
+            if "manifest.json" not in files or not path.resolve().is_relative_to(root):
+                continue
+            manifest = json.loads((path / "manifest.json").read_bytes())
+            if manifest.get("capture_topology") != "isolated_master_P0_and_RTU_P1":
+                continue
+            directories.clear()
+            captures = manifest.get("captures", [])
+            if "retirement.json" in files or (
+                captures and not any((path / capture["path"]).is_file() for capture in captures)
+            ):
+                continue
+            key = hashlib.sha256(path.name.encode()).hexdigest()[:16]
+            if key in result and result[key] != path:
+                raise ValueError("duplicate run identity in configured evidence root")
+            result[key] = path
+        return result
 
     def _trial_directories(self) -> dict[str, Path]:
         if self.trial_root is None:
@@ -255,7 +286,7 @@ class RunRepository:
             if (
                 not include_trials
                 and self.trial_root is not None
-                and path.parent == self.trial_root
+                and path.is_relative_to(self.trial_root)
             ):
                 continue
             manifest = json.loads(

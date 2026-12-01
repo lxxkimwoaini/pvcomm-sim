@@ -4,6 +4,7 @@ import hashlib
 import json
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
 from pvcomm.config.multisite import V03Config
@@ -135,3 +136,49 @@ def test_separate_trial_root_never_adds_to_main_dataset(tmp_path: Path) -> None:
     manifest["status"] = "running"
     (run / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
     assert repo.list_runs().runs == []
+
+
+def test_nested_batch_lookup_prunes_payload_and_rejects_duplicate_identity(tmp_path: Path) -> None:
+    from pvcomm.web.runs import RunRepository
+
+    run = tmp_path / "formal/item_000/task/attempt_1/run_nested"
+    run.mkdir(parents=True)
+    manifest = dict(status="completed", capture_topology="isolated_master_P0_and_RTU_P1")
+    (run / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    payload = run / "raw/run_payload"
+    payload.mkdir(parents=True)
+    (payload / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    repository = RunRepository(tmp_path / "formal")
+    assert len(repository.list_runs().runs) == 1
+    duplicate = tmp_path / "formal/item_001/task/attempt_1/run_nested"
+    duplicate.mkdir(parents=True)
+    (duplicate / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    with pytest.raises(ValueError, match="duplicate"):
+        repository.list_runs()
+
+
+def test_retired_capture_copies_are_not_readable_runs(tmp_path: Path) -> None:
+    from pvcomm.web.runs import RunRepository
+
+    manifest = dict(
+        status="completed",
+        capture_topology="isolated_master_P0_and_RTU_P1",
+        captures=[dict(path="raw/pcap/primary.pcap")],
+    )
+    for name in ("copy_one", "copy_two"):
+        run = tmp_path / name / "same_old_run"
+        run.mkdir(parents=True)
+        (run / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    assert RunRepository(tmp_path).list_runs().runs == []
+
+
+def test_nested_trial_root_stays_opt_in(tmp_path: Path) -> None:
+    from pvcomm.web.runs import RunRepository
+
+    run = tmp_path / "trial/item/task/attempt/run_one"
+    run.mkdir(parents=True)
+    manifest = dict(status="completed", capture_topology="isolated_master_P0_and_RTU_P1")
+    (run / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    repository = RunRepository(tmp_path / "formal", trial_root=tmp_path / "trial")
+    assert repository.list_runs().runs == []
+    assert len(repository.list_runs(include_trials=True).runs) == 1

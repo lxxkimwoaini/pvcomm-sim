@@ -1,5 +1,7 @@
 # V0.4 小运行完整归档核验
 
+> 2026-12-01退役更新：本报告对应的旧仿真原始payload已按用户授权清理；配置、统计、曲线及报告保留。此前“原件保留/可读取/可复算”描述为当时状态，当前精确范围见[历史退役说明](2026-12-01-legacy-retirement.md)。
+
 冻结源码87f50ed907f72ccc28d6e58b7dac204cee1e0090，原件为8519edb真实N09运行 `run_b2facb3453bd43809d155693bca51516`。冻结目录WSL普通回归：375 passed、65 deselected（24.28s），退出0。
 
 实际命令在`/var/lib/pvcomm/sources/v04d_resources_s1`执行：

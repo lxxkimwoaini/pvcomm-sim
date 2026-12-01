@@ -1,5 +1,7 @@
 # V1.0正式数据读取与生产续跑
 
+> 2026-12-01：旧实体已按用户授权退役，以下为历史记录，不能直接读取旧原件。当前路线见[正式V2.0计划](plans/2026-12-01-v20-production.md)，清理范围见[退役报告](reports/2026-12-01-legacy-retirement.md)。
+
 2026-11-29当前主线为实验室服务器[多日期生产](plans/2026-11-29-server-week.md)：旧正常28.783333小时，新279段139.216667小时，先8路真实门禁后12路。6月18日完整validation、20日完整正常test，27～29日异常test封存；三尺度及M0/M1/M2保持。WSL生产已按用户要求停止，**不要执行下文历史WSL生产续跑命令**。旧训练快照仍可读取，但尚不包含服务器新增全部证据。
 
 服务器计划`/home/zy/pvcomm-data/plans/v10_server_week_s1`，原件在对应runs目录。协调器必须先核对PID/start_ticks确已退出才能以同一冻结外置server_week.py control --plan原计划 --resume续跑；不能重复启动活跃Worker。每任务独立锁和有限两次尝试账本保持，不改批次并发1。parallel-index.json记录实际已QC小时，计划任务不算完成。
