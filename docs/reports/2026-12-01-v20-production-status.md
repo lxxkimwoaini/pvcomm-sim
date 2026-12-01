@@ -130,6 +130,10 @@ user/mount/net namespace独立性检查通过，各实例独立配置、锁、SQ
 `uv run python scripts/dev.py typecheck`通过235文件，不改测试/检查标准。后续文档提交不修改两份冻结源码。
 因此不得把本次最初CI描述为全部后端已绿。最终文档提交的CI单独记录。
 
+后续f02460b已推送；实际push46594736285及PR46594745320完成，Windows/Ubuntu Python、物理、Arrow、
+因果数据共5项成功，Frontend/browser仍因既有ESLint失败。15:00核验协调器和新等待器身份/SID、
+两份源码clean及无release，生产44完成/12运行/364排队、0实际失败。仅文档补记不替换已冻结处理源。
+
 ## 安全续跑
 
 完整操作见`docs/v20-production-operations.md`。恢复前先核对PID及/proc start_ticks、cmdline与锁，
