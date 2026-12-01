@@ -158,6 +158,8 @@ def build_audit(root: Path, output: Path, features: bool = False) -> dict[str, A
     source_files: set[Path] = {
         root / n for n in ("manifest.json", "power_config.json", "scene.json")
     }
+    if (root / "truth/spatial_pv.json").exists():
+        source_files.add(root / "truth/spatial_pv.json")
 
     def collect(pattern: str) -> list[dict[str, Any]]:
         paths = sorted(root.glob(pattern))

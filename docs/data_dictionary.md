@@ -205,4 +205,3 @@ A01 QC v5（Oracle诊断）保留独立PCAP重组器的tcp_start_seq、connectio
 原协议/主站、标签及M0/M1/M2、W10/W30/W60契约不变；站级Oracle字段不进入主站特征。
 `domain.power.POWER_STATE_SOURCES`统一列举旧聚合、旧组件和新站级三种物理记录来源，
 用于物理/业务/维护/故障/标签QC、Parquet及只读诊断，不把未知记录当作有效物理来源。
-
