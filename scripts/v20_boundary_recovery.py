@@ -14,6 +14,15 @@ import server_parallel as base
 
 TARGET = "item_419"
 RUNTIME = "src/pvcomm/power/runtime.py"
+# The existing read-only web lookup fix was already frozen/validated in b8d40bf.
+# It is not imported by laboratory workers; freeze its exact bytes as well.
+EXISTING_WEB = {
+    "src/pvcomm/web/runs.py": "a0127283aa7574e345ee97b7eb06caffb96396b21beea470e487950c34c673fa"
+}
+
+
+def approved_source_change(name: str, hashes: list[str]) -> bool:
+    return name == RUNTIME or hashes[0] == hashes[1] or EXISTING_WEB.get(name) == hashes[1]
 
 
 def verify_recovery(plan: Path, protocol: dict[str, Any]) -> None:
@@ -46,7 +55,7 @@ def verify_recovery(plan: Path, protocol: dict[str, Any]) -> None:
     for name, hashes in evidence["source_files"].items():
         if [base.digest(old_app / name), base.digest(new_app / name)] != hashes:
             raise ValueError("recovery source comparison changed")
-        if name != RUNTIME and hashes[0] != hashes[1]:
+        if not approved_source_change(name, hashes):
             raise ValueError("scientific model/label/feature source changed")
     if set(evidence["source_files"]) != {
         p.relative_to(new_app).as_posix() for p in (new_app / "src").rglob("*.py")
@@ -109,7 +118,9 @@ def freeze(original_plan: Path, application: Path, plan: Path, output: Path) -> 
         ]
         for p in (application / "src").rglob("*.py")
     }
-    if {name for name, hashes in source_files.items() if hashes[0] != hashes[1]} != {RUNTIME}:
+    if source_files[RUNTIME][0] == source_files[RUNTIME][1] or any(
+        not approved_source_change(name, hashes) for name, hashes in source_files.items()
+    ):
         raise ValueError("only the reviewed interval lifecycle correction is allowed")
     new_ids = [f"run_{uuid.uuid4().hex}" for _ in range(2)]
     evidence = dict(
