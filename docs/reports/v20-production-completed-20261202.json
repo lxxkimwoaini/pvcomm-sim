@@ -1,0 +1,41 @@
+{
+  "at": "2026-12-02T06:07:13.544486+00:00",
+  "status": "completed",
+  "core_normal_effective_seconds": 604800.0,
+  "paired_normal_control_seconds": 1513.0,
+  "valid_runs": 420,
+  "failed_runs_in_corrective_queue": 0,
+  "original_failed_attempts_retained": 2,
+  "apdu": {
+    "confirmed_complete_apdus": 5706380,
+    "incomplete_bytes": 0,
+    "matched": 5706380,
+    "unexpected_parser": 0,
+    "unmatched_independent": 0
+  },
+  "capture_count": 1680,
+  "kernel_dropped_packets": 0,
+  "complete_capture_drains": 1680,
+  "capture_exit_zero": 1680,
+  "label_status": {
+    "invalid_labels": 0,
+    "uncertain_labels": 0
+  },
+  "production_versions": {
+    "1f71fe3e5b516f9ad34dbc1a44d40132608da580": 419,
+    "ab85064fe5b0b3bc09c2a1643e2e8394472283bb": 1
+  },
+  "master_observations_by_ioa": {
+    "1001": 506174,
+    "1005": 506434,
+    "1006": 3026,
+    "1008": 506434
+  },
+  "master_observation_cots": {
+    "INTERROGATED_BY_STATION": 9651,
+    "PERIODIC": 1503424,
+    "SPONTANEOUS": 8993
+  },
+  "all_completed_master_fields_passed": true,
+  "processing_source": "0a62646ef3563fd2eb33b5a5b2fd80fbe1869530"
+}
