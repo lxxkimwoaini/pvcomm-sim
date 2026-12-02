@@ -53,16 +53,44 @@ def storage_sizes(roots: list[Path]) -> dict[str, Any]:
 
 
 def production_cost(plan: Path, workers: list[dict[str, Any]]) -> dict[str, Any]:
+    protocol = base.read(plan / "protocol.json")
+    plans = [plan]
+    corrective_ids: set[str] = set()
+    retained_failures: list[dict[str, Any]] = []
+    if recovery := protocol.get("boundary_recovery"):
+        evidence = base.read(Path(recovery["path"]))
+        original_plan = Path(evidence["original_plan"])
+        plans.append(original_plan)
+        original_index = base.read(original_plan / "parallel-index.json")
+        retained_failures = [
+            w for w in original_index["workers"].values() if w["status"] == "failed"
+        ]
+        corrective_ids = {w["worker_id"] for w in retained_failures}
     host_path = plan.parent / "host-resources-s2.jsonl"
     hosts = [json.loads(line) for line in host_path.open()] if host_path.exists() else []
     process_samples = [
         json.loads(line)
-        for path in plan.glob("coordinator-resources-*/resources.jsonl")
+        for source_plan in plans
+        for path in source_plan.glob("coordinator-resources-*/resources.jsonl")
         for line in path.open()
     ]
     cohorts = {}
-    for phase, label in [("eight_worker", "8"), ("production", "12")]:
-        items = [w for w in workers if w["phase"] == phase]
+    for phase, label in [
+        ("eight_worker", "8"),
+        ("production", "12"),
+        ("corrective", "corrective_1"),
+    ]:
+        items = [
+            w
+            for w in workers
+            if (
+                w.get("worker_id") in corrective_ids
+                if phase == "corrective"
+                else w["phase"] == phase and w.get("worker_id") not in corrective_ids
+            )
+        ]
+        if not items:
+            continue
         end = max(datetime.fromisoformat(w["ended_at"]).timestamp() for w in items)
         start = min(datetime.fromisoformat(w["started_at"]).timestamp() for w in items)
         span = end - start
@@ -70,7 +98,11 @@ def production_cost(plan: Path, workers: list[dict[str, Any]]) -> dict[str, Any]
         samples = [
             r
             for r in hosts
-            if r["phase"] == ("eight_worker_validation" if label == "8" else "production")
+            if start <= r["ts_utc_s"] <= end
+            and (
+                phase == "corrective"
+                or r["phase"] == ("eight_worker_validation" if label == "8" else "production")
+            )
         ]
         cpu = [
             r["host_cpu_percent_all_logical_cores"]
@@ -115,10 +147,17 @@ def production_cost(plan: Path, workers: list[dict[str, Any]]) -> dict[str, Any]
             cpu_scope=(
                 "whole host includes unrelated load; command self CPU excludes child processes"
             ),
+            concurrency_scope=(
+                "cohort label is the planned maximum; includes ramp-up, drain and fallback; "
+                "corrective serial rerun is separate and excludes intervening idle time"
+            ),
         )
     return dict(
         cohorts=cohorts,
-        production_tree=storage_sizes([Path(base.read(plan / "protocol.json")["output"])]),
+        production_tree=storage_sizes(
+            [Path(base.read(source_plan / "protocol.json")["output"]) for source_plan in plans]
+        ),
+        retained_failed_members=retained_failures,
         sampled_peaks_are_lower_bounds=True,
     )
 
@@ -419,6 +458,8 @@ def export(plan: Path, destination: Path) -> dict[str, Any]:
     )
     write_json(destination / "statistics.json", result)
     write_json(destination / "production_protocol.json", p)
+    if recovery := p.get("boundary_recovery"):
+        (destination / "boundary_recovery.json").write_bytes(Path(recovery["path"]).read_bytes())
     docs = Path(__file__).resolve().parents[1] / "docs"
     (destination / "DATA_CARD.md").write_text(
         (docs / "v20-data-card.md").read_text(encoding="utf-8")

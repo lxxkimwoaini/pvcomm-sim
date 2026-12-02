@@ -1,6 +1,10 @@
 # V2.0服务器生产、读取及恢复
 
-当前服务器生产冻结为`1f71fe3e5b516f9ad34dbc1a44d40132608da580`，不要在运行中pull或修改源码/配置。
+2026-12-02末段纠错：当前活动计划为`queue-s4`，运行冻结为`ab85064fe5b0b3bc09c2a1643e2e8394472283bb`，
+源码目录`source-s4`。原`queue-s2`保留419合格及末段两次启动前失败，不重置其状态或尝试数。
+新计划原419成员继续使用1f71源码及原证据，仅item_419用精确相同配置在独立s4运行根纠错补跑。
+`queue-s4/recovery.json`及protocol记录原件哈希、逐文件差异、成员级源码与新ID，不能靠提高重试上限恢复原队列。
+不要在运行中pull或修改源码/配置。后处理可以使用另一个已核验clean冻结，不改活动仿真源。
 本地SSH入口使用既有实验室授权密钥及known_hosts；不在文档或Git保存凭据。
 以下命令均在授权服务器执行。恢复仅用于协调器确实退出的情况，不能为了查询进度重复启动。
 
@@ -10,7 +14,7 @@
 /home/zy/pvcomm-sim/.venv/bin/python - <<'PY'
 import json
 from pathlib import Path
-p = Path('/home/zy/pvcomm-data/plans/v20_production/queue-s2')
+p = Path('/home/zy/pvcomm-data/plans/v20_production/queue-s4')
 x = json.loads((p / 'parallel-index.json').read_text())
 print({k: v for k, v in x.items() if k != 'workers'})
 print(json.loads((p / 'coordinator-identity.json').read_text()))
@@ -27,7 +31,7 @@ completed并不单独保证正式发布；必须有全量独立QC和有效`relea
 /home/zy/pvcomm-sim/.venv/bin/python - <<'PY'
 import json
 from pathlib import Path
-p = Path('/home/zy/pvcomm-data/plans/v20_production/queue-s2')
+p = Path('/home/zy/pvcomm-data/plans/v20_production/queue-s4')
 r = json.loads((p / 'coordinator-identity.json').read_text())
 f = Path(f"/proc/{r['pid']}/stat")
 if f.exists():
@@ -43,15 +47,15 @@ PY
 协调器确已退出后，在服务器持久会话之外启动以下恢复命令：
 
 ```bash
-cd /home/zy/pvcomm-tools/v20-production/source-s2
+cd /home/zy/pvcomm-tools/v20-production/source-s4
 export PYTHONPATH="$PWD/src"
 export PATH="/home/zy/pvcomm-tools/bin:$PATH"
 export OMP_NUM_THREADS=1
 export OPENBLAS_NUM_THREADS=1
 export PVCOMM_ALLOW_LAB=1
 nohup .venv/bin/python -u scripts/server_v20.py control \
-  --plan /home/zy/pvcomm-data/plans/v20_production/queue-s2 --resume \
-  >> /home/zy/pvcomm-data/plans/v20_production/coordinator-s2-resume.log 2>&1 < /dev/null &
+  --plan /home/zy/pvcomm-data/plans/v20_production/queue-s4 --resume \
+  >> /home/zy/pvcomm-data/plans/v20_production/coordinator-s4-resume.log 2>&1 < /dev/null &
 ```
 
 命令由现有协调器锁、Worker锁、/proc身份及SQLite保护；已完成不重跑，仍健康的Worker继续，
@@ -60,7 +64,8 @@ nohup .venv/bin/python -u scripts/server_v20.py control \
 只有明确本轮资源可清理且Worker实际退出才可针对所属资源处理，禁止清理其他项目网络。
 
 正式导出在单独clean处理源码冻结中等待，日志/身份见生产根的`finalizer-*-launch.json`及`finalizer-*.log`。
-仿真源保持1f71；处理源SHA独立记录。不要同时启动两个导出器，也不要删除已有不完整导出目录来掩盖失败。
+仿真源保持成员级冻结（原419为1f71、纠错1个为ab85064）；处理源SHA独立记录。
+不要同时启动两个导出器，也不要删除已有不完整导出目录来掩盖失败。
 若导出失败，保留日志、部分产物及根因，由最小修复后的独立处理冻结生成新候选目录，验收通过再决定正式路径。
 
 最终`/home/zy/pvcomm-data/datasets/pvcomm_v2.0`中应有DATA_CARD.md、data_dictionary.md、runs.jsonl、
