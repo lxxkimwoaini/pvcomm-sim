@@ -32,6 +32,10 @@ def verify(plan: Path) -> dict[str, Any]:
         raise ValueError("V2 protocol/metadata changed")
     if any(base.digest(Path(f)) != h for f, h in p["dependencies"].items()):
         raise ValueError("frozen helper changed")
+    if "boundary_recovery" in p:
+        from v20_boundary_recovery import verify_recovery
+
+        verify_recovery(plan, p)
     return p
 
 

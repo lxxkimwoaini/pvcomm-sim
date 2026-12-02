@@ -42,7 +42,12 @@ def read_snapshot(path: Path) -> dict[str, Any] | None:
 def prepare_weather(destination: Path, config: WeatherConfig, duration_s: int) -> None:
     source = Path(config.directory).resolve()
     weather = HistoricalWeather(source / "weather.json", config)
-    weather.sample(duration_s + 120)
+    # The experiment interval is [0, duration_s), not the process teardown
+    # allowance. A run ending exactly at the source boundary needs no next hour.
+    if duration_s <= 0:
+        raise ValueError("weather preparation requires a positive duration")
+    weather.sample(0)
+    weather.sample(duration_s - 0.000001)
     metadata = json.loads((source / "source.json").read_text(encoding="utf-8"))
     if metadata["canonical_sha256"] != config.sha256:
         raise ValueError("weather provenance disagrees with configured hash")
@@ -181,6 +186,11 @@ class PhysicalStationState:
 
     def advance(self, now: float) -> None:
         elapsed = self.elapsed(now)
+        # RTUs stay alive while the master closes its real protocol session.
+        # Keep the final valid state during teardown instead of calculating
+        # outside the declared physical interval (or extrapolating weather).
+        if elapsed >= self.config.protocol.duration_s and self.sample:
+            return
         for operation in self._operations[self._applied_operations :]:
             if elapsed < operation.at_s:
                 break

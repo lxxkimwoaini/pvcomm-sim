@@ -236,6 +236,16 @@ def export(plan: Path, destination: Path) -> dict[str, Any]:
         raise ValueError("production incomplete or gate failed; release forbidden")
     if destination.exists():
         raise FileExistsError("immutable export destination already exists")
+    frozen_workers = {w["worker_id"]: w for w in p["workers"]}
+    if set(index["workers"]) != set(frozen_workers):
+        raise ValueError("production membership differs from frozen plan")
+    core_seconds = sum(
+        w["audit"]["runs"][0]["effective_seconds"]
+        for w in index["workers"].values()
+        if w["status"] == "completed" and w["normal_target"]
+    )
+    if core_seconds < p["normal_target_seconds"]:
+        raise ValueError("core normal duration incomplete")
     records = []
     hashes = set()
     seen = set()
@@ -245,7 +255,18 @@ def export(plan: Path, destination: Path) -> dict[str, Any]:
         retained = worker["audit"]["runs"][0]
         root = Path(retained["root"])
         r = inspect_run(root)
-        if not r["eligible"] or r["code_version"] != p["code_version"]:
+        frozen_worker = frozen_workers[worker["worker_id"]]
+        if any(
+            worker[key] != frozen_worker[key]
+            for key in ("config", "config_sha256", "output", "task_ids", "attempt_run_ids")
+        ):
+            raise ValueError("production member identity differs from frozen plan")
+        if not root.resolve().is_relative_to(Path(frozen_worker["output"]).resolve()):
+            raise ValueError("run outside frozen output")
+        if r["run_id"] not in frozen_worker["attempt_run_ids"]:
+            raise ValueError("run identity was not frozen before execution")
+        expected_code = frozen_worker.get("code_version", p["code_version"])
+        if not r["eligible"] or r["code_version"] != expected_code:
             raise ValueError("unqualified/frozen-source mismatch")
         cfg = base.read(root / "power_config.json")
         if cfg.get("station_spatial_pv", {}).get("model") != "pvlib_station_spatial_v1":
@@ -302,6 +323,7 @@ def export(plan: Path, destination: Path) -> dict[str, Any]:
             plan_sha256=source_hash(plan / "protocol.json"),
             date_roles=p["date_roles"],
             test_sealed=True,
+            boundary_recovery=p.get("boundary_recovery"),
         ),
     )
     write_json(
