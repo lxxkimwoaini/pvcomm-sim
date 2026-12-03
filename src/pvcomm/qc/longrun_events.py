@@ -310,27 +310,32 @@ def audit_event(
     return result
 
 
+def assess_longrun_commands(evidence: LongRunEvidence) -> dict[str, dict[str, Any]]:
+    assessments = {}
+    for site in evidence.plan.background.simulation.protocol.stations:
+
+        def reachable(
+            target: float, row: dict[str, Any], station: str = site.station_id
+        ) -> float | None:
+            state = physical_before(evidence, station, row["ts_mono_ns"])
+            return min(target, state["p_avail_kw"]) if state else None
+
+        for assessment in audit_commands(
+            evidence.rows(0),
+            evidence.rows(1),
+            evidence.rows(3),
+            site.station_id,
+            site.common_address,
+            site.address,
+            reachable,
+        ):
+            assessments[assessment["command_event"]] = assessment
+    return assessments
+
+
 def evaluate_longrun_events(root: Path) -> dict[str, Any]:
     with LongRunEvidence(root) as evidence:
-        assessments = {}
-        for site in evidence.plan.background.simulation.protocol.stations:
-
-            def reachable(
-                target: float, row: dict[str, Any], station: str = site.station_id
-            ) -> float | None:
-                state = physical_before(evidence, station, row["ts_mono_ns"])
-                return min(target, state["p_avail_kw"]) if state else None
-
-            for assessment in audit_commands(
-                evidence.rows(0),
-                evidence.rows(1),
-                evidence.rows(3),
-                site.station_id,
-                site.common_address,
-                site.address,
-                reachable,
-            ):
-                assessments[assessment["command_event"]] = assessment
+        assessments = assess_longrun_commands(evidence)
         events = []
         for event in evidence.plan.events:
             try:

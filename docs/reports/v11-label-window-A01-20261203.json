@@ -1,0 +1,35 @@
+{
+  "passed": true,
+  "complete_input_rows_equal": true,
+  "exact_labels_equal": true,
+  "independent_qc_equal": true,
+  "independent_qc": {
+    "checks": {
+      "identity_and_coverage": true,
+      "evidence_references": true,
+      "required_evidence_coverage": true,
+      "online_causality": true,
+      "command_deadlines_and_evidence": true,
+      "freshness_and_maintenance": true,
+      "independent_layers": true,
+      "diagnostic_intervals_and_full_recovery": true
+    },
+    "passed": true
+  },
+  "stations": 3,
+  "findings": 6,
+  "timings": {
+    "full_sort_s": 0.05358001199783757,
+    "streamed_points_s": 0.08378219199948944
+  },
+  "reference_code": "61fa4acd883c9ccd21f2a6c0db267da4a1954a0b",
+  "independent_qc_reference_code": "61fa4acd883c9ccd21f2a6c0db267da4a1954a0b",
+  "run_manifest_sha256": "c4054c7623efed781259c6a029312b853c8fb757f8d9b3f3acec66c6f2c32d83",
+  "labels_written": false,
+  "real_protocol_rerun": false,
+  "stress_168h": false,
+  "longrun_labels_ready": false,
+  "temporary_index_bytes": 2035712,
+  "code_version": "f7c8e7f2f4203101e2145473a6f41dfa559a7c30",
+  "code_dirty": false
+}

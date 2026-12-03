@@ -43,3 +43,14 @@ V2.0已发布字段及产物保持原件不变。本页只说明长时运行新�
 临时索引另存APDU身份/协议类型及`model_mono_ns`查询列；字段值来自不可变原件。
 模型时间、求解完成时间及日志记录时间分别查询，不用较晚求解时刻替代原模型时刻。
 命令标签与独立QC使用上述索引访问证据，保留原ServiceFinding及业务SLA契约。
+
+`scripts/v11_service_review.py --run-dir <原件> --output <新报告>`生成
+`v11-service-evidence-v1`离线业务证据账本；不覆盖报告或发布数据。
+`findings`为按站分组的完整实际业务finding，ID使用`站点:旧局部ID`；
+`finding_counts`统计的是finding，不等同计划注入数或独立异常事件数。
+`observed_business_interval_utc_ns`保存实际业务开始/结束；
+`requested_effective_interval_utc_ns`另存配置要求，不能用计划长度代替实际时长。
+ServiceFinding中的`observable_at_utc_ns`仍仅表示既有业务期限的在线可判定时刻，
+不是独立辅助`observable_anomaly`；后者由独立主站时间轴提供，当前尚未关联。
+独立业务审核仅验证业务期限/证据，完整协议、时钟、事件关联及掩码仍须补齐，
+报告显式保留各未评估状态及`formal_release_eligible=false`。
