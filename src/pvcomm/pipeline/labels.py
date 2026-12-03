@@ -9,6 +9,7 @@ import subprocess
 import tempfile
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
+from itertools import chain
 from pathlib import Path
 from typing import Any, Literal
 
@@ -218,8 +219,15 @@ def reception_findings(
 ) -> list[ServiceFinding]:
     """Reception freshness, not an unsupported claim about device sample age."""
     master = inputs.master
-    began = [r for r in master if r["event_type"] == "master_business_started"]
-    ended = [r for r in master if r["event_type"] == "master_business_finished"]
+    context = (
+        master.for_types(
+            "master_business_started", "master_business_finished", "master_maintenance_plan"
+        )
+        if isinstance(master, EvidenceRows)
+        else master
+    )
+    began = [r for r in context if r["event_type"] == "master_business_started"]
+    ended = [r for r in context if r["event_type"] == "master_business_finished"]
     if len(began) != 1 or len(ended) != 1:
         raise ValueError("labeling needs an unambiguous business observation interval")
     start, end = began[0]["available_at"], ended[0]["available_at"]
@@ -227,7 +235,7 @@ def reception_findings(
     budget = int((2 * period_s + 1) * 1e9)
     plans = [
         r
-        for r in master
+        for r in context
         if r["event_type"] == "master_maintenance_plan"
         and r.get("station_id") == station_id
         and r["available_at"] <= r["window_start_utc_ns"]
@@ -238,22 +246,30 @@ def reception_findings(
     ]
     findings: list[ServiceFinding] = []
     for ioa in (1001, 1002, 1003, 1008, 2001):
-        samples = sorted(
-            (
-                r
-                for r in master
-                if r["event_type"] == "master_observed_point"
-                and r.get("station_id") == station_id
-                and r.get("ioa") == ioa
-                and r.get("quality_valid") is True
-                and r.get("value") is not None
-                and r["available_at"] < end
-            ),
-            key=lambda r: r["available_at"],
+        samples = (
+            master.for_station(station_id).valid_points(ioa, end)
+            if isinstance(master, EvidenceRows)
+            else iter(
+                sorted(
+                    (
+                        r
+                        for r in master
+                        if r["event_type"] == "master_observed_point"
+                        and r.get("station_id") == station_id
+                        and r.get("ioa") == ioa
+                        and r.get("quality_valid") is True
+                        and r.get("value") is not None
+                        and r["available_at"] < end
+                    ),
+                    key=lambda r: r["available_at"],
+                )
+            )
         )
-        previous = next((r for r in reversed(samples) if r["available_at"] <= start), None)
-        future = [r for r in samples if r["available_at"] > start]
-        for following in [*future, None]:
+        previous = None
+        for following in chain(samples, [None]):
+            if following is not None and following["available_at"] <= start:
+                previous = following
+                continue
             expires = (previous["available_at"] if previous else start) + budget
             gap_end = following["available_at"] if following else end
             pieces: list[tuple[int, int, list[dict[str, Any]]]] = [

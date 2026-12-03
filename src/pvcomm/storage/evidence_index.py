@@ -20,7 +20,7 @@ class EvidenceIndex:
         self.connection.execute(
             "CREATE TABLE records (ordinal INTEGER PRIMARY KEY, identity TEXT UNIQUE NOT NULL, "
             "source_path TEXT NOT NULL, group_id INTEGER NOT NULL, station_id TEXT, "
-            "event_type TEXT, mono_ns INTEGER, payload TEXT NOT NULL)"
+            "event_type TEXT, mono_ns INTEGER, utc_ns INTEGER, payload TEXT NOT NULL)"
         )
 
     def __enter__(self) -> "EvidenceIndex":
@@ -35,8 +35,8 @@ class EvidenceIndex:
         try:
             self.connection.execute(
                 "INSERT INTO records(identity,source_path,group_id,station_id,"
-                "event_type,mono_ns,payload) "
-                "VALUES (?,?,?,?,?,?,?)",
+                "event_type,mono_ns,utc_ns,payload) "
+                "VALUES (?,?,?,?,?,?,?,?)",
                 (
                     identity,
                     path,
@@ -44,6 +44,9 @@ class EvidenceIndex:
                     station,
                     row.get("event_type"),
                     row.get("solved_mono_ns", row.get("model_mono_ns", row.get("ts_mono_ns"))),
+                    row.get(
+                        "available_at", row.get("ts_event_utc_ns", row.get("ts_capture_utc_ns"))
+                    ),
                     json.dumps(row, allow_nan=False),
                 ),
             )
@@ -58,6 +61,13 @@ class EvidenceIndex:
         )
         self.connection.execute(
             "CREATE INDEX time_rows ON records(group_id,station_id,mono_ns,ordinal)"
+        )
+        self.connection.execute(
+            "CREATE INDEX point_time_rows ON records"
+            "(group_id,station_id,json_extract(payload,'$.ioa'),utc_ns,ordinal) "
+            "WHERE event_type='master_observed_point' "
+            "AND json_type(payload,'$.quality_valid')='true' "
+            "AND json_extract(payload,'$.value') IS NOT NULL"
         )
         self.connection.commit()
         self.connection.execute("PRAGMA query_only=ON")
@@ -153,6 +163,24 @@ class EvidenceRows(Sequence[dict[str, Any]]):
 
     def ordering(self) -> str:
         return "ordinal" if self.order_by == "ordinal" else "mono_ns,ordinal"
+
+    def valid_points(self, ioa: int, before_utc_ns: int) -> Iterator[dict[str, Any]]:
+        """Stable availability order, exact station, and one decoded point at a time."""
+        if self.station is None:
+            raise ValueError("point history requires an exact station")
+        cursor = self.database.connection.execute(
+            "SELECT payload FROM records WHERE group_id=? AND station_id=? "
+            "AND event_type='master_observed_point' "
+            "AND json_type(payload,'$.quality_valid')='true' "
+            "AND json_extract(payload,'$.value') IS NOT NULL "
+            "AND json_extract(payload,'$.ioa')=? AND utc_ns<? ORDER BY utc_ns,ordinal",
+            (self.group, self.station, ioa, before_utc_ns),
+        )
+        try:
+            for row in cursor:
+                yield json.loads(row[0])
+        finally:
+            cursor.close()
 
     def __iter__(self) -> Iterator[dict[str, Any]]:
         where, parameters = self.selection()
