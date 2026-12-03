@@ -2,6 +2,23 @@
 
 V2.0已发布字段及产物保持原件不变。本页只说明长时运行新增字段；正式A/B尚未发布。
 
+`v11_joint_review.py --run-dir <原件> --rules <冻结判据> --output-dir <新目录>`新增
+`v11-validity-review-v2`联合开发认证，v1时钟报告继续兼容。`protocol_coverage_status`与
+`physical_quality_status`分别为passed/failed，保留旧正常业务回归结果，不把业务违约当协议损坏。
+`quality_artifacts`记录quality.json、layers.json、clock-validity.json、power/report.json及
+完整power/feeder_diagnostics.jsonl的相对路径与SHA256，特征导出前后核验并随输出保留。
+原件来源哈希在联合检查结束前再次核验；输出拒覆盖，失败保留`.joint-qc-incomplete-*`及error.json。
+
+`event_reviews`保存每个计划事件的实际审核结果、业务结果、finding引用、掩码引用与原因，
+区分valid/invalid/not_executed/uncertain/censored。`negative_event_certified=true`要求独立业务及
+关联审核通过、实际施加及恢复完整、协议/物理合格、证据范围无未知或歧义、无实际阳性；
+A02/A05/A06还必须有匹配实际task_id的业务finding。缺少命令/恢复证据按事件范围隔离。
+原阳性即使不可评价仍为true，未恢复阳性延伸至有效区间末尾，不能把后续同站事件认证为健康阴性。
+已知原阳性持续区间保持原标签，不因事件审核保留区间结束而截短。其他健康站和区间仍保留。
+`independent_event_audit`独立重建事件资格；observable unknown不参与业务否决。
+联合结果仍为开发契约：formal_release_eligible/engineering_gate_complete均false，所有特征窗口
+evaluation_eligible仍false，station_timeline可评价时长仍标provisional，不授权正式发布。
+
 开发清单新增`socket_audit_profile`，默认`full_syscall_v1`兼容旧原件；
 `testfr_prefix_v1`仅开发显式选择，正式配置暂时拒绝。新manifest.socket_audit.version为
 `v11-socket-testfr-prefix-v1`，payload_limit_bytes=6；每次sendto保存前六字节、

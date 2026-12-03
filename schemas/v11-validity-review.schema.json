@@ -261,7 +261,6 @@
     }
   },
   "required": [
-    "validity_version",
     "run_id",
     "manifest_sha256",
     "clock_review",
@@ -271,14 +270,15 @@
     "requested_effective_interval_utc_ns",
     "original_business_findings_modified",
     "observable_unknown_used_as_business_mask",
-    "protocol_coverage_status",
-    "physical_quality_status",
-    "event_negative_certification_status",
-    "scope",
     "formal_release_eligible",
     "engineering_gate_complete",
     "code_version",
-    "code_dirty"
+    "code_dirty",
+    "validity_version",
+    "protocol_coverage_status",
+    "physical_quality_status",
+    "event_negative_certification_status",
+    "scope"
   ],
   "title": "ValidityReview",
   "type": "object"

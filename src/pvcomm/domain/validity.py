@@ -32,8 +32,7 @@ class ValidityMask(LabelContract):
         return self
 
 
-class ValidityReview(LabelContract):
-    validity_version: Literal["v11-validity-review-v1"]
+class BaseValidityReview(LabelContract):
     run_id: str
     manifest_sha256: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
     layer_report_sha256: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")] | None = None
@@ -44,10 +43,6 @@ class ValidityReview(LabelContract):
     requested_effective_interval_utc_ns: tuple[Nanoseconds, Nanoseconds]
     original_business_findings_modified: Literal[False]
     observable_unknown_used_as_business_mask: Literal[False]
-    protocol_coverage_status: Literal["not_certified"]
-    physical_quality_status: Literal["not_certified"]
-    event_negative_certification_status: Literal["not_evaluated"]
-    scope: Literal["clock_and_uncertain_business_validity_development_not_formal_release"]
     formal_release_eligible: Literal[False]
     engineering_gate_complete: Literal[False]
     code_version: str
@@ -62,6 +57,46 @@ class ValidityReview(LabelContract):
             raise ValueError("effective validity interval must be nonempty")
         if len({mask.mask_id for mask in self.masks}) != len(self.masks):
             raise ValueError("validity mask identities must be unique")
+        return self
+
+
+class ValidityReview(BaseValidityReview):
+    validity_version: Literal["v11-validity-review-v1"]
+    protocol_coverage_status: Literal["not_certified"]
+    physical_quality_status: Literal["not_certified"]
+    event_negative_certification_status: Literal["not_evaluated"]
+    scope: Literal["clock_and_uncertain_business_validity_development_not_formal_release"]
+
+
+class JointValidityReview(BaseValidityReview):
+    validity_version: Literal["v11-validity-review-v2"]
+    protocol_coverage_status: Literal["passed", "failed"]
+    physical_quality_status: Literal["passed", "failed"]
+    event_negative_certification_status: Literal["evaluated"]
+    scope: Literal["joint_quality_and_event_validity_development_not_formal_release"]
+    quality_artifacts: dict[str, str]
+    quality_checks: dict[str, Any]
+    event_reviews: tuple[dict[str, Any], ...]
+    independent_event_audit: dict[str, Any]
+
+    @model_validator(mode="after")
+    def certified_negatives_require_independent_audit(self) -> Self:
+        required = {
+            "quality.json",
+            "layers.json",
+            "clock-validity.json",
+            "power/report.json",
+            "power/feeder_diagnostics.jsonl",
+        }
+        if not required.issubset(self.quality_artifacts):
+            raise ValueError("joint review omits independent quality artifacts")
+        for path, digest in self.quality_artifacts.items():
+            EvidenceRef(path=path, sha256=digest, tier="Oracle", role="retrospective")
+        ids = [r["fault_event_id"] for r in self.event_reviews]
+        if len(ids) != len(set(ids)):
+            raise ValueError("joint review event identities must be unique")
+        if not self.independent_event_audit.get("passed"):
+            raise ValueError("joint event classification requires an independent audit")
         return self
 
 

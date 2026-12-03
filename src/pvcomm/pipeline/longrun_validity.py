@@ -23,6 +23,46 @@ VERSION = "v11-validity-review-v1"
 SCALES = dict(W10=(10, 1), W30=(30, 1), W60=(60, 5))
 
 
+def validity_summaries(
+    masks: list[ValidityMask], stations: tuple[str, ...], start: int, end: int
+) -> dict[str, Any]:
+    """One shared exact union/grid calculation for clock-only and joint reviews."""
+    timeline = {}
+    for station in stations:
+        intervals = evaluable_intervals(masks, station, start, end)
+        duration = sum(right - left for left, right in intervals)
+        timeline[station] = dict(
+            requested_duration_ns=end - start,
+            provisional_evaluable_duration_ns=duration,
+            excluded_duration_ns=end - start - duration,
+            provisional_evaluable_intervals_utc_ns=intervals,
+        )
+    window_masks = {}
+    for scale, (window_s, step_s) in SCALES.items():
+        window_ns = window_s * 10**9
+        window_masks[scale] = dict(
+            window_s=window_s,
+            step_s=step_s,
+            insufficient_history_window_ends_utc_ns=[start, min(end + 1, start + window_ns)],
+            exclusions=[
+                dict(
+                    mask_id=mask.mask_id,
+                    station_ids=mask.station_ids,
+                    window_end_interval_utc_ns=window_end_exclusions(mask, window_ns),
+                )
+                for mask in masks
+            ],
+            context_dependencies_must_also_be_checked=True,
+            m2_peer_masks_must_also_be_checked=True,
+            grid_anchor_utc_ns=start + window_ns,
+        )
+    return dict(
+        masks=[mask.model_dump(mode="json") for mask in masks],
+        station_timeline=timeline,
+        window_masks=window_masks,
+    )
+
+
 def review_longrun_validity(root: Path, layers: dict[str, Any]) -> dict[str, Any]:
     """Do not silently reclassify a raw finding or an independent observable unknown."""
     manifest = json.loads((root / "manifest.json").read_bytes())
@@ -68,43 +108,12 @@ def review_longrun_validity(root: Path, layers: dict[str, Any]) -> dict[str, Any
                         evidence=tuple(EvidenceRef.model_validate(r) for r in finding["evidence"]),
                     )
                 )
-    timeline = {}
-    for station in stations:
-        intervals = evaluable_intervals(masks, station, start, end)
-        duration = sum(right - left for left, right in intervals)
-        timeline[station] = dict(
-            requested_duration_ns=end - start,
-            provisional_evaluable_duration_ns=duration,
-            excluded_duration_ns=end - start - duration,
-            provisional_evaluable_intervals_utc_ns=intervals,
-        )
-    window_masks = {}
-    for scale, (window_s, step_s) in SCALES.items():
-        window_ns = window_s * 10**9
-        window_masks[scale] = dict(
-            window_s=window_s,
-            step_s=step_s,
-            insufficient_history_window_ends_utc_ns=[start, min(end + 1, start + window_ns)],
-            exclusions=[
-                dict(
-                    mask_id=mask.mask_id,
-                    station_ids=mask.station_ids,
-                    window_end_interval_utc_ns=window_end_exclusions(mask, window_ns),
-                )
-                for mask in masks
-            ],
-            context_dependencies_must_also_be_checked=True,
-            m2_peer_masks_must_also_be_checked=True,
-            grid_anchor_utc_ns=start + window_ns,
-        )
     report = dict(
         validity_version=VERSION,
         run_id=manifest["run_id"],
         manifest_sha256=service["manifest_sha256"],
         clock_review=clocks,
-        masks=[mask.model_dump(mode="json") for mask in masks],
-        station_timeline=timeline,
-        window_masks=window_masks,
+        **validity_summaries(masks, stations, start, end),
         requested_effective_interval_utc_ns=[start, end],
         original_business_findings_modified=False,
         observable_unknown_used_as_business_mask=False,

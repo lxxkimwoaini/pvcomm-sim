@@ -1,0 +1,320 @@
+{
+  "$defs": {
+    "EvidenceRef": {
+      "additionalProperties": false,
+      "properties": {
+        "available_at": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Available At"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "record_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Record Id"
+        },
+        "role": {
+          "enum": [
+            "online",
+            "retrospective"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "tier": {
+          "enum": [
+            "M1",
+            "M2",
+            "Oracle"
+          ],
+          "title": "Tier",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "sha256",
+        "tier",
+        "role"
+      ],
+      "title": "EvidenceRef",
+      "type": "object"
+    },
+    "ValidityMask": {
+      "additionalProperties": false,
+      "properties": {
+        "approval_basis": {
+          "const": "frozen_V1.1_section_8_event_QC",
+          "default": "frozen_V1.1_section_8_event_QC",
+          "title": "Approval Basis",
+          "type": "string"
+        },
+        "coordinate_basis": {
+          "enum": [
+            "raw_clock_envelope",
+            "requested_effective_interval"
+          ],
+          "title": "Coordinate Basis",
+          "type": "string"
+        },
+        "end_utc_ns": {
+          "minimum": 0,
+          "title": "End Utc Ns",
+          "type": "integer"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/EvidenceRef"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "mask_id": {
+          "title": "Mask Id",
+          "type": "string"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        },
+        "start_utc_ns": {
+          "minimum": 0,
+          "title": "Start Utc Ns",
+          "type": "integer"
+        },
+        "station_ids": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Station Ids",
+          "type": "array"
+        },
+        "status": {
+          "enum": [
+            "invalid",
+            "uncertain",
+            "censored"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "mask_id",
+        "station_ids",
+        "start_utc_ns",
+        "end_utc_ns",
+        "status",
+        "reason",
+        "coordinate_basis",
+        "evidence"
+      ],
+      "title": "ValidityMask",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "clock_review": {
+      "additionalProperties": true,
+      "title": "Clock Review",
+      "type": "object"
+    },
+    "code_dirty": {
+      "title": "Code Dirty",
+      "type": "boolean"
+    },
+    "code_version": {
+      "title": "Code Version",
+      "type": "string"
+    },
+    "engineering_gate_complete": {
+      "const": false,
+      "title": "Engineering Gate Complete",
+      "type": "boolean"
+    },
+    "event_negative_certification_status": {
+      "const": "evaluated",
+      "title": "Event Negative Certification Status",
+      "type": "string"
+    },
+    "event_reviews": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Event Reviews",
+      "type": "array"
+    },
+    "formal_release_eligible": {
+      "const": false,
+      "title": "Formal Release Eligible",
+      "type": "boolean"
+    },
+    "independent_event_audit": {
+      "additionalProperties": true,
+      "title": "Independent Event Audit",
+      "type": "object"
+    },
+    "layer_report_sha256": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Layer Report Sha256"
+    },
+    "manifest_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Manifest Sha256",
+      "type": "string"
+    },
+    "masks": {
+      "items": {
+        "$ref": "#/$defs/ValidityMask"
+      },
+      "title": "Masks",
+      "type": "array"
+    },
+    "observable_unknown_used_as_business_mask": {
+      "const": false,
+      "title": "Observable Unknown Used As Business Mask",
+      "type": "boolean"
+    },
+    "original_business_findings_modified": {
+      "const": false,
+      "title": "Original Business Findings Modified",
+      "type": "boolean"
+    },
+    "physical_quality_status": {
+      "enum": [
+        "passed",
+        "failed"
+      ],
+      "title": "Physical Quality Status",
+      "type": "string"
+    },
+    "protocol_coverage_status": {
+      "enum": [
+        "passed",
+        "failed"
+      ],
+      "title": "Protocol Coverage Status",
+      "type": "string"
+    },
+    "quality_artifacts": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Quality Artifacts",
+      "type": "object"
+    },
+    "quality_checks": {
+      "additionalProperties": true,
+      "title": "Quality Checks",
+      "type": "object"
+    },
+    "requested_effective_interval_utc_ns": {
+      "maxItems": 2,
+      "minItems": 2,
+      "prefixItems": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "minimum": 0,
+          "type": "integer"
+        }
+      ],
+      "title": "Requested Effective Interval Utc Ns",
+      "type": "array"
+    },
+    "run_id": {
+      "title": "Run Id",
+      "type": "string"
+    },
+    "scope": {
+      "const": "joint_quality_and_event_validity_development_not_formal_release",
+      "title": "Scope",
+      "type": "string"
+    },
+    "station_timeline": {
+      "additionalProperties": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Station Timeline",
+      "type": "object"
+    },
+    "validity_version": {
+      "const": "v11-validity-review-v2",
+      "title": "Validity Version",
+      "type": "string"
+    },
+    "window_masks": {
+      "additionalProperties": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Window Masks",
+      "type": "object"
+    }
+  },
+  "required": [
+    "run_id",
+    "manifest_sha256",
+    "clock_review",
+    "masks",
+    "station_timeline",
+    "window_masks",
+    "requested_effective_interval_utc_ns",
+    "original_business_findings_modified",
+    "observable_unknown_used_as_business_mask",
+    "formal_release_eligible",
+    "engineering_gate_complete",
+    "code_version",
+    "code_dirty",
+    "validity_version",
+    "protocol_coverage_status",
+    "physical_quality_status",
+    "event_negative_certification_status",
+    "scope",
+    "quality_artifacts",
+    "quality_checks",
+    "event_reviews",
+    "independent_event_audit"
+  ],
+  "title": "JointValidityReview",
+  "type": "object"
+}

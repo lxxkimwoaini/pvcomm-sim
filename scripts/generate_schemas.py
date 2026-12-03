@@ -17,7 +17,7 @@ from pvcomm.config.scenes import ScenarioConfig
 from pvcomm.config.similarity import CalibratedSimilarity, SimilarityPolicy
 from pvcomm.config.weather import HistoricalInput
 from pvcomm.domain.labels import EventLabel
-from pvcomm.domain.validity import ValidityMask, ValidityReview
+from pvcomm.domain.validity import JointValidityReview, ValidityMask, ValidityReview
 from pvcomm.pipeline.longrun_features import MODES as LONGRUN_MODES
 from pvcomm.storage.parquet import APDU_FIELDS, EVENT_FIELDS, OBJECT_FIELDS, PACKET_FIELDS, REQUIRED
 from pvcomm.storage.power_parquet import TABLES as POWER_TABLES
@@ -38,6 +38,7 @@ def main() -> int:
         "v11-longrun.schema.json": LongRunConfig.model_json_schema(),
         "v11-validity-mask.schema.json": ValidityMask.model_json_schema(),
         "v11-validity-review.schema.json": ValidityReview.model_json_schema(),
+        "v11-joint-validity.schema.json": JointValidityReview.model_json_schema(),
         "v11-longrun-features.contract.json": {
             "feature_version": "v11-longrun-features-development-v1",
             "scope": "single_development_run_not_training_or_release",

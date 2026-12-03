@@ -7,6 +7,7 @@ It must not be admitted to training or published by the legacy dataset pipeline.
 import hashlib
 import importlib
 import json
+import shutil
 import sqlite3
 import tempfile
 from collections.abc import Iterator
@@ -17,7 +18,7 @@ from typing import Any
 
 from pvcomm.domain.feature_contract import RULE_PROXIES, RULE_PROXY_VERSION
 from pvcomm.domain.labels import ServiceFinding
-from pvcomm.domain.validity import ValidityMask, ValidityReview, window_reasons
+from pvcomm.domain.validity import JointValidityReview, ValidityMask, ValidityReview, window_reasons
 from pvcomm.pipeline.dataset import code_record
 from pvcomm.pipeline.features import FEATURES, Observations, observation_windows, window_label
 from pvcomm.pipeline.iec104_parser import PARSER_VERSION
@@ -250,13 +251,30 @@ def export_longrun_features(
         raise ValueError("unregistered long-run feature scale")
     manifest = json.loads((root / "manifest.json").read_bytes())
     layers = json.loads(layers_path.read_bytes())
-    validity = ValidityReview.model_validate_json(validity_path.read_bytes())
+    validity_document = json.loads(validity_path.read_bytes())
+    validity: ValidityReview | JointValidityReview = (
+        ValidityReview.model_validate(validity_document)
+        if validity_document.get("validity_version") == "v11-validity-review-v1"
+        else JointValidityReview.model_validate(validity_document)
+    )
     rules = ObservableRules.model_validate_json(rules_path.read_bytes())
     hashes = dict(
         layers=file_sha256(layers_path),
         validity=file_sha256(validity_path),
         rules=file_sha256(rules_path),
     )
+    quality_artifacts: dict[str, Path] = {}
+    quality_digests: dict[str, str] = {}
+    if isinstance(validity, JointValidityReview):
+        quality_digests = validity.quality_artifacts
+        for relative, digest in validity.quality_artifacts.items():
+            path = (validity_path.parent / relative).resolve()
+            if (
+                not path.is_relative_to(validity_path.parent.resolve())
+                or file_sha256(path) != digest
+            ):
+                raise ValueError("joint quality evidence changed or escaped its directory")
+            quality_artifacts[relative] = path
     if (
         layers["run_id"] != manifest["run_id"]
         or validity.run_id != manifest["run_id"]
@@ -455,6 +473,16 @@ def export_longrun_features(
         ):
             if file_sha256(stage / name) != hashes[key]:
                 raise ValueError("feature Oracle companion changed during export")
+        for relative, source in quality_artifacts.items():
+            target = stage / relative
+            if target.exists():
+                if file_sha256(target) != quality_digests[relative]:
+                    raise ValueError("joint quality artifact conflicts with feature companions")
+            else:
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(source, target)
+            if file_sha256(target) != quality_digests[relative]:
+                raise ValueError("joint quality artifact changed during export")
         for relative, digest_at_start in input_hashes.items():
             if file_sha256(root / relative) != digest_at_start:
                 raise ValueError("feature input changed during export")
@@ -474,7 +502,11 @@ def export_longrun_features(
             ).hexdigest(),
             source_sha256=hashes,
             observation_input_sha256=input_hashes,
-            parsed_source_validation_status="retained_parse_identity_only_pending_complete_protocol_QC",
+            parsed_source_validation_status=(
+                "joint_independent_protocol_QC_" + validity.protocol_coverage_status
+                if isinstance(validity, JointValidityReview)
+                else "retained_parse_identity_only_pending_complete_protocol_QC"
+            ),
             manifest_sha256=validity.manifest_sha256,
             tables={name: file_sha256(stage / f"{name}.parquet") for name in schemas},
             observable_intervals_sha256=file_sha256(stage / "observable_intervals.jsonl"),
@@ -483,8 +515,11 @@ def export_longrun_features(
             oracle_feature_columns=[],
             all_modes_share_sample_ids=True,
             exact_projection_and_causal_index_readback=True,
-            protocol_quality_status="not_certified",
-            physical_quality_status="not_certified",
+            protocol_quality_status=validity.protocol_coverage_status,
+            physical_quality_status=validity.physical_quality_status,
+            joint_quality_artifacts_sha256=validity.quality_artifacts
+            if isinstance(validity, JointValidityReview)
+            else {},
             split_status="single_development_run_no_training_assignment",
             evaluation_eligible_rows=0,
             formal_release_eligible=False,

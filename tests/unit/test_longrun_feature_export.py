@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 from test_longrun_features import NS, UTC, finding, invalid, setup_observations
 
-from pvcomm.domain.validity import ValidityReview
+from pvcomm.domain.validity import JointValidityReview, ValidityReview
 from pvcomm.pipeline.features import FEATURES
 from pvcomm.pipeline.iec104_parser import PARSER_VERSION
 from pvcomm.pipeline.longrun_features import export_longrun_features
@@ -184,3 +184,75 @@ def test_wrong_independent_timeline_digest_retains_failed_stage(tmp_path: Path) 
     assert (stages[0] / "error.json").exists() and (
         stages[0] / "observable_intervals.jsonl"
     ).exists()
+
+
+def joint_fixture(root: Path) -> tuple[Path, Path, Path]:
+    layers, validity, rules = fixture(root)
+    directory = root / "joint-fixture"
+    directory.mkdir()
+    artifacts = {}
+    for name in (
+        "quality.json",
+        "layers.json",
+        "clock-validity.json",
+        "power/report.json",
+        "power/feeder_diagnostics.jsonl",
+    ):
+        target = directory / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(layers.read_bytes() if name == "layers.json" else b"{}\n")
+        artifacts[name] = file_sha256(target)
+    document = json.loads(validity.read_bytes())
+    document.update(
+        validity_version="v11-validity-review-v2",
+        protocol_coverage_status="passed",
+        physical_quality_status="failed",
+        event_negative_certification_status="evaluated",
+        scope="joint_quality_and_event_validity_development_not_formal_release",
+        quality_artifacts=artifacts,
+        quality_checks=dict(explicitly_generated_fixture=True),
+        event_reviews=[],
+        independent_event_audit=dict(passed=True),
+    )
+    target = directory / "validity.json"
+    target.write_text(JointValidityReview.model_validate(document).model_dump_json())
+    return directory / "layers.json", target, rules
+
+
+def test_joint_arrow_export_retains_complete_companions_and_original_masks(tmp_path: Path) -> None:
+    pq = pytest.importorskip("pyarrow.parquet")
+    root = tmp_path / "fixture"
+    layers, validity, rules = joint_fixture(root)
+    destination = tmp_path / "joint-export"
+    report = export_longrun_features(root, layers, validity, rules, destination, "W30")
+    assert report["rows"] == 207
+    assert report["protocol_quality_status"] == "passed"
+    assert report["physical_quality_status"] == "failed"
+    for relative, digest in report["joint_quality_artifacts_sha256"].items():
+        assert file_sha256(destination / relative) == digest
+    index = pq.read_table(destination / "index.parquet")
+    assert any(r["m2_input_mask_ids"] for r in index.to_pylist())
+    assert not any(r["evaluation_eligible"] for r in index.to_pylist())
+    full = pq.read_table(destination / "M2.parquet")
+    reduced = pq.read_table(destination / "M2-without-rule-proxies.parquet")
+    assert reduced.equals(full.select(reduced.column_names), check_metadata=False)
+
+
+@pytest.mark.parametrize("problem", ["changed", "missing", "escape", "absolute"])
+def test_joint_arrow_rejects_corrupted_or_unsafe_companions(tmp_path: Path, problem: str) -> None:
+    pytest.importorskip("pyarrow.parquet")
+    layers, validity, rules = joint_fixture(tmp_path / "fixture")
+    if problem == "changed":
+        (validity.parent / "power/report.json").write_text('{"changed":true}')
+    elif problem == "missing":
+        (validity.parent / "power/report.json").unlink()
+    else:
+        document = json.loads(validity.read_bytes())
+        document["quality_artifacts"]["../outside" if problem == "escape" else "/outside"] = (
+            "0" * 64
+        )
+        validity.write_text(json.dumps(document))
+    destination = tmp_path / "invalid-export"
+    with pytest.raises((ValueError, FileNotFoundError)):
+        export_longrun_features(tmp_path / "fixture", layers, validity, rules, destination, "W30")
+    assert not destination.exists()
