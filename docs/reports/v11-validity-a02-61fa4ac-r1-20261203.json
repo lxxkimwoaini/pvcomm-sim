@@ -1,0 +1,377 @@
+{
+  "review": {
+    "validity_version": "v11-validity-review-v1",
+    "run_id": "v11_a02_61fa4ac_r1",
+    "manifest_sha256": "d9ab99cb27065d3168ac5a7f65c9c1b88f706ee28c9e1adbf5b8318980fb55a9",
+    "layer_report_sha256": "343fcfb2f610404a91a5dea0f07b67062df8e4088c7cba8324131a1b50f4372b",
+    "clock_review": {
+      "clock_version": "v11-clock-validity-v1",
+      "sources": [
+        {
+          "path": "resources.jsonl",
+          "sha256": "5835552546d2980afcea340235728457b174966c2c864e04688826696d1f98d0",
+          "anchors": 1,
+          "unbracketed": 0,
+          "incompatible_segments": 0,
+          "first_mono_ns": 257117990084594,
+          "last_mono_ns": 257117990084594,
+          "effective_interval_covered": false,
+          "maximum_origin_offset_with_uncertainty_ns": 358,
+          "maximum_adjacent_offset_change_ns": 0,
+          "unbounded_failure_reasons": [
+            "insufficient_clock_anchors",
+            "resource_clock_history_does_not_cover_effective_run"
+          ],
+          "passed": false,
+          "requires_full_coverage": true
+        },
+        {
+          "path": "observed/master_events_master.jsonl",
+          "sha256": "097faa7b0872ca5c61d564f6bedf95a891372cf2fc135a724e402cd4ae7db8de",
+          "anchors": 3861,
+          "unbracketed": 0,
+          "incompatible_segments": 0,
+          "first_mono_ns": 256674339290702,
+          "last_mono_ns": 257118505224989,
+          "effective_interval_covered": true,
+          "maximum_origin_offset_with_uncertainty_ns": 2167,
+          "maximum_adjacent_offset_change_ns": 905,
+          "unbounded_failure_reasons": [],
+          "passed": true,
+          "requires_full_coverage": false
+        },
+        {
+          "path": "observed/master_apdu_events_master.jsonl",
+          "sha256": "f9e779152ab75b67bf343cdd4899770fabf3279620299b51746bf05dcf9a75b6",
+          "anchors": 4255,
+          "unbracketed": 0,
+          "incompatible_segments": 0,
+          "first_mono_ns": 256674400507414,
+          "last_mono_ns": 257118294185773,
+          "effective_interval_covered": true,
+          "maximum_origin_offset_with_uncertainty_ns": 1380,
+          "maximum_adjacent_offset_change_ns": 540,
+          "unbounded_failure_reasons": [],
+          "passed": true,
+          "requires_full_coverage": false
+        },
+        {
+          "path": "truth/terminal_events_controller.jsonl",
+          "sha256": "89542fa94428e2f876e4178de092166151d8b584b0567509384be03c17de5de2",
+          "anchors": 546,
+          "unbracketed": 0,
+          "incompatible_segments": 0,
+          "first_mono_ns": 256673254370570,
+          "last_mono_ns": 257117288745417,
+          "effective_interval_covered": false,
+          "maximum_origin_offset_with_uncertainty_ns": 1236,
+          "maximum_adjacent_offset_change_ns": 539,
+          "unbounded_failure_reasons": [],
+          "passed": true,
+          "requires_full_coverage": false
+        },
+        {
+          "path": "truth/terminal_events_rtu1.jsonl",
+          "sha256": "b96a4c8dc7dd7a01ec481df6c5cd4da2b77ea585ece26014bc10b76fb3f113f5",
+          "anchors": 226,
+          "unbracketed": 0,
+          "incompatible_segments": 0,
+          "first_mono_ns": 256674148173012,
+          "last_mono_ns": 257118843668787,
+          "effective_interval_covered": true,
+          "maximum_origin_offset_with_uncertainty_ns": 735,
+          "maximum_adjacent_offset_change_ns": 278,
+          "unbounded_failure_reasons": [],
+          "passed": true,
+          "requires_full_coverage": false
+        },
+        {
+          "path": "truth/terminal_events_rtu2.jsonl",
+          "sha256": "a6861f4cca4d7f0d19deee516394f2215a045be1d4005461f545a9543d114e28",
+          "anchors": 114,
+          "unbracketed": 0,
+          "incompatible_segments": 0,
+          "first_mono_ns": 256674179947590,
+          "last_mono_ns": 257118725946462,
+          "effective_interval_covered": true,
+          "maximum_origin_offset_with_uncertainty_ns": 616,
+          "maximum_adjacent_offset_change_ns": 212,
+          "unbounded_failure_reasons": [],
+          "passed": true,
+          "requires_full_coverage": false
+        },
+        {
+          "path": "truth/terminal_events_rtu3.jsonl",
+          "sha256": "01f73ae67614da88ee85127da2794653335033dd9884aed9c5dca30d32155bd0",
+          "anchors": 54,
+          "unbracketed": 0,
+          "incompatible_segments": 0,
+          "first_mono_ns": 256674181269742,
+          "last_mono_ns": 257118621102570,
+          "effective_interval_covered": true,
+          "maximum_origin_offset_with_uncertainty_ns": 489,
+          "maximum_adjacent_offset_change_ns": 150,
+          "unbounded_failure_reasons": [],
+          "passed": true,
+          "requires_full_coverage": false
+        },
+        {
+          "path": "truth/terminal_apdu_events_rtu1.jsonl",
+          "sha256": "26a24e4b2aaea0c92dba0613a70ec53e7a8fd4b5bce49faeca9ac0858d63a060",
+          "anchors": 2503,
+          "unbracketed": 0,
+          "incompatible_segments": 0,
+          "first_mono_ns": 256674418577442,
+          "last_mono_ns": 257118132115324,
+          "effective_interval_covered": true,
+          "maximum_origin_offset_with_uncertainty_ns": 2697,
+          "maximum_adjacent_offset_change_ns": 1122,
+          "unbounded_failure_reasons": [],
+          "passed": true,
+          "requires_full_coverage": false
+        },
+        {
+          "path": "truth/terminal_apdu_events_rtu2.jsonl",
+          "sha256": "4039cdc34d4f0acfd1b5d8d55447c1c1b7bf2d4f2ac4a559713efe8f92e9adb4",
+          "anchors": 1168,
+          "unbracketed": 0,
+          "incompatible_segments": 0,
+          "first_mono_ns": 256674583301315,
+          "last_mono_ns": 257118166446570,
+          "effective_interval_covered": true,
+          "maximum_origin_offset_with_uncertainty_ns": 4136,
+          "maximum_adjacent_offset_change_ns": 1902,
+          "unbounded_failure_reasons": [],
+          "passed": true,
+          "requires_full_coverage": false
+        },
+        {
+          "path": "truth/terminal_apdu_events_rtu3.jsonl",
+          "sha256": "681fbd7b295b4cd096cbcb6b1c8534dc1ac9b5a26332e17bfad1bdec93f711c2",
+          "anchors": 584,
+          "unbracketed": 0,
+          "incompatible_segments": 0,
+          "first_mono_ns": 256674908430574,
+          "last_mono_ns": 257118210838881,
+          "effective_interval_covered": true,
+          "maximum_origin_offset_with_uncertainty_ns": 2701,
+          "maximum_adjacent_offset_change_ns": 1118,
+          "unbounded_failure_reasons": [],
+          "passed": true,
+          "requires_full_coverage": false
+        },
+        {
+          "path": "truth/electrical_state_rtu1.jsonl",
+          "sha256": "0e39f80986493ae71b66d59ea3cd865a2007fd34985f031ffef5946fb509092b",
+          "anchors": 448,
+          "unbracketed": 0,
+          "incompatible_segments": 0,
+          "first_mono_ns": 256673140186166,
+          "last_mono_ns": 257117189825149,
+          "effective_interval_covered": false,
+          "maximum_origin_offset_with_uncertainty_ns": 1771,
+          "maximum_adjacent_offset_change_ns": 608,
+          "unbounded_failure_reasons": [],
+          "passed": true,
+          "requires_full_coverage": false
+        },
+        {
+          "path": "truth/electrical_state_rtu2.jsonl",
+          "sha256": "cbc794eb45088b7508c1d688a64dc81d56ea382c1b5d4368144fd578ac897d2e",
+          "anchors": 458,
+          "unbracketed": 0,
+          "incompatible_segments": 0,
+          "first_mono_ns": 256673172020415,
+          "last_mono_ns": 257117228667948,
+          "effective_interval_covered": false,
+          "maximum_origin_offset_with_uncertainty_ns": 1456,
+          "maximum_adjacent_offset_change_ns": 514,
+          "unbounded_failure_reasons": [],
+          "passed": true,
+          "requires_full_coverage": false
+        },
+        {
+          "path": "truth/electrical_state_rtu3.jsonl",
+          "sha256": "65d7efd8dfc53365f4d16192219be105012e2a6ad79657d05af0efdb791e764b",
+          "anchors": 448,
+          "unbracketed": 0,
+          "incompatible_segments": 0,
+          "first_mono_ns": 256673173515135,
+          "last_mono_ns": 257117199728151,
+          "effective_interval_covered": false,
+          "maximum_origin_offset_with_uncertainty_ns": 1705,
+          "maximum_adjacent_offset_change_ns": 597,
+          "unbounded_failure_reasons": [],
+          "passed": true,
+          "requires_full_coverage": false
+        }
+      ],
+      "inactive_empty_sources": [
+        "observed/master_events_controller.jsonl",
+        "observed/master_events_rtu1.jsonl",
+        "observed/master_events_rtu2.jsonl",
+        "observed/master_events_rtu3.jsonl",
+        "observed/master_apdu_events_controller.jsonl",
+        "observed/master_apdu_events_rtu1.jsonl",
+        "observed/master_apdu_events_rtu2.jsonl",
+        "observed/master_apdu_events_rtu3.jsonl",
+        "truth/terminal_events_master.jsonl",
+        "truth/terminal_apdu_events_controller.jsonl",
+        "truth/terminal_apdu_events_master.jsonl",
+        "truth/electrical_state_controller.jsonl",
+        "truth/electrical_state_master.jsonl"
+      ],
+      "missing_required_sources": [],
+      "passed": false,
+      "tolerance_ns": 100000000,
+      "raw_times_rewritten": false,
+      "extrapolation_allowed": false,
+      "piecewise_correction_applied": false,
+      "scope": "raw_anchor_certification_with_fixed_origin_consumers_fail_closed"
+    },
+    "masks": [
+      {
+        "mask_id": "clock:resources.jsonl:0",
+        "station_ids": [
+          "PV01",
+          "PV02",
+          "PV03"
+        ],
+        "start_utc_ns": 1796278968179060381,
+        "end_utc_ns": 1796279408179060381,
+        "status": "uncertain",
+        "reason": "insufficient_clock_anchors;resource_clock_history_does_not_cover_effective_run",
+        "coordinate_basis": "requested_effective_interval",
+        "evidence": [
+          {
+            "path": "resources.jsonl",
+            "sha256": "5835552546d2980afcea340235728457b174966c2c864e04688826696d1f98d0",
+            "tier": "Oracle",
+            "record_id": null,
+            "available_at": null,
+            "role": "retrospective"
+          }
+        ],
+        "approval_basis": "frozen_V1.1_section_8_event_QC"
+      }
+    ],
+    "station_timeline": {
+      "PV01": {
+        "requested_duration_ns": 440000000000,
+        "provisional_evaluable_duration_ns": 0,
+        "excluded_duration_ns": 440000000000,
+        "provisional_evaluable_intervals_utc_ns": []
+      },
+      "PV02": {
+        "requested_duration_ns": 440000000000,
+        "provisional_evaluable_duration_ns": 0,
+        "excluded_duration_ns": 440000000000,
+        "provisional_evaluable_intervals_utc_ns": []
+      },
+      "PV03": {
+        "requested_duration_ns": 440000000000,
+        "provisional_evaluable_duration_ns": 0,
+        "excluded_duration_ns": 440000000000,
+        "provisional_evaluable_intervals_utc_ns": []
+      }
+    },
+    "window_masks": {
+      "W10": {
+        "window_s": 10,
+        "step_s": 1,
+        "insufficient_history_window_ends_utc_ns": [
+          1796278968179060381,
+          1796278978179060381
+        ],
+        "exclusions": [
+          {
+            "mask_id": "clock:resources.jsonl:0",
+            "station_ids": [
+              "PV01",
+              "PV02",
+              "PV03"
+            ],
+            "window_end_interval_utc_ns": [
+              1796278968179060382,
+              1796279418179060381
+            ]
+          }
+        ],
+        "context_dependencies_must_also_be_checked": true,
+        "m2_peer_masks_must_also_be_checked": true,
+        "grid_anchor_utc_ns": 1796278978179060381
+      },
+      "W30": {
+        "window_s": 30,
+        "step_s": 1,
+        "insufficient_history_window_ends_utc_ns": [
+          1796278968179060381,
+          1796278998179060381
+        ],
+        "exclusions": [
+          {
+            "mask_id": "clock:resources.jsonl:0",
+            "station_ids": [
+              "PV01",
+              "PV02",
+              "PV03"
+            ],
+            "window_end_interval_utc_ns": [
+              1796278968179060382,
+              1796279438179060381
+            ]
+          }
+        ],
+        "context_dependencies_must_also_be_checked": true,
+        "m2_peer_masks_must_also_be_checked": true,
+        "grid_anchor_utc_ns": 1796278998179060381
+      },
+      "W60": {
+        "window_s": 60,
+        "step_s": 5,
+        "insufficient_history_window_ends_utc_ns": [
+          1796278968179060381,
+          1796279028179060381
+        ],
+        "exclusions": [
+          {
+            "mask_id": "clock:resources.jsonl:0",
+            "station_ids": [
+              "PV01",
+              "PV02",
+              "PV03"
+            ],
+            "window_end_interval_utc_ns": [
+              1796278968179060382,
+              1796279468179060381
+            ]
+          }
+        ],
+        "context_dependencies_must_also_be_checked": true,
+        "m2_peer_masks_must_also_be_checked": true,
+        "grid_anchor_utc_ns": 1796279028179060381
+      }
+    },
+    "requested_effective_interval_utc_ns": [
+      1796278968179060381,
+      1796279408179060381
+    ],
+    "original_business_findings_modified": false,
+    "observable_unknown_used_as_business_mask": false,
+    "protocol_coverage_status": "not_certified",
+    "physical_quality_status": "not_certified",
+    "event_negative_certification_status": "not_evaluated",
+    "scope": "clock_and_uncertain_business_validity_development_not_formal_release",
+    "formal_release_eligible": false,
+    "engineering_gate_complete": false,
+    "code_version": "3bcd6753c1fae0d98c3a0856a4d66a0fed3e8419",
+    "code_dirty": false
+  },
+  "measurement": {
+    "original_report_sha256": "2b7bc06a683dcd60d2da60494a1f8d01bdef68f1c0658156454f82fd6c8aed40",
+    "timing_sha256": "238fcd3595d05002bd32795f0778778cee3d04edd64e1ea71d685d004a9e6f3d",
+    "wall_clock": "0:00.27",
+    "max_rss_kib": 35904,
+    "exit_status": 1
+  }
+}
