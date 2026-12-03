@@ -98,11 +98,10 @@ def main() -> None:
                 from pvcomm.config.longrun import LongRunConfig
                 from pvcomm.config.scenes import canonical_hash
 
-                longrun = LongRunConfig.model_validate_json(
-                    (root / "truth/longrun/effective.json").read_bytes()
-                )
+                effective_longrun = json.loads((root / "truth/longrun/effective.json").read_bytes())
+                longrun = LongRunConfig.model_validate(effective_longrun)
                 if (
-                    canonical_hash(longrun.model_dump(mode="json"))
+                    canonical_hash(effective_longrun)
                     != scenario_metadata["longrun_contract"]["effective_sha256"]
                 ):
                     raise ValueError("long-run terminal contract mismatch")

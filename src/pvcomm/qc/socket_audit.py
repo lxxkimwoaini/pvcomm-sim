@@ -8,7 +8,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from pvcomm.capture.socket_audit import VERSION
+from pvcomm.capture.socket_audit import BOUNDED_VERSION, PREFIX_BYTES, VERSION
 from pvcomm.qc.pcap import read_capture_apdus
 from pvcomm.qc.v01 import _raw_messages
 from pvcomm.storage.hashing import file_sha256
@@ -17,6 +17,9 @@ from pvcomm.storage.parquet import read_jsonl
 TESTFR_ACT = "680443000000"
 PREFIX = re.compile(r"^(\d+\.\d+) (sendto|shutdown|close)\((\d+)<TCP:\[([^\]]+)\]>(.*)$")
 SEND = re.compile(r'^, "((?:\\x[0-9a-f]{2})+)", (\d+), [^,]+, NULL, 0\) = (-?\d+)(?: (\w+).*)?$')
+PREFIX_SEND = re.compile(
+    r'^, "((?:\\x[0-9a-f]{2})*)"(\.\.\.)?, (\d+), [^,]+, NULL, 0\) = (-?\d+)(?: (\w+).*)?$'
+)
 RETURN = re.compile(r"^\)?(?:, SHUT_RDWR\))? = (-?\d+)(?: (\w+).*)?$")
 
 
@@ -28,15 +31,23 @@ def iter_socket_calls(root: Path, manifest: dict[str, Any]) -> Iterator[dict[str
     still invalidates the audit.
     """
     contract = manifest["socket_audit"]
+    bounded = contract["version"] == BOUNDED_VERSION
     expected = {"master", *(f"rtu{i}" for i in range(1, len(manifest["network"]["rtus"]) + 1))}
     if not (
-        contract["version"] == VERSION
+        contract["version"] in (VERSION, BOUNDED_VERSION)
         and contract["scope"] == "Oracle"
         and contract["completed"] is True
         and set(contract["workers"]) == expected
         and manifest["dependencies"]["c104"] == "2.2.1"
     ):
         raise ValueError("socket audit contract or worker identities disagree")
+    if bounded and not (
+        contract.get("profile") == "testfr_prefix_v1"
+        and type(contract.get("payload_limit_bytes")) is int
+        and contract["payload_limit_bytes"] == PREFIX_BYTES
+        and contract.get("payload_semantics") == "prefix_only_full_payload_in_P0_P1"
+    ):
+        raise ValueError("socket audit bounded payload contract disagrees")
     paths = []
     sends: set[str] = set()
     for item in contract["files"]:
@@ -53,7 +64,7 @@ def iter_socket_calls(root: Path, manifest: dict[str, Any]) -> Iterator[dict[str
             raise ValueError("socket audit hash or completion disagrees")
         paths.append(path.resolve())
         last = ""
-        for index, line in enumerate(_socket_lines(path), 1):
+        for index, line in enumerate(_socket_lines(path, bounded=bounded), 1):
             last = line
             match = PREFIX.fullmatch(line)
             if match is None:
@@ -70,15 +81,33 @@ def iter_socket_calls(root: Path, manifest: dict[str, Any]) -> Iterator[dict[str
                 "evidence_ref": f"{item['path']}:{index}",
             }
             result = (
-                SEND.fullmatch(remainder) if operation == "sendto" else RETURN.fullmatch(remainder)
+                (PREFIX_SEND if bounded else SEND).fullmatch(remainder)
+                if operation == "sendto"
+                else RETURN.fullmatch(remainder)
             )
             if result is None:
                 raise ValueError("unsupported TCP syscall evidence")
             if operation == "sendto":
-                escaped, size, returned, error = result.groups()
-                row.update(data_hex=escaped.replace("\\x", ""), size=int(size))
-                if len(row["data_hex"]) != int(size) * 2:
-                    raise ValueError("truncated TCP syscall payload")
+                if bounded:
+                    escaped, truncated, size, returned, error = result.groups()
+                    prefix = escaped.replace("\\x", "")
+                    complete = int(size) <= PREFIX_BYTES
+                    if (
+                        len(prefix) != min(int(size), PREFIX_BYTES) * 2
+                        or bool(truncated) == complete
+                    ):
+                        raise ValueError("bounded TCP syscall prefix or truncation disagrees")
+                    row.update(
+                        data_hex=prefix if complete else None,
+                        size=int(size),
+                        payload_complete=complete,
+                        payload_prefix_hex=prefix,
+                    )
+                else:
+                    escaped, size, returned, error = result.groups()
+                    row.update(data_hex=escaped.replace("\\x", ""), size=int(size))
+                    if len(row["data_hex"]) != int(size) * 2:
+                        raise ValueError("truncated TCP syscall payload")
             else:
                 returned, error = result.groups()
             row.update(returned=int(returned), error=error)
@@ -97,10 +126,10 @@ def iter_socket_calls(root: Path, manifest: dict[str, Any]) -> Iterator[dict[str
             raise ValueError("socket audit omits owned worker TCP sends")
 
 
-def _socket_lines(path: Path) -> Iterator[str]:
+def _socket_lines(path: Path, *, bounded: bool = False) -> Iterator[str]:
     # -s 65535 with -xx is < 1 MiB including syscall metadata. Do not permit
     # corrupt evidence to allocate an unbounded line before rejecting it.
-    maximum = 1024 * 1024
+    maximum = 4096 if bounded else 1024 * 1024
     with path.open("rb") as stream:
         while line := stream.readline(maximum + 1):
             if len(line) > maximum:

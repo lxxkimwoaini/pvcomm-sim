@@ -68,6 +68,16 @@ def test_week_and_three_target_stations_reuse_original_mechanisms() -> None:
     assert LongRunConfig.model_validate_json(config.model_dump_json()) == config
 
 
+def test_bounded_socket_audit_is_explicit_development_only() -> None:
+    raw = template()
+    assert LongRunConfig.model_validate(raw).socket_audit_profile == "full_syscall_v1"
+    raw["socket_audit_profile"] = "testfr_prefix_v1"
+    assert LongRunConfig.model_validate(raw).socket_audit_profile == "testfr_prefix_v1"
+    raw.update(purpose="longrun_production", dataset="B", split="supplementary_test")
+    with pytest.raises(ValueError, match="not yet certified"):
+        LongRunConfig.model_validate(raw)
+
+
 @pytest.mark.parametrize(
     "problem",
     [

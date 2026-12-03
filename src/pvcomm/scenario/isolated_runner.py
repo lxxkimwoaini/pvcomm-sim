@@ -249,7 +249,9 @@ def run_isolated(
         if fault is not None or longrun is not None:
             from pvcomm.capture.socket_audit import SocketAudit
 
-            socket_audit = SocketAudit(root)
+            socket_audit = SocketAudit(
+                root, profile=longrun.socket_audit_profile if longrun else "full_syscall_v1"
+            )
         if power is not None:
             from pvcomm.power.runtime import FeederRuntime, prepare_power
 

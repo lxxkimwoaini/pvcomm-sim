@@ -27,16 +27,17 @@ class LongRunEvidence:
     def __init__(self, root: Path) -> None:
         self.root = root.resolve()
         self.manifest = json.loads((root / "manifest.json").read_bytes())
-        self.plan = LongRunConfig.model_validate_json(
-            (root / "truth/longrun/effective.json").read_bytes()
-        )
+        effective = json.loads((root / "truth/longrun/effective.json").read_bytes())
+        self.plan = LongRunConfig.model_validate(effective)
         self.run_id = self.manifest["run_id"]
         contract = self.manifest["longrun_contract"]
         if (
             self.plan.background.simulation.protocol.run_id != self.run_id
             or contract["version"] != self.plan.schema_version
             or contract["scope"] != "Oracle"
-            or canonical_hash(self.plan.model_dump(mode="json")) != contract["effective_sha256"]
+            # Hash the actual retained document. New optional defaults must not
+            # rewrite the identity of historical evidence when it is read.
+            or canonical_hash(effective) != contract["effective_sha256"]
             or file_sha256(root / "truth/longrun/source.yaml") != contract["source_sha256"]
             or file_sha256(root / "truth/longrun/execution.json") != contract["execution_sha256"]
             or load_longrun(root / "truth/longrun/source.yaml") != self.plan

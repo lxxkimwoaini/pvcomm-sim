@@ -191,6 +191,27 @@ def test_repeated_event_results_keep_denied_and_valid_separate(tmp_path: Path) -
     assert not list(tmp_path.glob(".label-index-*"))
 
 
+def test_old_document_hash_does_not_gain_new_optional_defaults(tmp_path: Path) -> None:
+    manifest = build_run(tmp_path)
+    path = tmp_path / "truth/longrun/effective.json"
+    effective = json.loads(path.read_bytes())
+    effective.pop("socket_audit_profile")
+    write_json(path, effective)
+    write_json(tmp_path / "truth/longrun/source.yaml", effective)
+    manifest["longrun_contract"].update(
+        effective_sha256=canonical_hash(effective),
+        source_sha256=file_sha256(tmp_path / "truth/longrun/source.yaml"),
+    )
+    write_json(tmp_path / "manifest.json", manifest)
+    with LongRunEvidence(tmp_path) as evidence:
+        assert evidence.plan.socket_audit_profile == "full_syscall_v1"
+    # Adding even an equivalent default to the retained file changes its hash.
+    effective["socket_audit_profile"] = "full_syscall_v1"
+    write_json(path, effective)
+    with pytest.raises(ValueError, match="integrity"), LongRunEvidence(tmp_path):
+        pytest.fail("changed effective evidence must not be accepted")
+
+
 @pytest.mark.parametrize("problem", ["missing", "cross_event", "clock", "duplicate", "order"])
 def test_local_bad_journal_preserves_other_event(tmp_path: Path, problem: str) -> None:
     build_run(tmp_path)

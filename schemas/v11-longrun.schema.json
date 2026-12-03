@@ -2090,6 +2090,15 @@
       "title": "Schema Version",
       "type": "string"
     },
+    "socket_audit_profile": {
+      "default": "full_syscall_v1",
+      "enum": [
+        "full_syscall_v1",
+        "testfr_prefix_v1"
+      ],
+      "title": "Socket Audit Profile",
+      "type": "string"
+    },
     "split": {
       "enum": [
         "development",

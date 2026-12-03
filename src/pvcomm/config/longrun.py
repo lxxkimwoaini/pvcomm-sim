@@ -50,6 +50,7 @@ class LongRunConfig(V01Contract):
     events: Annotated[tuple[LongRunEvent, ...], Field(max_length=126)]
     maximum_automatic_retries: Literal[1] = 1
     capture: LongRunCapture = Field(default_factory=LongRunCapture)
+    socket_audit_profile: Literal["full_syscall_v1", "testfr_prefix_v1"] = "full_syscall_v1"
 
     def single_event(self, event: LongRunEvent) -> FaultScenarioConfig:
         """Validated adapter for the existing controllers, never a new run/identity."""
@@ -156,6 +157,8 @@ class LongRunConfig(V01Contract):
             elif event.maintenance_id is not None:
                 raise ValueError("only A08 can associate maintenance")
         if self.purpose == "longrun_production":
+            if self.socket_audit_profile != "full_syscall_v1":
+                raise ValueError("bounded socket audit is not yet certified for production")
             if (
                 self.dataset == "A"
                 and self.effective_duration_s != 86400

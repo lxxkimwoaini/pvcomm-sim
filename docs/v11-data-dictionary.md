@@ -2,6 +2,18 @@
 
 V2.0已发布字段及产物保持原件不变。本页只说明长时运行新增字段；正式A/B尚未发布。
 
+开发清单新增`socket_audit_profile`，默认`full_syscall_v1`兼容旧原件；
+`testfr_prefix_v1`仅开发显式选择，正式配置暂时拒绝。新manifest.socket_audit.version为
+`v11-socket-testfr-prefix-v1`，payload_limit_bytes=6；每次sendto保存前六字节、
+实际请求长度、返回长度/错误及原时间/线程文件位置；shutdown/close证据不裁减。
+读取时`payload_complete=false`的长报文`data_hex=null`，`payload_prefix_hex`只表示前缀，
+绝不作为完整IEC104帧；只有完整六字节TESTFR才可参与既有A01特殊归因。
+完整报文仍由P0/P1及端日志独立核验。哈希、角色/主线程库存及正常退出尾全部必须通过；
+每行最大4096字节，逐行核验全部文件后才可接受选定事件窗口。
+这是保留ptrace的有限载荷路径，不承诺CPU开销已降低或168h磁盘预算已通过。
+旧有效配置哈希依据当时实际保存的JSON文档，不因新默认字段而重写；新增/修改字段仍使旧哈希失配。
+离线投影比较目录明确为派生证据，不能冒充新采集或正式数据。
+
 | 字段/文件 | 语义与观测权限 |
 |---|---|
 | manifest.captures[].path | 逻辑采集身份；启用轮转后不要求这个单一文件存在 |

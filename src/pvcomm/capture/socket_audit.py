@@ -5,15 +5,21 @@ import shutil
 import subprocess
 import time
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from pvcomm.storage.hashing import file_sha256
 
 VERSION = "0.4-socket-audit.1"
+BOUNDED_VERSION = "v11-socket-testfr-prefix-v1"
+AuditProfile = Literal["full_syscall_v1", "testfr_prefix_v1"]
+PREFIX_BYTES = 6
 
 
 class SocketAudit:
-    def __init__(self, root: Path) -> None:
+    def __init__(self, root: Path, *, profile: AuditProfile = "full_syscall_v1") -> None:
+        if profile not in ("full_syscall_v1", "testfr_prefix_v1"):
+            raise ValueError("unsupported socket audit profile")
+        self.profile = profile
         executable = shutil.which("strace")
         if executable is None:
             raise RuntimeError("A01 syscall evidence requires strace in the isolated Linux lab")
@@ -38,7 +44,7 @@ class SocketAudit:
             "-ttt",
             "-xx",
             "-s",
-            "65535",
+            str(PREFIX_BYTES if self.profile == "testfr_prefix_v1" else 65535),
             "-yy",
             "-e",
             "trace=sendto,connect,shutdown,close",
@@ -107,10 +113,19 @@ class SocketAudit:
                     }
                 )
         return {
-            "version": VERSION,
+            "version": BOUNDED_VERSION if self.profile == "testfr_prefix_v1" else VERSION,
             "scope": "Oracle",
             "tool": self.version,
             "workers": self.workers,
             "files": files,
             "completed": True,
+            **(
+                {
+                    "profile": self.profile,
+                    "payload_limit_bytes": PREFIX_BYTES,
+                    "payload_semantics": "prefix_only_full_payload_in_P0_P1",
+                }
+                if self.profile == "testfr_prefix_v1"
+                else {}
+            ),
         }
