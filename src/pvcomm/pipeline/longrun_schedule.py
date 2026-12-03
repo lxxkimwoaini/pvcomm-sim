@@ -37,12 +37,18 @@ def allocate_requests(seed: int) -> dict[str, list[EventRequest]]:
             for day in (5, 6, 7):
                 result[f"A{day}"].append(EventRequest(station, code, "coverage", 0))
             for day in rng.sample(range(7), 6):
-                result["B"].append(EventRequest(station, code, "coverage", day))
+                # B has no per-day injection quota. Daylight controls use
+                # its full continuous physical candidate pool before freeze.
+                result["B"].append(
+                    EventRequest(
+                        station, code, "coverage", -1 if code in ("A02", "A05", "A06") else day
+                    )
+                )
         for code in ("A02", "A05"):
             for days in (range(1, 5), range(5, 6), range(6, 8)):
                 result[f"A{rng.choice(days)}"].append(EventRequest(station, code, "degradation", 0))
-            for day in rng.sample(range(7), 3):
-                result["B"].append(EventRequest(station, code, "degradation", day))
+            for _day in rng.sample(range(7), 3):
+                result["B"].append(EventRequest(station, code, "degradation", -1))
     return result
 
 
@@ -84,6 +90,8 @@ class DraftScheduler:
             pool = [s + self.rng.randrange(60) for s in range(left + 180, left + 86400 - 360, 60)]
             self.rng.shuffle(pool)
             self.candidates[day] = pool
+        self.global_candidates = [second for pool in self.candidates.values() for second in pool]
+        self.rng.shuffle(self.global_candidates)
 
     def fail(self, reason: str) -> NoReturn:
         self.raw["events"] = sorted(self.events, key=lambda e: e["reserved_start_s"])
@@ -142,7 +150,8 @@ class DraftScheduler:
             "A06": 60,
             "A08": 75,
         }[code]
-        for candidate in self.candidates[day]:
+        pool = self.global_candidates if day == -1 else self.candidates[day]
+        for candidate in pool:
             start = candidate - delay if linked else candidate
             reserved_start = start - maintenance_s if code == "A08" else start
             recovery_at = max(start + duration, candidate + 60 if linked else start) + 30
@@ -298,15 +307,22 @@ class DraftScheduler:
         ordered.sort(key=lambda r: r.fault_type not in ("A02", "A05", "A06"))
         for index, request in enumerate(ordered):
             self.add_event(request, index)
+        task_times = {t["schedule_id"]: t["at_s"] for t in self.tasks}
+        warmup = self.base.background.simulation.protocol.warmup_s
         associated = Counter(
-            (r.station_id, r.day) for r in requests if r.fault_type in ("A02", "A05", "A06")
+            (
+                e["fault"]["scope"]["station_ids"][0],
+                (task_times[e["associated_schedule_id"]] - warmup) // 86400,
+            )
+            for e in self.events
+            if e.get("associated_schedule_id")
         )
         recoveries = Counter((r.station_id, r.day) for r in requests if r.fault_type == "A08")
         for day in self.candidates:
             for station in STATIONS:
                 for index in range(max(1, 2 * recoveries[station, day])):
                     self.add_normal_maintenance(station, day, index)
-                for index in range(max(1, 2 * associated[station, day])):
+                for index in range(2 * associated[station, day]):
                     self.add_normal_control(station, day, index)
             self.add_normal_control(STATIONS[day % 3], day, 999, rejection=True)
         self.fill_targets()

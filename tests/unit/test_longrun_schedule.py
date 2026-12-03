@@ -288,3 +288,36 @@ def test_draft_contract_requires_exact_members_independent_seeds_and_utc() -> No
     raw["status"] = "frozen"
     with pytest.raises(ValueError):
         DraftPlanSpecification.model_validate(raw)
+
+
+def test_rainy_day_can_keep_daily_gi_and_maintenance_without_forced_control() -> None:
+    original = base()
+    plan = DraftScheduler(original, constant(original, 0)).build([])
+    assert not plan.events
+    assert all(
+        t.kind == "interrogation"
+        for t in plan.background.business_schedule
+        if t.schedule_id.endswith("_gi")
+    )
+    report = timeline(plan, constant(original, 0))
+    assert report["issues"] == []
+    assert all(r["normal_gi_ids"] and r["normal_maintenance_ids"] for r in report["stations"])
+    assert sum(len(r["qualifying_normal_control_ids"]) for r in report["stations"]) == 0
+
+
+def test_b_preserves_zero_output_day_and_places_controls_in_whole_week_pool() -> None:
+    original = base(7)
+    values = constant(original)
+    for station in values:
+        values[station][:86460] = array("d", [0.0]) * 86460
+    plan = DraftScheduler(original, values).build(allocate_requests(20261203)["B"])
+    linked = {e.associated_schedule_id for e in plan.events if e.associated_schedule_id}
+    assert len(plan.events) == 126
+    assert all(
+        t.at_s >= 86460 for t in plan.background.business_schedule if t.schedule_id in linked
+    )
+    report = timeline(plan, values)
+    assert report["issues"] == []
+    assert all(r["days"][0]["available_seconds"] == 0 for r in report["stations"])
+    assert all(r["days"][0]["qualifying_normal_control_count"] == 0 for r in report["stations"])
+    assert all(r["days"][0]["business_task_ids"] for r in report["stations"])

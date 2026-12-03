@@ -112,6 +112,14 @@ def review_timeline(plan: LongRunConfig, forecasts: list[dict[str, Any]]) -> dic
             left = config.protocol.warmup_s + day * 86400
             right = left + 86400
             day_controls = [r for r in controls if left <= r["at_s"] < right]
+            day_business = [
+                t.schedule_id for t in tasks if station in t.station_ids and left <= t.at_s < right
+            ]
+            day_maintenance = [
+                m.maintenance_id
+                for m in plan.background.maintenance_windows
+                if station in m.station_ids and left <= m.start_s < right
+            ]
             available = [
                 [max(left, a), min(right, b)]
                 for a, b in forecast["feasible_availability_intervals_s"]
@@ -128,10 +136,12 @@ def review_timeline(plan: LongRunConfig, forecasts: list[dict[str, Any]]) -> dic
                         r["schedule_id"] in normal for r in day_controls
                     ),
                     control_task_ids=[r["schedule_id"] for r in day_controls],
+                    business_task_ids=day_business,
+                    maintenance_ids=day_maintenance,
                 )
             )
-            if not day_controls:
-                issues.append(f"{station}/day{day}: missing daily business controls")
+            if not day_business and not day_maintenance:
+                issues.append(f"{station}/day{day}: missing daily business")
         rows.append(
             dict(
                 station_id=station,
