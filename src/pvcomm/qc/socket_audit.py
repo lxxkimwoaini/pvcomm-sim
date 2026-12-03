@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from pvcomm.capture.socket_audit import VERSION
-from pvcomm.qc.pcap import read_apdus
+from pvcomm.qc.pcap import read_capture_apdus
 from pvcomm.qc.v01 import _raw_messages
 from pvcomm.storage.parquet import read_jsonl
 
@@ -194,7 +194,8 @@ def audit_unobserved_tests(
     config = json.loads((root / "effective_config.json").read_bytes())
     stations = config["stations"]
     addresses = {s["address"]: s["station_id"] for s in stations}
-    for row in read_apdus(root / "raw/pcap/primary.pcap")["apdus"]:
+    primary = next(c for c in manifest["captures"] if c["path"] == "raw/pcap/primary.pcap")
+    for row in read_capture_apdus(root, primary)["apdus"]:
         station = addresses.get(row["src_ip"], addresses.get(row["dst_ip"]))
         if station is None:
             raise ValueError("captured socket has no configured station")

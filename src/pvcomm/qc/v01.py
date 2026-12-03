@@ -14,13 +14,13 @@ from collections import Counter, defaultdict, deque
 from pathlib import Path
 from typing import Any
 
+from pvcomm.capture.artifacts import capture_integrity, capture_members
 from pvcomm.config.lab import load_v01_config, v01_config_sha256
 from pvcomm.config.multisite import V03Config
 from pvcomm.domain.power import POWER_STATE_SOURCES
 from pvcomm.pipeline.iec104_parser import PARSER_VERSION
 from pvcomm.qc.commands import audit_commands
-from pvcomm.qc.pcap import read_apdus
-from pvcomm.storage.hashing import file_sha256
+from pvcomm.qc.pcap import read_capture_apdus
 from pvcomm.storage.parquet import read_jsonl, verify_parquet
 
 QC_VERSION = "v01-evidence-v5"
@@ -97,10 +97,17 @@ def evaluate_run(run_dir: Path) -> dict[str, Any]:
     independent: dict[str, dict[str, Any]] = {}
     for capture in captures:
         path = run_dir / capture["path"]
-        actual = file_sha256(path)
-        hashes_valid &= actual == capture["sha256"]
-        independent[path.stem] = read_apdus(path)
-    check("raw_integrity", hashes_valid, {c["path"]: c["sha256"] for c in captures})
+        hashes_valid &= capture_integrity(run_dir, capture)
+        independent[path.stem] = read_capture_apdus(run_dir, capture)
+    check(
+        "raw_integrity",
+        hashes_valid,
+        {
+            p.relative_to(run_dir).as_posix(): digest
+            for c in captures
+            for p, digest in capture_members(run_dir, c)
+        },
+    )
     check(
         "isolated_capture_topology",
         manifest.get("capture_topology") == "isolated_master_P0_and_RTU_P1",

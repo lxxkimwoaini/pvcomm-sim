@@ -14,7 +14,7 @@ from pvcomm.config.scenes import canonical_hash
 from pvcomm.domain.power import POWER_STATE_SOURCES
 from pvcomm.qc.experiment import evaluate_experiment
 from pvcomm.qc.fault_fragments import account_control_gaps
-from pvcomm.qc.pcap import read_apdus
+from pvcomm.qc.pcap import read_capture_apdus
 from pvcomm.qc.socket_audit import account_socket_quality, audit_unobserved_tests
 from pvcomm.storage.hashing import file_sha256
 from pvcomm.storage.parquet import read_jsonl
@@ -296,9 +296,7 @@ def evaluate_fault(root: Path) -> dict[str, Any]:
         # TESTFR attempts during this A01 block can resolve extra send callbacks.
         # Every received callback and every actual captured APDU still corresponds.
         account_socket_quality(experiment, socket_evidence)
-        captures = {
-            Path(c["path"]).stem: read_apdus(root / c["path"]) for c in manifest["captures"]
-        }
+        captures = {Path(c["path"]).stem: read_capture_apdus(root, c) for c in manifest["captures"]}
         fragment_evidence = account_control_gaps(
             experiment,
             captures,

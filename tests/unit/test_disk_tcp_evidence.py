@@ -7,7 +7,9 @@ from typing import Any
 
 import pytest
 
-from pvcomm.qc.pcap import Stream, read_apdus
+from pvcomm.capture.artifacts import capture_integrity, capture_members
+from pvcomm.qc.pcap import Stream, read_apdus, read_capture_apdus
+from pvcomm.storage.hashing import file_sha256
 from pvcomm.storage.tcp_evidence import TCPByteEvidence
 
 APDU = bytes.fromhex("680407000000")
@@ -74,6 +76,19 @@ def test_cross_file_reassembly_and_stream_sink_equal_single_capture(tmp_path: Pa
     assert streamed["complete_apdu_count"] == 1
     assert rows[0]["source_frame_refs"] == [2, 3]
     assert rows[0]["available_at"] == 103 * 10**9
+    descriptor: dict[str, Any] = dict(
+        path="logical.pcap",
+        sha256=None,
+        shards=[dict(path=p.name, sha256=file_sha256(p)) for p in paths[:2]],
+    )
+    assert capture_integrity(tmp_path, descriptor)
+    assert read_capture_apdus(tmp_path, descriptor) == whole
+    assert not list(tmp_path.glob(".capture-reassembly-*"))
+    descriptor["shards"][0]["sha256"] = "0" * 64
+    assert not capture_integrity(tmp_path, descriptor)
+    descriptor["shards"].append(descriptor["shards"][0])
+    with pytest.raises(ValueError, match="duplicate"):
+        capture_members(tmp_path, descriptor)
 
 
 def test_iec104_fifteen_bit_wrap_does_not_reset_tcp_state() -> None:

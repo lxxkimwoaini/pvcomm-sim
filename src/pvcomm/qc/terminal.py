@@ -16,7 +16,7 @@ from pvcomm.domain.power import POWER_STATE_SOURCES
 from pvcomm.pipeline.iec104_parser import PARSER_VERSION
 from pvcomm.qc.experiment import evaluate_experiment
 from pvcomm.qc.maintenance import audit_maintenance
-from pvcomm.qc.pcap import read_apdus
+from pvcomm.qc.pcap import read_capture_apdus
 from pvcomm.qc.schedule import audit_schedule, normal_transport_quality
 from pvcomm.storage.hashing import file_sha256
 from pvcomm.storage.parquet import read_jsonl
@@ -254,7 +254,7 @@ def evaluate_terminal(root: Path) -> dict[str, Any]:
     transport = normal_transport_quality(experiment)
     terminal = read_jsonl(list((root / "truth").glob("terminal_events*.jsonl")))
     master = read_jsonl(list((root / "observed").glob("master_events*.jsonl")))
-    captures = {Path(c["path"]).stem: read_apdus(root / c["path"]) for c in manifest["captures"]}
+    captures = {Path(c["path"]).stem: read_capture_apdus(root, c) for c in manifest["captures"]}
     effects = audit_terminal_effects(config, terminal, master, captures)
     events = read_jsonl([root / "truth/fault/events.jsonl"])
     journal = (

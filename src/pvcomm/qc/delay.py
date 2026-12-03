@@ -17,7 +17,7 @@ from pvcomm.config.scenes import canonical_hash
 from pvcomm.domain.power import POWER_STATE_SOURCES
 from pvcomm.pipeline.iec104_parser import PARSER_VERSION
 from pvcomm.qc.experiment import evaluate_experiment
-from pvcomm.qc.pcap import read_apdus
+from pvcomm.qc.pcap import read_capture_apdus
 from pvcomm.qc.schedule import audit_schedule, normal_transport_quality
 from pvcomm.storage.hashing import file_sha256
 from pvcomm.storage.parquet import read_jsonl
@@ -381,7 +381,7 @@ def evaluate_delay(root: Path) -> dict[str, Any]:
             config,
             manifest,
             events,
-            {Path(c["path"]).stem: read_apdus(root / c["path"]) for c in manifest["captures"]},
+            {Path(c["path"]).stem: read_capture_apdus(root, c) for c in manifest["captures"]},
         )
         if operations["passed"]
         else None

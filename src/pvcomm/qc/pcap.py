@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import socket
 import struct
+import tempfile
 from collections import defaultdict
 from collections.abc import Callable, Iterator, MutableMapping, Sequence
 from contextlib import ExitStack
@@ -15,7 +16,15 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from pvcomm.capture.artifacts import capture_members
 from pvcomm.storage.tcp_evidence import TCPByteEvidence
+
+
+def read_capture_apdus(root: Path, capture: dict[str, Any]) -> dict[str, Any]:
+    """One TCP state across manifest-ordered shards, with disk byte evidence."""
+    paths = [path for path, _digest in capture_members(root, capture)]
+    with tempfile.TemporaryDirectory(prefix=".capture-reassembly-", dir=root) as temporary:
+        return read_apdus(paths, work_directory=Path(temporary))
 
 
 @dataclass

@@ -12,6 +12,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Literal
 
+from pvcomm.capture.artifacts import capture_members
 from pvcomm.config.faults import FaultScenarioConfig
 from pvcomm.config.power import power_document
 from pvcomm.domain.labels import EventLabel, EvidenceRef, ServiceFinding
@@ -187,7 +188,7 @@ def load_label_inputs(root: Path, *, indexed: bool = True) -> LabelInputs:
         raise
     try:
         files = [root / "manifest.json", root / "power_config.json", report_path]
-        files += [root / c["path"] for c in manifest["captures"]]
+        files += [path for c in manifest["captures"] for path, _ in capture_members(root, c)]
         files += list((root / "truth/scenario").glob("*.json"))
         files += list((root / "truth/fault").glob("*.json*"))
         files += list((root / "truth/fault").glob("*.yaml"))

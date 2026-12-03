@@ -1,12 +1,13 @@
 """Owned worker syscall evidence for pre-write c104 callbacks; Oracle only."""
 
-import hashlib
 import re
 import shutil
 import subprocess
 import time
 from pathlib import Path
 from typing import Any
+
+from pvcomm.storage.hashing import file_sha256
 
 VERSION = "0.4-socket-audit.1"
 
@@ -90,8 +91,10 @@ class SocketAudit:
             if not paths:
                 raise RuntimeError("socket audit produced no evidence")
             for path in paths:
-                content = path.read_bytes()
-                last = content.splitlines()[-1] if content.splitlines() else b""
+                with path.open("rb") as stream:
+                    stream.seek(max(0, path.stat().st_size - 4096))
+                    tail = stream.read(4096).splitlines()
+                last = tail[-1] if tail else b""
                 completed = re.search(rb"\+\+\+ exited with ([0-9]+) \+\+\+$", last)
                 if completed is None:
                     raise RuntimeError(f"socket audit is incomplete: {path.name}")
@@ -99,7 +102,7 @@ class SocketAudit:
                     {
                         "role": role,
                         "path": str(path.relative_to(self.root)),
-                        "sha256": hashlib.sha256(content).hexdigest(),
+                        "sha256": file_sha256(path),
                         "trace_exit_code": int(completed[1]),
                     }
                 )
