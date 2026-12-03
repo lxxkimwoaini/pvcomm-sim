@@ -1,17 +1,38 @@
 """Temporary disk index for Oracle evidence; never a source of online observations."""
 
+import hashlib
 import json
 import sqlite3
 import tempfile
+from collections import OrderedDict
 from collections.abc import Iterator, Mapping, Sequence
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Literal, overload
+from typing import Any, BinaryIO, Literal, NoReturn, overload
+
+MAX_RECORD_BYTES = 8 * 1024 * 1024
+RECORD_COLUMNS = "payload,source_path,byte_offset,byte_count,row_sha256"
+
+
+def _reject_nonfinite(value: str) -> NoReturn:
+    raise ValueError(f"nonfinite evidence JSON number: {value}")
+
+
+@dataclass(frozen=True)
+class RecordLocation:
+    source_path: str
+    byte_offset: int
+    byte_count: int
+    sha256: bytes
 
 
 class EvidenceIndex:
-    """One serialized copy per record with an explicit, idempotent lifecycle."""
+    """Index immutable JSONL offsets; inline records remain available for fixtures."""
 
     def __init__(self, root: Path) -> None:
+        self.root = root.resolve()
+        self._sources: dict[str, tuple[int, int, int, int]] = {}
+        self._readers: OrderedDict[str, BinaryIO] = OrderedDict()
         self.temporary = tempfile.TemporaryDirectory(prefix=".label-index-", dir=root)
         self.connection = sqlite3.connect(Path(self.temporary.name) / "evidence.sqlite")
         self.closed = False
@@ -20,8 +41,61 @@ class EvidenceIndex:
         self.connection.execute(
             "CREATE TABLE records (ordinal INTEGER PRIMARY KEY, identity TEXT UNIQUE NOT NULL, "
             "source_path TEXT NOT NULL, group_id INTEGER NOT NULL, station_id TEXT, "
-            "event_type TEXT, mono_ns INTEGER, utc_ns INTEGER, payload TEXT NOT NULL)"
+            "event_type TEXT, mono_ns INTEGER, utc_ns INTEGER, ioa, valid_point INTEGER, "
+            "payload TEXT, byte_offset INTEGER, byte_count INTEGER, row_sha256 BLOB)"
         )
+
+    def file_records(self, path: Path) -> Iterator[tuple[dict[str, Any], RecordLocation]]:
+        """Keep exact byte coordinates, bounded lines and a digest for every retained row."""
+        path = path.resolve()
+        relative = path.relative_to(self.root).as_posix()
+        signature = self._signature(path)
+        if self._sources.setdefault(relative, signature) != signature:
+            raise ValueError("source changed during evidence indexing")
+        with path.open("rb") as stream:
+            while True:
+                offset = stream.tell()
+                raw = stream.readline(MAX_RECORD_BYTES + 1)
+                if not raw:
+                    break
+                if len(raw) > MAX_RECORD_BYTES:
+                    raise ValueError("evidence JSONL record exceeds bounded size")
+                if not raw.strip():
+                    continue
+                row = json.loads(raw, parse_constant=_reject_nonfinite)
+                if not isinstance(row, dict):
+                    raise ValueError("evidence JSONL record must be an object")
+                yield row, RecordLocation(relative, offset, len(raw), hashlib.sha256(raw).digest())
+        if self._signature(path) != signature:
+            raise ValueError("source changed during evidence indexing")
+
+    @staticmethod
+    def _signature(path: Path) -> tuple[int, int, int, int]:
+        value = path.stat()
+        return value.st_dev, value.st_ino, value.st_size, value.st_mtime_ns
+
+    def decode(self, record: Sequence[Any]) -> dict[str, Any]:
+        payload, source, offset, count, digest = record
+        if payload is not None:
+            result: dict[str, Any] = json.loads(payload)
+            return result
+        path = self.root / source
+        if self._signature(path) != self._sources[source]:
+            raise ValueError("indexed source evidence changed")
+        stream = self._readers.pop(source, None)
+        if stream is None:
+            stream = path.open("rb", buffering=0)
+        self._readers[source] = stream
+        if len(self._readers) > 16:
+            self._readers.popitem(last=False)[1].close()
+        stream.seek(offset)
+        raw = stream.read(count)
+        if len(raw) != count or hashlib.sha256(raw).digest() != digest:
+            raise ValueError("indexed source record digest mismatch")
+        result = json.loads(raw, parse_constant=_reject_nonfinite)
+        if not isinstance(result, dict):
+            raise ValueError("indexed source record must be an object")
+        return result
 
     def __enter__(self) -> "EvidenceIndex":
         return self
@@ -30,13 +104,23 @@ class EvidenceIndex:
         self.close()
 
     def add(
-        self, identity: str, path: str, group: int, station: str | None, row: dict[str, Any]
+        self,
+        identity: str,
+        path: str,
+        group: int,
+        station: str | None,
+        row: dict[str, Any],
+        *,
+        location: RecordLocation | None = None,
     ) -> None:
+        if location is not None and (location.source_path != path or path not in self._sources):
+            raise ValueError("record location belongs to another source")
         try:
             self.connection.execute(
                 "INSERT INTO records(identity,source_path,group_id,station_id,"
-                "event_type,mono_ns,utc_ns,payload) "
-                "VALUES (?,?,?,?,?,?,?,?)",
+                "event_type,mono_ns,utc_ns,ioa,valid_point,payload,"
+                "byte_offset,byte_count,row_sha256) "
+                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (
                     identity,
                     path,
@@ -47,7 +131,12 @@ class EvidenceIndex:
                     row.get(
                         "available_at", row.get("ts_event_utc_ns", row.get("ts_capture_utc_ns"))
                     ),
-                    json.dumps(row, allow_nan=False),
+                    row.get("ioa"),
+                    row.get("quality_valid") is True and row.get("value") is not None,
+                    json.dumps(row, allow_nan=False) if location is None else None,
+                    location.byte_offset if location else None,
+                    location.byte_count if location else None,
+                    location.sha256 if location else None,
                 ),
             )
         except sqlite3.IntegrityError as exc:
@@ -64,10 +153,8 @@ class EvidenceIndex:
         )
         self.connection.execute(
             "CREATE INDEX point_time_rows ON records"
-            "(group_id,station_id,json_extract(payload,'$.ioa'),utc_ns,ordinal) "
-            "WHERE event_type='master_observed_point' "
-            "AND json_type(payload,'$.quality_valid')='true' "
-            "AND json_extract(payload,'$.value') IS NOT NULL"
+            "(group_id,station_id,ioa,utc_ns,ordinal) "
+            "WHERE event_type='master_observed_point' AND valid_point=1"
         )
         self.connection.commit()
         self.connection.execute("PRAGMA query_only=ON")
@@ -75,6 +162,9 @@ class EvidenceIndex:
     def close(self) -> None:
         if not self.closed:
             self.connection.close()
+            for reader in self._readers.values():
+                reader.close()
+            self._readers.clear()
             self.temporary.cleanup()
             self.closed = True
 
@@ -85,11 +175,11 @@ class EvidenceRecords(Mapping[str, tuple[str, dict[str, Any]]]):
 
     def __getitem__(self, key: str) -> tuple[str, dict[str, Any]]:
         record = self.index.connection.execute(
-            "SELECT source_path,payload FROM records WHERE identity=?", (key,)
+            f"SELECT {RECORD_COLUMNS} FROM records WHERE identity=?", (key,)
         ).fetchone()
         if record is None:
             raise KeyError(key)
-        return record[0], json.loads(record[1])
+        return record[1], self.index.decode(record)
 
     def __iter__(self) -> Iterator[str]:
         cursor = self.index.connection.execute("SELECT identity FROM records ORDER BY ordinal")
@@ -169,27 +259,26 @@ class EvidenceRows(Sequence[dict[str, Any]]):
         if self.station is None:
             raise ValueError("point history requires an exact station")
         cursor = self.database.connection.execute(
-            "SELECT payload FROM records WHERE group_id=? AND station_id=? "
-            "AND event_type='master_observed_point' "
-            "AND json_type(payload,'$.quality_valid')='true' "
-            "AND json_extract(payload,'$.value') IS NOT NULL "
-            "AND json_extract(payload,'$.ioa')=? AND utc_ns<? ORDER BY utc_ns,ordinal",
+            f"SELECT {RECORD_COLUMNS} FROM records WHERE group_id=? AND station_id=? "
+            "AND event_type='master_observed_point' AND valid_point=1 "
+            "AND ioa=? AND utc_ns<? ORDER BY utc_ns,ordinal",
             (self.group, self.station, ioa, before_utc_ns),
         )
         try:
             for row in cursor:
-                yield json.loads(row[0])
+                yield self.database.decode(row)
         finally:
             cursor.close()
 
     def __iter__(self) -> Iterator[dict[str, Any]]:
         where, parameters = self.selection()
         cursor = self.database.connection.execute(
-            f"SELECT payload FROM records WHERE {where} ORDER BY {self.ordering()}", parameters
+            f"SELECT {RECORD_COLUMNS} FROM records WHERE {where} ORDER BY {self.ordering()}",
+            parameters,
         )
         try:
             for row in cursor:
-                yield json.loads(row[0])
+                yield self.database.decode(row)
         finally:
             cursor.close()
 
@@ -215,11 +304,10 @@ class EvidenceRows(Sequence[dict[str, Any]]):
             raise IndexError(key)
         where, parameters = self.selection()
         record = self.database.connection.execute(
-            f"SELECT payload FROM records WHERE {where} "
+            f"SELECT {RECORD_COLUMNS} FROM records WHERE {where} "
             f"ORDER BY {self.ordering()} LIMIT 1 OFFSET ?",
             (*parameters, position),
         ).fetchone()
         if record is None:
             raise IndexError(key)
-        result: dict[str, Any] = json.loads(record[0])
-        return result
+        return self.database.decode(record)

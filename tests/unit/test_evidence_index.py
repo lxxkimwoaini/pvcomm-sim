@@ -1,12 +1,19 @@
 """Disk evidence filtering and stable half-open time windows."""
 
+import json
+import os
 import tracemalloc
 from pathlib import Path
 from typing import Any
 
 import pytest
 
-from pvcomm.storage.evidence_index import EvidenceIndex, EvidenceRecords, EvidenceRows
+from pvcomm.storage.evidence_index import (
+    MAX_RECORD_BYTES,
+    EvidenceIndex,
+    EvidenceRecords,
+    EvidenceRows,
+)
 
 
 def test_indexed_views_preserve_raw_rows_context_and_time_boundaries(tmp_path: Path) -> None:
@@ -103,3 +110,96 @@ def test_point_iterator_does_not_materialize_full_history(tmp_path: Path) -> Non
         finally:
             tracemalloc.stop()
         assert count == 20000 and peak < 2 * 1024**2
+
+
+def test_file_offsets_preserve_exact_rows_and_do_not_duplicate_payload(tmp_path: Path) -> None:
+    source = tmp_path / "source.jsonl"
+    rows = [
+        dict(
+            event_id=str(i),
+            station_id="PV01",
+            event_type="master_observed_point",
+            ioa=1001,
+            quality_valid=True,
+            value=0.0,
+            available_at=2000 - i,
+            extra="原始证据" * 300,
+        )
+        for i in range(2000)
+    ]
+    # CRLF, blank lines and Unicode must retain byte rather than character coordinates.
+    raw = b"\r\n" + b"\r\n".join(json.dumps(r, ensure_ascii=False).encode() for r in rows)
+    source.write_bytes(raw)
+    with EvidenceIndex(tmp_path) as index:
+        for row, location in index.file_records(source):
+            index.add(row["event_id"], source.name, 0, row["station_id"], row, location=location)
+        index.freeze()
+        view = EvidenceRows(index, 0, "PV01")
+        assert list(view) == rows
+        assert view[5] == rows[5] and view[-1] == rows[-1]
+        assert list(view.valid_points(1001, 100))[0] == rows[-1]
+        assert EvidenceRecords(index)["5"] == (source.name, rows[5])
+        assert index.connection.execute("SELECT count(payload) FROM records").fetchone()[0] == 0
+        size = (Path(index.temporary.name) / "evidence.sqlite").stat().st_size
+        assert size < source.stat().st_size // 2
+    assert source.read_bytes() == raw
+    assert not list(tmp_path.glob(".label-index-*"))
+
+
+@pytest.mark.parametrize("change", ["truncate", "replace", "same_size_same_mtime"])
+def test_file_index_rejects_changed_evidence_even_with_unchanged_identity(
+    tmp_path: Path, change: str
+) -> None:
+    source = tmp_path / "source.jsonl"
+    source.write_bytes(b'{"event_id":"one","value":1}\n')
+    with EvidenceIndex(tmp_path) as index:
+        for row, location in index.file_records(source):
+            index.add("one", source.name, 0, None, row, location=location)
+        index.freeze()
+        if change != "replace":
+            assert EvidenceRows(index, 0)[0]["value"] == 1  # Also open a cached reader.
+        if change == "truncate":
+            source.write_bytes(b"")
+        elif change == "replace":
+            replacement = tmp_path / "replacement"
+            replacement.write_bytes(source.read_bytes())
+            replacement.replace(source)
+        else:
+            stat = source.stat()
+            source.write_bytes(b'{"event_id":"one","value":2}\n')
+            os.utime(source, ns=(stat.st_atime_ns, stat.st_mtime_ns))
+        with pytest.raises(ValueError, match="changed|digest mismatch"):
+            EvidenceRecords(index)["one"]
+
+
+@pytest.mark.parametrize("raw", [b"[]\n", b'{"a":NaN}\n', b'{"a":Infinity}\n'])
+def test_file_index_rejects_nonobject_and_nonfinite_rows(tmp_path: Path, raw: bytes) -> None:
+    source = tmp_path / "source.jsonl"
+    source.write_bytes(raw)
+    with EvidenceIndex(tmp_path) as index, pytest.raises(ValueError):
+        list(index.file_records(source))
+
+
+def test_offset_reader_cache_is_bounded_and_does_not_confuse_sources(tmp_path: Path) -> None:
+    with EvidenceIndex(tmp_path) as index:
+        for i in range(20):
+            path = tmp_path / f"source-{i}.jsonl"
+            path.write_text(json.dumps(dict(event_id=str(i))) + "\n")
+            for row, location in index.file_records(path):
+                index.add(str(i), path.name, 0, None, row, location=location)
+        index.freeze()
+        for _ in range(2):
+            assert [r["event_id"] for r in EvidenceRows(index, 0)] == [str(i) for i in range(20)]
+            assert len(index._readers) <= 16
+
+
+def test_file_index_rejects_foreign_locations_and_oversized_lines(tmp_path: Path) -> None:
+    path = tmp_path / "one.jsonl"
+    path.write_text('{"event_id":"one"}\n')
+    with EvidenceIndex(tmp_path) as index:
+        row, location = next(index.file_records(path))
+        with pytest.raises(ValueError, match="another source"):
+            index.add("one", "other.jsonl", 0, None, row, location=location)
+    path.write_bytes(b" " * (MAX_RECORD_BYTES + 1) + b"\n")
+    with EvidenceIndex(tmp_path) as index, pytest.raises(ValueError, match="bounded size"):
+        list(index.file_records(path))

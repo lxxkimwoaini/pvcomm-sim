@@ -23,7 +23,7 @@ from pvcomm.qc.performance import records
 from pvcomm.qc.v01 import evaluate_run
 from pvcomm.storage.evidence_index import EvidenceIndex, EvidenceRows
 from pvcomm.storage.hashing import file_sha256
-from pvcomm.storage.parquet import iter_jsonl, read_jsonl
+from pvcomm.storage.parquet import read_jsonl
 from pvcomm.storage.power_parquet import verify_power_parquet
 from pvcomm.weather import HistoricalWeather, WeatherSample, station_weather
 
@@ -67,7 +67,7 @@ def evaluate_power(
         with EvidenceIndex(root) as evidence:
             for group, pattern in enumerate(("electrical_state*.jsonl", "terminal_events*.jsonl")):
                 for path in sorted((root / "truth").glob(pattern)):
-                    for row in iter_jsonl([path]):
+                    for row, location in evidence.file_records(path):
                         if group == 0 and row.get("source") not in POWER_STATE_SOURCES:
                             continue
                         evidence.add(
@@ -76,6 +76,7 @@ def evaluate_power(
                             group,
                             row.get("station_id"),
                             row,
+                            location=location,
                         )
             evidence.freeze()
             return _evaluate_power(

@@ -26,17 +26,34 @@ def evaluate(root: Path) -> dict[str, Any]:
     module = types.ModuleType("retained_label_reference")
     sys.modules[module.__name__] = module
     exec(compile(source, "retained_label_reference.py", "exec"), module.__dict__)
-    with load_label_inputs(root) as inputs:
+    with (
+        load_label_inputs(root, indexed=False) as reference_inputs,
+        load_label_inputs(root) as inputs,
+    ):
+        input_equivalence = inputs.hashes == reference_inputs.hashes and all(
+            len(expected_rows) == len(actual_rows)
+            and all(a == b for a, b in zip(expected_rows, actual_rows, strict=True))
+            for expected_rows, actual_rows in (
+                (reference_inputs.master, inputs.master),
+                (reference_inputs.terminal, inputs.terminal),
+                (reference_inputs.states, inputs.states),
+                (reference_inputs.objects, inputs.objects),
+            )
+        )
         before = time.monotonic()
-        expected = module.__dict__["build_labels"](inputs)
+        expected = module.__dict__["build_labels"](reference_inputs)
         reference_s = time.monotonic() - before
         before = time.monotonic()
         actual = build_labels(inputs)
         streamed_s = time.monotonic() - before
-        expected_qc = audit_label_records(inputs, expected)
+        expected_qc = audit_label_records(reference_inputs, expected)
         actual_qc = audit_label_records(inputs, actual)
         result = dict(
-            passed=actual == expected and actual_qc == expected_qc and actual_qc["passed"],
+            passed=input_equivalence
+            and actual == expected
+            and actual_qc == expected_qc
+            and actual_qc["passed"],
+            complete_input_rows_equal=input_equivalence,
             exact_labels_equal=actual == expected,
             independent_qc_equal=actual_qc == expected_qc,
             independent_qc=actual_qc,
@@ -49,6 +66,13 @@ def evaluate(root: Path) -> dict[str, Any]:
             real_protocol_rerun=False,
             stress_168h=False,
             longrun_labels_ready=False,
+            temporary_index_bytes=sum(
+                p.stat().st_size
+                for p in Path(inputs.index.temporary.name).rglob("*")
+                if p.is_file()
+            )
+            if inputs.index
+            else None,
             **code_record(),
         )
     return result

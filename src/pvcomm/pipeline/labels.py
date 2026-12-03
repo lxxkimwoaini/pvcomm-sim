@@ -160,7 +160,10 @@ def load_label_inputs(root: Path, *, indexed: bool = True) -> LabelInputs:
             for path in sorted(paths):
                 relative = path.relative_to(root).as_posix()
                 hashes[relative] = file_sha256(path)
-                for row in iter_jsonl([path]):
+                located = (
+                    index.file_records(path) if index else ((r, None) for r in iter_jsonl([path]))
+                )
+                for row, location in located:
                     if row.get("run_id") != manifest["run_id"]:
                         raise ValueError("cross-run source evidence")
                     identity = record_identity(row)
@@ -179,7 +182,7 @@ def load_label_inputs(root: Path, *, indexed: bool = True) -> LabelInputs:
                                 and endpoint[1] in (row.get("src_ip"), row.get("dst_ip"))
                                 else None
                             )
-                        index.add(identity, relative, number, station, row)
+                        index.add(identity, relative, number, station, row, location=location)
             rows.append(EvidenceRows(index, number) if index else group)
         if index:
             index.freeze()
