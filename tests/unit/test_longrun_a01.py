@@ -11,6 +11,7 @@ from typing import Any
 import pytest
 from test_fault_fragments import sources
 from test_socket_audit import fixture
+from test_v20_production import helper
 
 from pvcomm.qc.longrun_a01 import (
     account_a01_quality,
@@ -260,3 +261,42 @@ def test_joint_accounting_retains_strict_result_and_fails_on_incomplete_proof(
     assert quality["normal_regression"]["passed"] is False
     actual = quality["data_quality"]["checks"]["business_callback_correspondence"]
     assert actual.get("strict_normal_comparison", actual) == callback
+
+
+def test_real_development_plan_reserves_recovery_and_ten_minute_gap(tmp_path: Path) -> None:
+    plan = helper("v11_a01_development").build_plan(tmp_path, "generated_plan_only")
+    assert plan.effective_duration_s == 960
+    assert plan.background.simulation.protocol.duration_s == 962
+    assert plan.socket_audit_profile == "testfr_prefix_v1"
+    assert plan.events[1].reserved_start_s - plan.events[0].reserved_end_s >= 600
+    assert all(e.fault.duration_s == 60 and e.profile == "coverage" for e in plan.events)
+    assert all(e.reserved_end_s + 60 <= 962 for e in plan.events)
+    assert len(plan.background.maintenance_windows) == 2
+    assert plan.purpose == "longrun_development" and plan.dataset == "engineering"
+
+
+@pytest.mark.parametrize("change", ["plan", "weather", "code", "dirty"])
+def test_development_freeze_detects_changes_before_any_real_lab_operation(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, change: str
+) -> None:
+    module = helper("v11_a01_development")
+    weather = tmp_path / "weather"
+    weather.mkdir()
+    (weather / "weather.json").write_text("{}")
+    (weather / "source.json").write_text("{}")
+    identity = dict(code_version="generated_fixture", code_dirty=False)
+    monkeypatch.setattr(module, "code_record", lambda: dict(identity))
+    monkeypatch.setenv("PVCOMM_ALLOW_LAB", "1")
+    path = tmp_path / "plan.json"
+    module.freeze(module.build_plan(weather, "generated_fixture"), path)
+    if change == "plan":
+        path.write_text(path.read_text() + " ")
+    elif change == "weather":
+        (weather / "weather.json").write_text('{"changed":true}')
+    elif change == "code":
+        identity["code_version"] = "other"
+    else:
+        identity["code_dirty"] = True
+    with pytest.raises(ValueError, match="freeze identity"):
+        module.execute(path, tmp_path / "must_not_exist")
+    assert not (tmp_path / "must_not_exist").exists()
