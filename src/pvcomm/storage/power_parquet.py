@@ -3,12 +3,14 @@
 import importlib
 import json
 import tempfile
+from collections.abc import Iterator
+from itertools import islice
 from pathlib import Path
 from typing import Any
 
 from pvcomm.domain.power import POWER_STATE_SOURCES
 from pvcomm.storage.hashing import file_sha256
-from pvcomm.storage.parquet import read_jsonl
+from pvcomm.storage.parquet import iter_jsonl
 
 VERSION = "parquet-v02-power-v2"
 ELECTRICAL_FIELDS = {
@@ -59,6 +61,7 @@ FLOW_FIELDS = {
     "source": "string",
 }
 TABLES = {"electrical_state": ELECTRICAL_FIELDS, "powerflow": FLOW_FIELDS}
+BATCH_ROWS = 512
 
 
 def schema(fields: dict[str, str]) -> Any:
@@ -77,28 +80,21 @@ def schema(fields: dict[str, str]) -> Any:
     )
 
 
-def source_rows(root: Path) -> dict[str, list[dict[str, Any]]]:
-    return {
-        "electrical_state": [
-            r
-            for r in read_jsonl(sorted((root / "truth").glob("electrical_state*.jsonl")))
-            if r.get("source") in POWER_STATE_SOURCES
-        ],
-        "powerflow": [
-            r
-            for r in read_jsonl(sorted((root / "truth").glob("terminal_events*.jsonl")))
-            if r["event_type"] == "terminal_powerflow_solved"
-        ],
-    }
+def table_rows(root: Path, name: str) -> Iterator[dict[str, Any]]:
+    if name not in TABLES:
+        raise ValueError("unknown power Arrow table")
+    pattern = "electrical_state*.jsonl" if name == "electrical_state" else "terminal_events*.jsonl"
+    for row in iter_jsonl(sorted((root / "truth").glob(pattern))):
+        if (
+            row.get("source") in POWER_STATE_SOURCES
+            if name == "electrical_state"
+            else row["event_type"] == "terminal_powerflow_solved"
+        ):
+            yield row
 
 
-def export_power_parquet(root: Path) -> dict[str, Any]:
-    pa = importlib.import_module("pyarrow")
-    pq = importlib.import_module("pyarrow.parquet")
-    destination = root / "parsed" / VERSION
-    if destination.exists():
-        raise FileExistsError(f"power Arrow output exists: {destination}")
-    sources = [
+def source_paths(root: Path) -> list[Path]:
+    return [
         *sorted((root / "truth").glob("electrical_state*.jsonl")),
         *sorted((root / "truth").glob("terminal_events*.jsonl")),
         root / "power_config.json",
@@ -107,7 +103,36 @@ def export_power_parquet(root: Path) -> dict[str, Any]:
         *sorted((root / "truth/weather").glob("*/weather.json")),
         *sorted((root / "truth/weather").glob("*/source.json")),
     ]
-    rows = source_rows(root)
+
+
+def verify_power_table(root: Path, path: Path, name: str) -> bool:
+    """Check all retained values against original logs with bounded Arrow batches."""
+    pa = importlib.import_module("pyarrow")
+    pq = importlib.import_module("pyarrow.parquet")
+    contract = schema(TABLES[name])
+    parquet = pq.ParquetFile(path)
+    if not parquet.metadata.num_rows or not parquet.schema_arrow.equals(
+        contract, check_metadata=True
+    ):
+        return False
+    records = table_rows(root, name)
+    for batch in parquet.iter_batches(batch_size=BATCH_ROWS):
+        expected = pa.Table.from_pylist(list(islice(records, batch.num_rows)), schema=contract)
+        actual = pa.Table.from_batches([batch], schema=contract)
+        if not actual.equals(expected, check_metadata=True) or any(
+            actual[column].null_count for column in TABLES[name]
+        ):
+            return False
+    return next(records, None) is None
+
+
+def export_power_parquet(root: Path) -> dict[str, Any]:
+    pa = importlib.import_module("pyarrow")
+    pq = importlib.import_module("pyarrow.parquet")
+    destination = root / "parsed" / VERSION
+    if destination.exists():
+        raise FileExistsError(f"power Arrow output exists: {destination}")
+    sources = source_paths(root)
     manifest: dict[str, Any] = {
         "version": VERSION,
         "scope": "Oracle",
@@ -115,53 +140,70 @@ def export_power_parquet(root: Path) -> dict[str, Any]:
         "sources": {p.relative_to(root).as_posix(): file_sha256(p) for p in sources},
     }
     destination.parent.mkdir(exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix=".power-arrow-", dir=destination.parent) as temporary:
-        stage = Path(temporary) / "tables"
-        stage.mkdir()
+    stage = Path(tempfile.mkdtemp(prefix=".power-arrow-incomplete-", dir=destination.parent))
+    try:
         for name, fields in TABLES.items():
-            table = pa.Table.from_pylist(rows[name], schema=schema(fields))
-            if not table.num_rows or any(table[c].null_count for c in fields):
-                raise ValueError(f"empty or incomplete {name} power table")
             path = stage / f"{name}.parquet"
-            pq.write_table(table, path, compression="zstd")
-            if not pq.read_table(path).equals(table, check_metadata=True):
+            records = table_rows(root, name)
+            count = 0
+            with pq.ParquetWriter(
+                path, schema(fields), version="2.6", compression="zstd"
+            ) as writer:
+                while rows := list(islice(records, BATCH_ROWS)):
+                    table = pa.Table.from_pylist(rows, schema=schema(fields))
+                    if any(table[c].null_count for c in fields):
+                        raise ValueError(f"incomplete {name} power table")
+                    writer.write_table(table)
+                    count += len(rows)
+            if not verify_power_table(root, path, name):
                 raise ValueError("power Arrow schema roundtrip mismatch")
             manifest["tables"][name] = {
-                "rows": table.num_rows,
+                "rows": count,
                 "sha256": file_sha256(path),
             }
+        if manifest["sources"] != {
+            p.relative_to(root).as_posix(): file_sha256(p) for p in source_paths(root)
+        }:
+            raise ValueError("power Arrow sources changed during export")
         (stage / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
         stage.rename(destination)
+    except BaseException as exc:
+        (stage / "error.json").write_text(
+            json.dumps(dict(error_type=type(exc).__name__, error=str(exc))) + "\n", encoding="utf-8"
+        )
+        raise
     return manifest
 
 
 def verify_power_parquet(root: Path) -> bool:
-    pa = importlib.import_module("pyarrow")
     pq = importlib.import_module("pyarrow.parquet")
     destination = root / "parsed" / VERSION
-    manifest = json.loads((destination / "manifest.json").read_text(encoding="utf-8"))
-    if manifest.get("scope") != "Oracle" or set(manifest["tables"]) != set(TABLES):
+    manifest_path = destination / "manifest.json"
+    if not manifest_path.is_file():
+        return False
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if (
+        manifest.get("version") != VERSION
+        or manifest.get("scope") != "Oracle"
+        or set(manifest["tables"]) != set(TABLES)
+        or set(manifest["sources"]) != {p.relative_to(root).as_posix() for p in source_paths(root)}
+    ):
         return False
     for relative, digest in manifest["sources"].items():
         path = root / relative
         if not path.resolve().is_relative_to(root.resolve()):
             raise ValueError("power source escapes run directory")
-        if file_sha256(path) != digest:
+        if not path.is_file() or file_sha256(path) != digest:
             return False
-    rows = source_rows(root)
-    for name, fields in TABLES.items():
+    for name in TABLES:
         path = destination / f"{name}.parquet"
-        table = pq.read_table(path)
+        if not path.is_file():
+            return False
         record = manifest["tables"][name]
         if (
-            not table.schema.equals(schema(fields), check_metadata=True)
-            or table.num_rows != record["rows"]
-            or table.num_rows == 0
-            or any(table[c].null_count for c in fields)
+            pq.ParquetFile(path).metadata.num_rows != record["rows"]
             or file_sha256(path) != record["sha256"]
-            or not table.equals(
-                pa.Table.from_pylist(rows[name], schema=schema(fields)), check_metadata=True
-            )
+            or not verify_power_table(root, path, name)
         ):
             return False
     return True

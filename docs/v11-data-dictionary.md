@@ -2,6 +2,12 @@
 
 V2.0已发布字段及产物保持原件不变。本页只说明长时运行新增字段；正式A/B尚未发布。
 
+`parquet-v02-power-v2`字段、顺序、单位及Oracle元数据不变；storage/power_parquet使用512行
+写入和逐批完整值比对，核对全部来源库存与哈希，不再全历史加载。缺失派生manifest/表/来源
+核验为false，不能当作QC通过；失败导出保留`.power-arrow-incomplete-*`及error.json。
+`v11_power_arrow_review.py`仅对≤3600s短实测原件比较固定6cb5593旧实现，
+派生源副本另存新目录，不写入原件。该等价脚本会全量读取旧短表，禁止用作168h压力路径。
+
 `v11_joint_review.py --run-dir <原件> --rules <冻结判据> --output-dir <新目录>`新增
 `v11-validity-review-v2`联合开发认证，v1时钟报告继续兼容。`protocol_coverage_status`与
 `physical_quality_status`分别为passed/failed，保留旧正常业务回归结果，不把业务违约当协议损坏。

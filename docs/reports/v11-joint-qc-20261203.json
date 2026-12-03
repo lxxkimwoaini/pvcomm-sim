@@ -1,0 +1,584 @@
+{
+  "code_version": "6cb5593724612c934b0e67017ad29fede7f5195b",
+  "scope": "actual_short_original_joint_review_not_engineering_gate",
+  "formal_release_eligible": false,
+  "normal_validity": {
+    "run_id": "v11_prefix_bfa0a90",
+    "manifest_sha256": "7755c18b495d8085cbf35e8bfd6196c0afc71d4b269c53e09daa1be6b2d06da5",
+    "layer_report_sha256": "12cac8b4f9a1b289317ae5f63359fe4c7267f6beb7c8dbaf0bdfca2ee1c81df0",
+    "clock_review": {
+      "clock_version": "v11-clock-validity-v1",
+      "sources": [
+        {
+          "path": "resources.jsonl",
+          "sha256": "8e43c13f34115c983547a949255ef09993e29e51acb174cfa97c84749dd2b8ce",
+          "anchors": 292,
+          "unbracketed": 0,
+          "incompatible_segments": 0,
+          "first_mono_ns": 266763528961109,
+          "last_mono_ns": 267057867082534,
+          "effective_interval_covered": true,
+          "maximum_origin_offset_with_uncertainty_ns": 1076,
+          "maximum_adjacent_offset_change_ns": 373,
+          "unbounded_failure_reasons": [],
+          "passed": true,
+          "requires_full_coverage": true
+        },
+        {
+          "path": "observed/master_events_master.jsonl",
+          "sha256": "54652fec34d72007fc78390db4bdafb48ab2401fb449d36b73407f7fb51427a9",
+          "anchors": 2531,
+          "unbracketed": 0,
+          "incompatible_segments": 0,
+          "first_mono_ns": 266763656577785,
+          "last_mono_ns": 267057832894213,
+          "effective_interval_covered": true,
+          "maximum_origin_offset_with_uncertainty_ns": 4431,
+          "maximum_adjacent_offset_change_ns": 2061,
+          "unbounded_failure_reasons": [],
+          "passed": true,
+          "requires_full_coverage": false
+        },
+        {
+          "path": "observed/master_apdu_events_master.jsonl",
+          "sha256": "13759e7aa760fcb92cb6345e70272e64ff5f9b55eda48f0b9ab16dd47a9896f4",
+          "anchors": 2745,
+          "unbracketed": 0,
+          "incompatible_segments": 0,
+          "first_mono_ns": 266763720189071,
+          "last_mono_ns": 267057722051881,
+          "effective_interval_covered": true,
+          "maximum_origin_offset_with_uncertainty_ns": 1032,
+          "maximum_adjacent_offset_change_ns": 408,
+          "unbounded_failure_reasons": [],
+          "passed": true,
+          "requires_full_coverage": false
+        },
+        {
+          "path": "truth/terminal_events_controller.jsonl",
+          "sha256": "b2a8591f028b4645aa580ff8695d721c576cadb525ab32d0005f335b461d8544",
+          "anchors": 364,
+          "unbracketed": 0,
+          "incompatible_segments": 0,
+          "first_mono_ns": 266762513328829,
+          "last_mono_ns": 267053153833659,
+          "effective_interval_covered": false,
+          "maximum_origin_offset_with_uncertainty_ns": 708,
+          "maximum_adjacent_offset_change_ns": 277,
+          "unbounded_failure_reasons": [],
+          "passed": true,
+          "requires_full_coverage": false
+        },
+        {
+          "path": "truth/terminal_events_rtu1.jsonl",
+          "sha256": "2ec01539e2b1afa9c8cd41ff4dd936affe7f8fe4663fb8205753b192b210a6b0",
+          "anchors": 157,
+          "unbracketed": 0,
+          "incompatible_segments": 0,
+          "first_mono_ns": 266763467420229,
+          "last_mono_ns": 267058168396859,
+          "effective_interval_covered": true,
+          "maximum_origin_offset_with_uncertainty_ns": 652,
+          "maximum_adjacent_offset_change_ns": 233,
+          "unbounded_failure_reasons": [],
+          "passed": true,
+          "requires_full_coverage": false
+        },
+        {
+          "path": "truth/terminal_events_rtu2.jsonl",
+          "sha256": "245ce47f54a87adc6afe4a84b20b14d78cef03e77c0f4537e5ba169c292d96e7",
+          "anchors": 69,
+          "unbracketed": 0,
+          "incompatible_segments": 0,
+          "first_mono_ns": 266763467166298,
+          "last_mono_ns": 267058057184892,
+          "effective_interval_covered": true,
+          "maximum_origin_offset_with_uncertainty_ns": 795,
+          "maximum_adjacent_offset_change_ns": 201,
+          "unbounded_failure_reasons": [],
+          "passed": true,
+          "requires_full_coverage": false
+        },
+        {
+          "path": "truth/terminal_events_rtu3.jsonl",
+          "sha256": "61d25075e2ce571d62681238dc70f8f3d3d8ced2fb22c897d423d496ea748f96",
+          "anchors": 42,
+          "unbracketed": 0,
+          "incompatible_segments": 0,
+          "first_mono_ns": 266763467193304,
+          "last_mono_ns": 267057921383941,
+          "effective_interval_covered": true,
+          "maximum_origin_offset_with_uncertainty_ns": 1026,
+          "maximum_adjacent_offset_change_ns": 196,
+          "unbounded_failure_reasons": [],
+          "passed": true,
+          "requires_full_coverage": false
+        },
+        {
+          "path": "truth/terminal_apdu_events_rtu1.jsonl",
+          "sha256": "b525571b32276ef5a4d4b0b4a83db252d2d5959a1ac05589381e51133e24e76d",
+          "anchors": 1607,
+          "unbracketed": 0,
+          "incompatible_segments": 0,
+          "first_mono_ns": 266763741225171,
+          "last_mono_ns": 267057540574432,
+          "effective_interval_covered": true,
+          "maximum_origin_offset_with_uncertainty_ns": 844,
+          "maximum_adjacent_offset_change_ns": 266,
+          "unbounded_failure_reasons": [],
+          "passed": true,
+          "requires_full_coverage": false
+        },
+        {
+          "path": "truth/terminal_apdu_events_rtu2.jsonl",
+          "sha256": "d36898a7115850032518a0480569845ac28821f64d0fc60bec4f13b77c97f858",
+          "anchors": 727,
+          "unbracketed": 0,
+          "incompatible_segments": 0,
+          "first_mono_ns": 266763891662417,
+          "last_mono_ns": 267057657174471,
+          "effective_interval_covered": true,
+          "maximum_origin_offset_with_uncertainty_ns": 700,
+          "maximum_adjacent_offset_change_ns": 242,
+          "unbounded_failure_reasons": [],
+          "passed": true,
+          "requires_full_coverage": false
+        },
+        {
+          "path": "truth/terminal_apdu_events_rtu3.jsonl",
+          "sha256": "ba6225cf9aa2174195b58e8977ddf81918133feab067feece02cf3a42f3f33db",
+          "anchors": 411,
+          "unbracketed": 0,
+          "incompatible_segments": 0,
+          "first_mono_ns": 266764234195738,
+          "last_mono_ns": 267057637477666,
+          "effective_interval_covered": true,
+          "maximum_origin_offset_with_uncertainty_ns": 1313,
+          "maximum_adjacent_offset_change_ns": 533,
+          "unbounded_failure_reasons": [],
+          "passed": true,
+          "requires_full_coverage": false
+        },
+        {
+          "path": "truth/electrical_state_rtu1.jsonl",
+          "sha256": "a5e10ab7b5e87259e3d889631d109b0dcb91c34cf27affac0482bab200f283a5",
+          "anchors": 305,
+          "unbracketed": 0,
+          "incompatible_segments": 0,
+          "first_mono_ns": 266762455652154,
+          "last_mono_ns": 267057478242775,
+          "effective_interval_covered": false,
+          "maximum_origin_offset_with_uncertainty_ns": 1569,
+          "maximum_adjacent_offset_change_ns": 591,
+          "unbounded_failure_reasons": [],
+          "passed": true,
+          "requires_full_coverage": false
+        },
+        {
+          "path": "truth/electrical_state_rtu2.jsonl",
+          "sha256": "5d49d945caf857ff00948e1889a83dcfc1b65568acdc999ddb7c73462ca94137",
+          "anchors": 303,
+          "unbracketed": 0,
+          "incompatible_segments": 0,
+          "first_mono_ns": 266762455678872,
+          "last_mono_ns": 267057475807313,
+          "effective_interval_covered": false,
+          "maximum_origin_offset_with_uncertainty_ns": 1309,
+          "maximum_adjacent_offset_change_ns": 394,
+          "unbounded_failure_reasons": [],
+          "passed": true,
+          "requires_full_coverage": false
+        },
+        {
+          "path": "truth/electrical_state_rtu3.jsonl",
+          "sha256": "9fc85a12b3973726f11d0d5f465bb95c7e9b8f352291bcc40470f51e884a3ba4",
+          "anchors": 303,
+          "unbracketed": 0,
+          "incompatible_segments": 0,
+          "first_mono_ns": 266762455759912,
+          "last_mono_ns": 267057483828204,
+          "effective_interval_covered": false,
+          "maximum_origin_offset_with_uncertainty_ns": 906,
+          "maximum_adjacent_offset_change_ns": 339,
+          "unbounded_failure_reasons": [],
+          "passed": true,
+          "requires_full_coverage": false
+        }
+      ],
+      "inactive_empty_sources": [
+        "observed/master_events_controller.jsonl",
+        "observed/master_events_rtu1.jsonl",
+        "observed/master_events_rtu2.jsonl",
+        "observed/master_events_rtu3.jsonl",
+        "observed/master_apdu_events_controller.jsonl",
+        "observed/master_apdu_events_rtu1.jsonl",
+        "observed/master_apdu_events_rtu2.jsonl",
+        "observed/master_apdu_events_rtu3.jsonl",
+        "truth/terminal_events_master.jsonl",
+        "truth/terminal_apdu_events_controller.jsonl",
+        "truth/terminal_apdu_events_master.jsonl",
+        "truth/electrical_state_controller.jsonl",
+        "truth/electrical_state_master.jsonl"
+      ],
+      "missing_required_sources": [],
+      "passed": true,
+      "tolerance_ns": 100000000,
+      "raw_times_rewritten": false,
+      "extrapolation_allowed": false,
+      "piecewise_correction_applied": false,
+      "scope": "raw_anchor_certification_with_fixed_origin_consumers_fail_closed"
+    },
+    "masks": [],
+    "station_timeline": {
+      "PV01": {
+        "requested_duration_ns": 290000000000,
+        "provisional_evaluable_duration_ns": 290000000000,
+        "excluded_duration_ns": 0,
+        "provisional_evaluable_intervals_utc_ns": [
+          [
+            1796289057589038529,
+            1796289347589038529
+          ]
+        ]
+      },
+      "PV02": {
+        "requested_duration_ns": 290000000000,
+        "provisional_evaluable_duration_ns": 290000000000,
+        "excluded_duration_ns": 0,
+        "provisional_evaluable_intervals_utc_ns": [
+          [
+            1796289057589038529,
+            1796289347589038529
+          ]
+        ]
+      },
+      "PV03": {
+        "requested_duration_ns": 290000000000,
+        "provisional_evaluable_duration_ns": 290000000000,
+        "excluded_duration_ns": 0,
+        "provisional_evaluable_intervals_utc_ns": [
+          [
+            1796289057589038529,
+            1796289347589038529
+          ]
+        ]
+      }
+    },
+    "window_masks": {
+      "W10": {
+        "window_s": 10,
+        "step_s": 1,
+        "insufficient_history_window_ends_utc_ns": [
+          1796289057589038529,
+          1796289067589038529
+        ],
+        "exclusions": [],
+        "context_dependencies_must_also_be_checked": true,
+        "m2_peer_masks_must_also_be_checked": true,
+        "grid_anchor_utc_ns": 1796289067589038529
+      },
+      "W30": {
+        "window_s": 30,
+        "step_s": 1,
+        "insufficient_history_window_ends_utc_ns": [
+          1796289057589038529,
+          1796289087589038529
+        ],
+        "exclusions": [],
+        "context_dependencies_must_also_be_checked": true,
+        "m2_peer_masks_must_also_be_checked": true,
+        "grid_anchor_utc_ns": 1796289087589038529
+      },
+      "W60": {
+        "window_s": 60,
+        "step_s": 5,
+        "insufficient_history_window_ends_utc_ns": [
+          1796289057589038529,
+          1796289117589038529
+        ],
+        "exclusions": [],
+        "context_dependencies_must_also_be_checked": true,
+        "m2_peer_masks_must_also_be_checked": true,
+        "grid_anchor_utc_ns": 1796289117589038529
+      }
+    },
+    "requested_effective_interval_utc_ns": [
+      1796289057589038529,
+      1796289347589038529
+    ],
+    "original_business_findings_modified": false,
+    "observable_unknown_used_as_business_mask": false,
+    "formal_release_eligible": false,
+    "engineering_gate_complete": false,
+    "code_version": "6cb5593724612c934b0e67017ad29fede7f5195b",
+    "code_dirty": false,
+    "validity_version": "v11-validity-review-v2",
+    "protocol_coverage_status": "passed",
+    "physical_quality_status": "passed",
+    "event_negative_certification_status": "evaluated",
+    "scope": "joint_quality_and_event_validity_development_not_formal_release",
+    "quality_artifacts": {
+      "quality.json": "3f213747eb6d78be749c6c006f17fb2399e3244d365148086f3c6792e8bfa0cc",
+      "clock-validity.json": "3a26740199c842b15022c17c3508e1b02768510be83991fe2f2559a1f5648c38",
+      "layers.json": "12cac8b4f9a1b289317ae5f63359fe4c7267f6beb7c8dbaf0bdfca2ee1c81df0",
+      "power/report.json": "f0ca5a18c86e0b04bb0681674e4e5a6ae74108d90e531d4bfd26bb9a7c020d48",
+      "power/feeder_diagnostics.jsonl": "31e354ca5f52cb2ac8d1fd75e5b2534ba8f10742ace077271e158811ef919c02"
+    },
+    "quality_checks": {
+      "protocol_passed": true,
+      "physical_passed": true,
+      "failed_integrity_checks": [],
+      "failed_data_quality_checks": [],
+      "normal_regression_passed": true,
+      "normal_regression_retained": true
+    },
+    "event_reviews": [],
+    "independent_event_audit": {
+      "checks": {
+        "unique_and_complete_event_coverage": true,
+        "independent_classification": true
+      },
+      "passed": true,
+      "observable_unknown_disqualifies_business": false,
+      "scope": "independent_event_qualification_only_not_dataset_acceptance",
+      "formal_release_eligible": false
+    }
+  },
+  "normal_feature_report": {
+    "feature_version": "v11-longrun-features-development-v1",
+    "run_id": "v11_prefix_bfa0a90",
+    "scale": "W30",
+    "rows": 783,
+    "m2_input_masked_rows": 0,
+    "provisional_business_positive_at_end": 0,
+    "mode_columns": {
+      "M0": [
+        "up_packets",
+        "down_packets",
+        "up_bytes",
+        "down_bytes",
+        "payload_bytes",
+        "packet_length_mean",
+        "packet_length_std",
+        "iat_mean_s",
+        "iat_p95_s",
+        "packet_rate",
+        "retransmission_fraction",
+        "burst_fraction",
+        "active_span_s"
+      ],
+      "M1": [
+        "up_packets",
+        "down_packets",
+        "up_bytes",
+        "down_bytes",
+        "payload_bytes",
+        "packet_length_mean",
+        "packet_length_std",
+        "iat_mean_s",
+        "iat_p95_s",
+        "packet_rate",
+        "retransmission_fraction",
+        "burst_fraction",
+        "active_span_s",
+        "i_frames",
+        "s_frames",
+        "u_frames",
+        "negative_confirmations",
+        "commands",
+        "interrogations",
+        "clock_syncs",
+        "telemetry_objects",
+        "invalid_quality_objects"
+      ],
+      "M2": [
+        "up_packets",
+        "down_packets",
+        "up_bytes",
+        "down_bytes",
+        "payload_bytes",
+        "packet_length_mean",
+        "packet_length_std",
+        "iat_mean_s",
+        "iat_p95_s",
+        "packet_rate",
+        "retransmission_fraction",
+        "burst_fraction",
+        "active_span_s",
+        "i_frames",
+        "s_frames",
+        "u_frames",
+        "negative_confirmations",
+        "commands",
+        "interrogations",
+        "clock_syncs",
+        "telemetry_objects",
+        "invalid_quality_objects",
+        "power_kw",
+        "available_kw",
+        "voltage_kv",
+        "power_age_s",
+        "available_age_s",
+        "power_quality_known",
+        "power_age_budget_ratio",
+        "fresh_point_coverage",
+        "last_target_kw",
+        "command_age_s",
+        "confirmation_wait_s",
+        "execution_wait_s",
+        "known_maintenance_active",
+        "maintenance_recovery_remaining_s",
+        "peer_fresh_power_coverage",
+        "peer_mean_power_kw",
+        "peer_mean_power_age_s"
+      ],
+      "M2-without-rule-proxies": [
+        "up_packets",
+        "down_packets",
+        "up_bytes",
+        "down_bytes",
+        "payload_bytes",
+        "packet_length_mean",
+        "packet_length_std",
+        "iat_mean_s",
+        "iat_p95_s",
+        "packet_rate",
+        "retransmission_fraction",
+        "burst_fraction",
+        "active_span_s",
+        "i_frames",
+        "s_frames",
+        "u_frames",
+        "negative_confirmations",
+        "commands",
+        "interrogations",
+        "clock_syncs",
+        "telemetry_objects",
+        "invalid_quality_objects",
+        "power_kw",
+        "available_kw",
+        "voltage_kv",
+        "power_quality_known",
+        "last_target_kw",
+        "peer_fresh_power_coverage",
+        "peer_mean_power_kw",
+        "peer_mean_power_age_s"
+      ]
+    },
+    "excluded_rule_proxies": [
+      "power_age_budget_ratio",
+      "confirmation_wait_s",
+      "execution_wait_s",
+      "fresh_point_coverage",
+      "known_maintenance_active",
+      "maintenance_recovery_remaining_s",
+      "power_age_s",
+      "available_age_s",
+      "command_age_s"
+    ],
+    "exclusion_version": "v11-existing-nine-rule-proxies-v1",
+    "exclusion_sha256": "81452b75a93525adb700814e1115c40b51bcb7a19a8ad9d993f8a4f20fcb2adc",
+    "source_sha256": {
+      "layers": "12cac8b4f9a1b289317ae5f63359fe4c7267f6beb7c8dbaf0bdfca2ee1c81df0",
+      "validity": "423a5b68cc53b9bd08f49d47d5f09e6456eac28a87e38ea5e7bbddc6c03ebabb",
+      "rules": "66765ea6a2b27bc744682d4298b1fa7c138bdc8840208b8d3c94b402c9856327"
+    },
+    "observation_input_sha256": {
+      "manifest.json": "7755c18b495d8085cbf35e8bfd6196c0afc71d4b269c53e09daa1be6b2d06da5",
+      "power_config.json": "ef52b42dc75dba9ad81c1b7dad480988891f5aff8d87bf405d61c3801eab30e5",
+      "parsed/tshark-pdml-v2/summary.json": "9c787b8239ee9f496cfc98e9ad61b58301c301d0aca22bba83d65cfa43736338",
+      "parsed/tshark-pdml-v2/packets.jsonl": "c7b4b5c94a02a9a66830436868084dd52e6bbb8fa490cc3206d455add277868f",
+      "parsed/tshark-pdml-v2/iec104_apdu.jsonl": "9d7a405e4e97bff0f93c2ce88b8e1686a321f53ade23c8292580a792de7c995a",
+      "parsed/tshark-pdml-v2/iec104_objects.jsonl": "96868969f58ccca8d015087a9f251d25b0e0e50329c5d1f4e183464d28d1683c",
+      "observed/master_events_controller.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "observed/master_events_master.jsonl": "54652fec34d72007fc78390db4bdafb48ab2401fb449d36b73407f7fb51427a9",
+      "observed/master_events_rtu1.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "observed/master_events_rtu2.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "observed/master_events_rtu3.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "parsed_source_validation_status": "joint_independent_protocol_QC_passed",
+    "manifest_sha256": "7755c18b495d8085cbf35e8bfd6196c0afc71d4b269c53e09daa1be6b2d06da5",
+    "tables": {
+      "M0": "7eac8966611a61d360feb63759fc9d33a0d81dd00584e73f607f5a08956f49be",
+      "M1": "839832032b325bc32b8014e6e42205e92b036aea3b08f19e987fc44efba16c2f",
+      "M2": "05997cd2bef2aaa3cf498a055ee92176fdc98d76290b86893f7dac2e00fd836f",
+      "M2-without-rule-proxies": "25cd80d22b45ba4e18efbafaca3686e594a794423b567b12ddbe3b93cb97ce08",
+      "labels": "17fb3617850f6b147443317985176d5ed2cc22712d2d683bff876e655732cd0c",
+      "rules": "0e0b29b35f3f8f5b2a788a681976ab5ee1faaf471945b0a5f6315d103aa51ee5",
+      "index": "47db20a426a2266b7d94004d50f1119cfe2cf42d5eb06f426542f65dc8850d3c"
+    },
+    "observable_intervals_sha256": "6301d3b4a4c17ba1e14032200325839a48d2c0460fa98eaf699b1783b6c562a0",
+    "full_observable_timeline_digest": "6301d3b4a4c17ba1e14032200325839a48d2c0460fa98eaf699b1783b6c562a0",
+    "strict_availability_before_window_end": true,
+    "oracle_feature_columns": [],
+    "all_modes_share_sample_ids": true,
+    "exact_projection_and_causal_index_readback": true,
+    "protocol_quality_status": "passed",
+    "physical_quality_status": "passed",
+    "joint_quality_artifacts_sha256": {
+      "quality.json": "3f213747eb6d78be749c6c006f17fb2399e3244d365148086f3c6792e8bfa0cc",
+      "clock-validity.json": "3a26740199c842b15022c17c3508e1b02768510be83991fe2f2559a1f5648c38",
+      "layers.json": "12cac8b4f9a1b289317ae5f63359fe4c7267f6beb7c8dbaf0bdfca2ee1c81df0",
+      "power/report.json": "f0ca5a18c86e0b04bb0681674e4e5a6ae74108d90e531d4bfd26bb9a7c020d48",
+      "power/feeder_diagnostics.jsonl": "31e354ca5f52cb2ac8d1fd75e5b2534ba8f10742ace077271e158811ef919c02"
+    },
+    "split_status": "single_development_run_no_training_assignment",
+    "evaluation_eligible_rows": 0,
+    "formal_release_eligible": false,
+    "engineering_gate_complete": false,
+    "code_version": "6cb5593724612c934b0e67017ad29fede7f5195b",
+    "code_dirty": false
+  },
+  "artifacts": [
+    {
+      "path": "/home/zy/pvcomm-tools/longrun/joint-prefix-6cb5593/validity.json",
+      "sha256": "423a5b68cc53b9bd08f49d47d5f09e6456eac28a87e38ea5e7bbddc6c03ebabb",
+      "bytes": 12563
+    },
+    {
+      "path": "/home/zy/pvcomm-tools/longrun/joint-prefix-features-6cb5593/report.json",
+      "sha256": "b29d7a045995b50f80d40983e351c88247b6975d38b11cc2043e6e546281b0b1",
+      "bytes": 6728
+    },
+    {
+      "path": "/home/zy/pvcomm-tools/longrun/joint-prefix-6cb5593.time",
+      "sha256": "a55ab4d61190792a2f8e15a994a8cbbb9100c91aa687d6d3fd8a374f3974751b",
+      "bytes": 1005
+    },
+    {
+      "path": "/home/zy/pvcomm-tools/longrun/joint-prefix-features-6cb5593.time",
+      "sha256": "9493168666ba36434b79c7352c10e266453e26a0c4302bef210fa71deb7a7e7c",
+      "bytes": 1172
+    },
+    {
+      "path": "/home/zy/pvcomm-tools/longrun/joint-A04-6cb5593.time",
+      "sha256": "a7cd10771731bb55c36afa407a8c04c26c128e3ce293c842188ad5d4c1d6e093",
+      "bytes": 1019
+    },
+    {
+      "path": "/home/zy/pvcomm-tools/longrun/joint-A04-6cb5593.log",
+      "sha256": "98ab9eb222385d2d4d550615dd9b95a75e2547a4c906d437c19500bc5a0efde1",
+      "bytes": 2388
+    },
+    {
+      "path": "/home/zy/pvcomm-tools/longrun/.joint-qc-incomplete-tfzsn9kr/error.json",
+      "sha256": "1170f3ed5eac389bb36c98df15e4dbbcb69fde008ffab4efee0cf1e360178403",
+      "bytes": 230
+    }
+  ],
+  "timing": {
+    "joint-prefix-6cb5593.time": "\tCommand being timed: \"/home/zy/pvcomm-sim/.venv/bin/python scripts/v11_joint_review.py --run-dir /home/zy/pvcomm-data/runs/longrun/development-prefix-bfa0a90/runs/v11_prefix_bfa0a90 --rules configs/v11-observable-anomaly-rules.json --output-dir /home/zy/pvcomm-tools/longrun/joint-prefix-6cb5593\"\n\tUser time (seconds): 8.92\n\tSystem time (seconds): 0.19\n\tPercent of CPU this job got: 110%\n\tElapsed (wall clock) time (h:mm:ss or m:ss): 0:08.25\n\tAverage shared text size (kbytes): 0\n\tAverage unshared data size (kbytes): 0\n\tAverage stack size (kbytes): 0\n\tAverage total size (kbytes): 0\n\tMaximum resident set size (kbytes): 287624\n\tAverage resident set size (kbytes): 0\n\tMajor (requiring I/O) page faults: 2\n\tMinor (reclaiming a frame) page faults: 54927\n\tVoluntary context switches: 3653\n\tInvoluntary context switches: 954\n\tSwaps: 0\n\tFile system inputs: 103560\n\tFile system outputs: 37552\n\tSocket messages sent: 0\n\tSocket messages received: 0\n\tSignals delivered: 0\n\tPage size (bytes): 4096\n\tExit status: 0\n",
+    "joint-prefix-features-6cb5593.time": "\tCommand being timed: \"/home/zy/pvcomm-sim/.venv/bin/python scripts/v11_longrun_features.py --run-dir /home/zy/pvcomm-data/runs/longrun/development-prefix-bfa0a90/runs/v11_prefix_bfa0a90 --layers /home/zy/pvcomm-tools/longrun/joint-prefix-6cb5593/layers.json --validity /home/zy/pvcomm-tools/longrun/joint-prefix-6cb5593/validity.json --rules configs/v11-observable-anomaly-rules.json --scale W30 --output-dir /home/zy/pvcomm-tools/longrun/joint-prefix-features-6cb5593\"\n\tUser time (seconds): 3.25\n\tSystem time (seconds): 0.06\n\tPercent of CPU this job got: 187%\n\tElapsed (wall clock) time (h:mm:ss or m:ss): 0:01.77\n\tAverage shared text size (kbytes): 0\n\tAverage unshared data size (kbytes): 0\n\tAverage stack size (kbytes): 0\n\tAverage total size (kbytes): 0\n\tMaximum resident set size (kbytes): 148940\n\tAverage resident set size (kbytes): 0\n\tMajor (requiring I/O) page faults: 0\n\tMinor (reclaiming a frame) page faults: 23102\n\tVoluntary context switches: 678\n\tInvoluntary context switches: 511\n\tSwaps: 0\n\tFile system inputs: 0\n\tFile system outputs: 16912\n\tSocket messages sent: 0\n\tSocket messages received: 0\n\tSignals delivered: 0\n\tPage size (bytes): 4096\n\tExit status: 0\n",
+    "joint-A04-6cb5593.time": "Command exited with non-zero status 1\n\tCommand being timed: \"/home/zy/pvcomm-sim/.venv/bin/python scripts/v11_joint_review.py --run-dir /home/zy/pvcomm-data/runs/longrun/development/v11_rotation_595f2ee --rules configs/v11-observable-anomaly-rules.json --output-dir /home/zy/pvcomm-tools/longrun/joint-A04-6cb5593\"\n\tUser time (seconds): 12.96\n\tSystem time (seconds): 0.08\n\tPercent of CPU this job got: 131%\n\tElapsed (wall clock) time (h:mm:ss or m:ss): 0:09.94\n\tAverage shared text size (kbytes): 0\n\tAverage unshared data size (kbytes): 0\n\tAverage stack size (kbytes): 0\n\tAverage total size (kbytes): 0\n\tMaximum resident set size (kbytes): 245388\n\tAverage resident set size (kbytes): 0\n\tMajor (requiring I/O) page faults: 0\n\tMinor (reclaiming a frame) page faults: 42483\n\tVoluntary context switches: 125\n\tInvoluntary context switches: 835\n\tSwaps: 0\n\tFile system inputs: 8592\n\tFile system outputs: 4416\n\tSocket messages sent: 0\n\tSocket messages received: 0\n\tSignals delivered: 0\n\tPage size (bytes): 4096\n\tExit status: 1\n"
+  },
+  "retained_A04_failure": {
+    "directory": "/home/zy/pvcomm-tools/longrun/.joint-qc-incomplete-tfzsn9kr",
+    "error": {
+      "error_type": "FileNotFoundError",
+      "error": "[Errno 2] No such file or directory: '/home/zy/pvcomm-data/runs/longrun/development/v11_rotation_595f2ee/parsed/parquet-v02-power-v2/manifest.json'",
+      "formal_release_eligible": false
+    },
+    "exit_status": 1,
+    "historical_data_modified": false
+  }
+}
