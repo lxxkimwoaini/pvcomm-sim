@@ -76,6 +76,7 @@ class LongRunEvidence:
             sorted((self.root / "truth").glob("electrical_state*.jsonl")),
             [self.root / "parsed" / PARSER_VERSION / "iec104_objects.jsonl"],
         )
+        stations = self.plan.background.simulation.protocol.stations
         for group, paths in enumerate(groups):
             if not paths:
                 raise ValueError("missing long-run evidence group")
@@ -85,11 +86,22 @@ class LongRunEvidence:
                 for row, location in self.index.file_records(path):
                     if row.get("run_id") != self.run_id:
                         raise ValueError("cross-run long-run evidence")
+                    station_id = row.get("station_id")
+                    if group == 3:
+                        station_id = next(
+                            (
+                                s.station_id
+                                for s in stations
+                                if s.common_address == row.get("ca")
+                                and s.address in (row.get("src_ip"), row.get("dst_ip"))
+                            ),
+                            None,
+                        )
                     self.index.add(
                         record_identity(row),
                         relative,
                         group,
-                        row.get("station_id"),
+                        station_id,
                         row,
                         location=location,
                     )

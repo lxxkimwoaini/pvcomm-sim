@@ -6,6 +6,8 @@ import importlib
 import json
 import subprocess
 import tempfile
+from collections.abc import Iterable, Sequence
+from itertools import chain, groupby
 from pathlib import Path
 from typing import Any
 
@@ -15,8 +17,41 @@ from pvcomm.domain.labels import EventLabel, ServiceFinding
 from pvcomm.domain.power import POWER_STATE_SOURCES
 from pvcomm.pipeline.labels import VERSION as LABEL_VERSION
 from pvcomm.pipeline.labels import LabelInputs, file_sha256, load_label_inputs
+from pvcomm.storage.evidence_index import EvidenceRows
 
 VERSION = "v04-label-qc-v4"
+
+
+def _window(
+    rows: Sequence[dict[str, Any]], run: str, coordinate: str, start: int, end: int
+) -> Iterable[dict[str, Any]]:
+    return rows.time_window(run, coordinate, start, end) if isinstance(rows, EvidenceRows) else rows
+
+
+def _prior_model(inputs: LabelInputs, station_id: str, timestamp: int) -> dict[str, Any] | None:
+    states = inputs.states
+    if isinstance(states, EvidenceRows):
+        return next(
+            (
+                row
+                for row in states.for_station(station_id, include_context=False).time_window(
+                    inputs.manifest["run_id"], "model_mono_ns", 0, timestamp + 1, reverse=True
+                )
+                if row.get("source") in POWER_STATE_SOURCES
+            ),
+            None,
+        )
+    return max(
+        (
+            row
+            for row in states
+            if row["station_id"] == station_id
+            and row.get("source") in POWER_STATE_SOURCES
+            and row["model_mono_ns"] <= timestamp
+        ),
+        key=lambda row: row["model_mono_ns"],
+        default=None,
+    )
 
 
 def audit_command_interval(
@@ -38,9 +73,14 @@ def audit_command_interval(
     recovery, execution, kind = None, None, None
     supporting = []
     if finding.outcome == "confirmation_timeout":
+        objects = (
+            inputs.objects.protocol_window(inputs.manifest["run_id"], 50, deadline, boundary)
+            if isinstance(inputs.objects, EvidenceRows)
+            else inputs.objects
+        )
         candidates = [
             row
-            for row in inputs.objects
+            for row in objects
             if row.get("type_id") == 50
             and row.get("cot") == 7
             and row.get("ca") == wire.get("ca")
@@ -65,7 +105,16 @@ def audit_command_interval(
     elif finding.outcome == "feedback_missing":
         acceptances = [
             r
-            for r in inputs.terminal
+            for r in _window(
+                inputs.terminal,
+                inputs.manifest["run_id"],
+                "ts_mono_ns",
+                command["sent_mono_ns"],
+                min(
+                    command["sent_mono_ns"] + command["deadline_ms"] * 1_000_000,
+                    command["sent_mono_ns"] + boundary - start,
+                ),
+            )
             if r["event_type"] == "terminal_command_accepted"
             and r.get("station_id") == finding.station_id
             and r.get("ioa") == command["ioa"]
@@ -79,7 +128,27 @@ def audit_command_interval(
             )
         ]
         samples: dict[int, dict[str, Any]] = {}
-        for row in sorted(inputs.master, key=lambda r: r["available_at"]):
+        if isinstance(inputs.master, EvidenceRows):
+            observations: Iterable[dict[str, Any]] = ()
+            if len(acceptances) == 1:
+                first_points = []
+                for ioa in (1001, 1006):
+                    candidate = next(
+                        (
+                            r
+                            for r in inputs.master.for_station(finding.station_id).valid_points(
+                                ioa, boundary, after_mono_ns=acceptances[0]["ts_mono_ns"]
+                            )
+                            if ioa != 1006 or abs(r["value"] - command["target_kw"]) <= 0.1
+                        ),
+                        None,
+                    )
+                    if candidate is not None:
+                        first_points.append(candidate)
+                observations = first_points
+        else:
+            observations = sorted(inputs.master, key=lambda r: r["available_at"])
+        for row in observations:
             if (
                 row["event_type"] == "master_observed_point"
                 and row.get("station_id") == finding.station_id
@@ -92,29 +161,25 @@ def audit_command_interval(
                 and (row["ioa"] != 1006 or abs(row["value"] - command["target_kw"]) <= 0.1)
             ):
                 samples.setdefault(row["ioa"], row)
+                if len(samples) == 2 and isinstance(inputs.master, EvidenceRows):
+                    break
         if len(samples) == 2:
             recovery = max(row["available_at"] for row in samples.values())
             kind = "feedback"
             supporting.extend(samples.values())
             power = samples[1001]
-            states = [
-                r
-                for r in inputs.states
-                if r["station_id"] == finding.station_id
-                and r.get("source") in POWER_STATE_SOURCES
-                and command["sent_mono_ns"] <= r.get("model_mono_ns", 0) <= power["ts_mono_ns"]
-            ]
-            if states:
-                state = max(states, key=lambda r: r["model_mono_ns"])
-                if (
-                    state.get("p_actual_kw") is not None
-                    and abs(state.get("p_set_accepted_kw", -1) - command["target_kw"]) <= 0.1
-                    and abs(state["p_actual_kw"] - min(command["target_kw"], state["p_avail_kw"]))
-                    <= 0.1
-                    and abs(power["value"] - state["p_actual_kw"]) <= 0.1
-                ):
-                    execution = recovery
-                    supporting.append(state)
+            state = _prior_model(inputs, finding.station_id, power["ts_mono_ns"])
+            if (
+                state
+                and state["model_mono_ns"] >= command["sent_mono_ns"]
+                and state.get("p_actual_kw") is not None
+                and abs(state.get("p_set_accepted_kw", -1) - command["target_kw"]) <= 0.1
+                and abs(state["p_actual_kw"] - min(command["target_kw"], state["p_avail_kw"]))
+                <= 0.1
+                and abs(power["value"] - state["p_actual_kw"]) <= 0.1
+            ):
+                execution = recovery
+                supporting.append(state)
     else:
         return finding.recovery_kind is None and finding.execution_recovery_utc_ns is None
     superseded = boundary if recovery is None and boundary < 2**63 - 1 else None
@@ -214,7 +279,12 @@ def audit_diagnostic_layers(inputs: LabelInputs, label: EventLabel) -> bool:
         list(power_document(inputs.root / "power_config.json").protocol.stations).index(site)
     ]
     completions = []
-    for result in inputs.master:
+    results = (
+        inputs.master.for_types("master_interrogation_result")
+        if isinstance(inputs.master, EvidenceRows)
+        else inputs.master
+    )
+    for result in results:
         if (
             end is None
             or result["event_type"] != "master_interrogation_result"
@@ -224,7 +294,15 @@ def audit_diagnostic_layers(inputs: LabelInputs, label: EventLabel) -> bool:
             continue
         requests = [
             r
-            for r in inputs.master
+            for r in _window(
+                inputs.master.for_types("master_interrogation_requested")
+                if isinstance(inputs.master, EvidenceRows)
+                else inputs.master,
+                inputs.manifest["run_id"],
+                "available_at",
+                end,
+                result["available_at"],
+            )
             if r["event_type"] == "master_interrogation_requested"
             and r.get("station_id") == label.station_id
             and r.get("dispatch_id") == result.get("dispatch_id")
@@ -234,7 +312,13 @@ def audit_diagnostic_layers(inputs: LabelInputs, label: EventLabel) -> bool:
             continue
         objects = [
             r
-            for r in inputs.objects
+            for r in _window(
+                inputs.objects,
+                inputs.manifest["run_id"],
+                "available_at",
+                requests[0]["available_at"],
+                result["available_at"],
+            )
             if r.get("ca") == site.common_address
             and requests[0]["available_at"] <= r["available_at"] < result["available_at"]
             and not r.get("test_flag")
@@ -266,9 +350,14 @@ def audit_diagnostic_layers(inputs: LabelInputs, label: EventLabel) -> bool:
 
 def audit_command_finding(inputs: LabelInputs, finding: ServiceFinding) -> bool:
     """No audit_commands / label producer call: independently reconstruct the transaction."""
+    tasks = (
+        inputs.master.for_types("master_command_sent")
+        if isinstance(inputs.master, EvidenceRows)
+        else inputs.master
+    )
     commands = [
         r
-        for r in inputs.master
+        for r in tasks
         if r["event_type"] == "master_command_sent"
         and r.get("station_id") == finding.station_id
         and r.get("task_id") == finding.task_id
@@ -289,16 +378,23 @@ def audit_command_finding(inputs: LabelInputs, finding: ServiceFinding) -> bool:
     ]
     other = [
         r["sent_utc_ns"]
-        for r in inputs.master
+        for r in tasks
         if r["event_type"] == "master_command_sent"
         and r.get("station_id") == finding.station_id
         and r.get("ioa") == command["ioa"]
         and r["sent_utc_ns"] > start
     ]
     boundary = min(other, default=2**63 - 1)
+    objects = (
+        inputs.objects.protocol_window(
+            inputs.manifest["run_id"], 50, start, min(ack_deadline, boundary)
+        )
+        if isinstance(inputs.objects, EvidenceRows)
+        else inputs.objects
+    )
     matching = [
         r
-        for r in inputs.objects
+        for r in objects
         if r.get("type_id") == 50
         and r.get("ca") == site.common_address
         and r.get("ioa") == command["ioa"]
@@ -325,7 +421,11 @@ def audit_command_finding(inputs: LabelInputs, finding: ServiceFinding) -> bool:
         and r["flow_id"] == wire[0]["flow_id"]
         and wire[0]["available_at"] <= r["available_at"] < min(ack_deadline, boundary)
     ]
-    coverage = max(r["available_at"] for r in inputs.master)
+    coverage = (
+        inputs.master.time_cutoff(inputs.manifest["run_id"], "available_at", 0)
+        if isinstance(inputs.master, EvidenceRows)
+        else max(r["available_at"] for r in inputs.master)
+    )
     if finding.outcome == "confirmation_timeout":
         return (
             not acknowledgments
@@ -340,7 +440,13 @@ def audit_command_finding(inputs: LabelInputs, finding: ServiceFinding) -> bool:
     ack = acknowledgments[0]
     terminal = [
         r
-        for r in inputs.terminal
+        for r in _window(
+            inputs.terminal,
+            inputs.manifest["run_id"],
+            "ts_mono_ns",
+            command["sent_mono_ns"],
+            command["sent_mono_ns"] + command["deadline_ms"] * 1_000_000,
+        )
         if r.get("station_id") == finding.station_id
         and r.get("ioa") == command["ioa"]
         and r.get("common_address") == site.common_address
@@ -352,14 +458,7 @@ def audit_command_finding(inputs: LabelInputs, finding: ServiceFinding) -> bool:
     ]
     if finding.outcome == "rejected":
         rejection = [r for r in terminal if r["event_type"] == "terminal_command_rejected"]
-        states = [
-            r
-            for r in inputs.states
-            if r["station_id"] == finding.station_id
-            and r.get("source") in POWER_STATE_SOURCES
-            and r["model_mono_ns"] <= command["sent_mono_ns"]
-        ]
-        state = max(states, key=lambda r: r["model_mono_ns"]) if states else None
+        state = _prior_model(inputs, finding.station_id, command["sent_mono_ns"])
         return bool(
             ack.get("negative_confirm") is True
             and len(rejection) == 1
@@ -372,7 +471,17 @@ def audit_command_finding(inputs: LabelInputs, finding: ServiceFinding) -> bool:
     if ack.get("negative_confirm") or len(accepted) != 1:
         return finding.label_status == "uncertain" and finding.service_violation is None
     feedback = set()
-    for r in inputs.master:
+    master = (
+        chain.from_iterable(
+            inputs.master.for_station(finding.station_id).valid_points(
+                ioa, min(execution_deadline, boundary), after_mono_ns=accepted[0]["ts_mono_ns"]
+            )
+            for ioa in (1001, 1006)
+        )
+        if isinstance(inputs.master, EvidenceRows)
+        else inputs.master
+    )
+    for r in master:
         if (
             r["event_type"] != "master_observed_point"
             or r.get("station_id") != finding.station_id
@@ -385,14 +494,7 @@ def audit_command_finding(inputs: LabelInputs, finding: ServiceFinding) -> bool:
         if r.get("ioa") == 1006 and abs(r["value"] - command["target_kw"]) <= 0.1:
             feedback.add(1006)
         if r.get("ioa") == 1001:
-            states = [
-                s
-                for s in inputs.states
-                if s["station_id"] == finding.station_id
-                and s.get("source") in POWER_STATE_SOURCES
-                and s["model_mono_ns"] <= r["ts_mono_ns"]
-            ]
-            state = max(states, key=lambda s: s["model_mono_ns"]) if states else None
+            state = _prior_model(inputs, finding.station_id, r["ts_mono_ns"])
             if state and abs(r["value"] - min(command["target_kw"], state["p_avail_kw"])) <= 0.1:
                 feedback.add(1001)
     if finding.outcome == "accepted_complete":
@@ -414,31 +516,50 @@ def expected_freshness(
 ) -> set[tuple[int, int, int]]:
     """Independent interval sweep with authorized maintenance clipped from expiry gaps."""
     events = inputs.master
-    start = next(r["available_at"] for r in events if r["event_type"] == "master_business_started")
-    end = next(r["available_at"] for r in events if r["event_type"] == "master_business_finished")
+    context = (
+        events.for_types(
+            "master_business_started", "master_business_finished", "master_maintenance_plan"
+        )
+        if isinstance(events, EvidenceRows)
+        else events
+    )
+    start = next(r["available_at"] for r in context if r["event_type"] == "master_business_started")
+    end = next(r["available_at"] for r in context if r["event_type"] == "master_business_finished")
     grace = [
         (r["window_start_utc_ns"], r["window_end_utc_ns"] + r["recovery_deadline_s"] * 10**9)
-        for r in events
+        for r in context
         if r["event_type"] == "master_maintenance_plan"
         and r.get("station_id") == station_id
         and r["available_at"] <= r["window_start_utc_ns"]
     ]
     result = set()
     for ioa in (1001, 1002, 1003, 1008, 2001):
-        times = sorted(
-            {
-                r["available_at"]
-                for r in events
-                if r["event_type"] == "master_observed_point"
-                and r.get("station_id") == station_id
-                and r.get("ioa") == ioa
-                and r.get("quality_valid") is True
-                and r.get("value") is not None
-                and r["available_at"] < end
-            }
+        times: Iterable[int] = (
+            (
+                key
+                for key, _ in groupby(
+                    r["available_at"] for r in events.for_station(station_id).valid_points(ioa, end)
+                )
+            )
+            if isinstance(events, EvidenceRows)
+            else sorted(
+                {
+                    r["available_at"]
+                    for r in events
+                    if r["event_type"] == "master_observed_point"
+                    and r.get("station_id") == station_id
+                    and r.get("ioa") == ioa
+                    and r.get("quality_valid") is True
+                    and r.get("value") is not None
+                    and r["available_at"] < end
+                }
+            )
         )
-        last = max((t for t in times if t <= start), default=start)
-        for until in [*(t for t in times if t > start), end]:
+        last = start
+        for until in chain(times, [end]):
+            if until <= start:
+                last = until
+                continue
             left = max(start, last + int((2 * period + 1) * 1e9))
             breakpoints = sorted(
                 {left, until} | {v for interval in grace for v in interval if left < v < until}
@@ -547,7 +668,11 @@ def audit_label_records(inputs: LabelInputs, labels: list[EventLabel]) -> dict[s
                 commands &= audit_command_finding(inputs, finding)
         expected_tasks = {
             r["task_id"]
-            for r in inputs.master
+            for r in (
+                inputs.master.for_types("master_command_sent")
+                if isinstance(inputs.master, EvidenceRows)
+                else inputs.master
+            )
             if r["event_type"] == "master_command_sent" and r.get("station_id") == label.station_id
         }
         command_rows = [f for f in label.findings if f.kind == "command"]
@@ -564,6 +689,10 @@ def audit_label_records(inputs: LabelInputs, labels: list[EventLabel]) -> dict[s
             f.service_violation is True and f.observable_at_utc_ns == f.start_utc_ns for f in stale
         )
         for finding in stale:
+            ending = finding.end_utc_ns
+            if ending is None:
+                freshness = False
+                continue
             received_at_end = any(
                 r["event_type"] == "master_observed_point"
                 and r.get("station_id") == label.station_id
@@ -571,7 +700,9 @@ def audit_label_records(inputs: LabelInputs, labels: list[EventLabel]) -> dict[s
                 and r.get("quality_valid") is True
                 and r.get("value") is not None
                 and r["available_at"] == finding.end_utc_ns
-                for r in inputs.master
+                for r in _window(
+                    inputs.master, inputs.manifest["run_id"], "available_at", ending, ending + 1
+                )
             )
             freshness &= finding.recovery_utc_ns == (
                 finding.end_utc_ns if received_at_end else None

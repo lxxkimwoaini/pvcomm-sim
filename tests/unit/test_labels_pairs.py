@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import tracemalloc
 from pathlib import Path
 from typing import Any
 
@@ -15,9 +16,9 @@ from pvcomm.config.pairs import PairConfig, development_pair
 from pvcomm.domain.labels import EventLabel, EvidenceRef
 from pvcomm.domain.power import POWER_STATE_SOURCES
 from pvcomm.pipeline.iec104_parser import PARSER_VERSION
-from pvcomm.pipeline.labels import build_labels, file_sha256, load_label_inputs
+from pvcomm.pipeline.labels import build_labels, command_findings, file_sha256, load_label_inputs
 from pvcomm.qc.commands import audit_commands
-from pvcomm.qc.labels import audit_label_records
+from pvcomm.qc.labels import audit_label_records, expected_freshness
 from pvcomm.qc.schedule import VERSION as SCHEDULE_QC_VERSION
 
 
@@ -211,6 +212,156 @@ def test_disk_index_preserves_labels_evidence_and_independent_audit(
             _ = indexed.records["not-a-record"]
     indexed.close()  # Repeated close is safe on Windows and Linux.
     assert not list(tmp_path.glob(".label-index-*"))
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        "positive_ack",
+        "negative_ack",
+        "two_acks",
+        "late_feedback",
+        "model_after_acceptance",
+        "same_time_rejection",
+    ],
+)
+def test_command_label_windows_preserve_recovery_ambiguity_and_model_time(
+    tmp_path: Path, case: str
+) -> None:
+    mode = (
+        "timeout"
+        if "ack" in case
+        else "reject"
+        if case == "same_time_rejection"
+        else "missing_feedback"
+    )
+    inputs = fixture_inputs(tmp_path, mode)
+    if "ack" in case:
+        for i in range(2 if case == "two_acks" else 1):
+            inputs.objects.append(
+                dict(
+                    inputs.objects[0],
+                    apdu_id=f"late_{i}",
+                    cot=7,
+                    src_ip=normal_scenario("N04").simulation.protocol.stations[0].address,
+                    dst_ip="10.204.0.1",
+                    available_at=(24 + i) * 10**9,
+                    negative_confirm=case == "negative_ack",
+                )
+            )
+    elif case == "same_time_rejection":
+        inputs.states.append(dict(inputs.states[0], event_id="later_ordinal", enabled=True))
+    else:
+        sample = next(r for r in inputs.master if r["event_type"] == "master_observed_point")
+        inputs.master.append(
+            dict(
+                sample,
+                event_id="late_target",
+                ioa=1006,
+                value=20.0,
+                ts_mono_ns=35 * 10**9,
+                ts_event_utc_ns=35 * 10**9,
+                available_at=35 * 10**9,
+            )
+        )
+        if case == "model_after_acceptance":
+            inputs.states.append(
+                dict(
+                    inputs.states[0],
+                    event_id="execution_state",
+                    p_actual_kw=4.0,
+                    p_set_accepted_kw=20.0,
+                    model_mono_ns=21 * 10**9,
+                    solved_mono_ns=99 * 10**9,
+                    ts_mono_ns=99 * 10**9,
+                )
+            )
+    for relative, rows in (
+        ("observed/master_events_master.jsonl", inputs.master),
+        ("truth/terminal_events_test.jsonl", inputs.terminal),
+        ("truth/electrical_state_test.jsonl", inputs.states),
+        (f"parsed/{PARSER_VERSION}/iec104_objects.jsonl", inputs.objects),
+    ):
+        (tmp_path / relative).write_text("".join(json.dumps(r) + "\n" for r in rows))
+    with load_label_inputs(tmp_path, indexed=False) as memory, load_label_inputs(tmp_path) as disk:
+        expected = command_findings(memory.for_station("PV01"), "PV01")
+        actual = command_findings(disk.for_station("PV01"), "PV01")
+        assert actual == expected
+        expected_labels, actual_labels = build_labels(memory), build_labels(disk)
+        assert expected_labels == actual_labels
+        assert audit_label_records(memory, expected_labels) == audit_label_records(
+            disk, actual_labels
+        )
+        if case == "two_acks":
+            assert actual[0].recovery_censored
+        elif case == "model_after_acceptance":
+            assert actual[0].execution_recovery_utc_ns == 35 * 10**9
+        elif case == "same_time_rejection":
+            assert actual[0].label_status == "uncertain"
+        else:
+            assert actual[0].recovery_utc_ns is not None
+
+
+def test_last_command_does_not_materialize_full_feedback_history(tmp_path: Path) -> None:
+    inputs = fixture_inputs(tmp_path, "missing_feedback")
+    path = tmp_path / "observed/master_events_master.jsonl"
+    template = next(r for r in inputs.master if r["event_type"] == "master_observed_point")
+    with path.open("a") as stream:
+        for i in range(20000):
+            stream.write(
+                json.dumps(
+                    dict(
+                        template,
+                        event_id=f"tail_{i}",
+                        ioa=1006,
+                        value=20.0,
+                        ts_mono_ns=40 * 10**9 + i,
+                        available_at=40 * 10**9 + i,
+                    )
+                )
+                + "\n"
+            )
+    with load_label_inputs(tmp_path) as disk:
+        tracemalloc.start()
+        try:
+            findings = command_findings(disk.for_station("PV01"), "PV01")
+            peak = tracemalloc.get_traced_memory()[1]
+        finally:
+            tracemalloc.stop()
+        assert findings[0].recovery_utc_ns == 40 * 10**9
+        assert peak < 2 * 1024**2
+
+
+def test_independent_freshness_deduplicates_ties_and_retains_prestart_history(
+    tmp_path: Path,
+) -> None:
+    inputs = fixture_inputs(tmp_path, gap=True)
+    path = tmp_path / "observed/master_events_master.jsonl"
+    sample = next(r for r in inputs.master if r["event_type"] == "master_observed_point")
+    with path.open("a") as stream:
+        for i in range(20000):
+            stream.write(
+                json.dumps(
+                    dict(
+                        sample,
+                        event_id=f"dense_{i}",
+                        ioa=1001,
+                        available_at=11 * 10**9 + i // 2,
+                        ts_mono_ns=11 * 10**9 + i // 2,
+                    )
+                )
+                + "\n"
+            )
+    with load_label_inputs(tmp_path, indexed=False) as memory, load_label_inputs(tmp_path) as disk:
+        expected = expected_freshness(memory, "PV01", 2)
+        tracemalloc.start()
+        try:
+            actual = expected_freshness(disk, "PV01", 2)
+            peak = tracemalloc.get_traced_memory()[1]
+        finally:
+            tracemalloc.stop()
+        assert actual == expected and actual
+        assert peak < 2 * 1024**2
 
 
 @pytest.mark.parametrize("corrupt", ("cross_run", "duplicate"))

@@ -26,6 +26,10 @@ def evaluate(root: Path) -> dict[str, Any]:
     module = types.ModuleType("retained_label_reference")
     sys.modules[module.__name__] = module
     exec(compile(source, "retained_label_reference.py", "exec"), module.__dict__)
+    qc_source = subprocess.check_output(["git", "show", f"{REFERENCE}:src/pvcomm/qc/labels.py"])
+    qc_reference = types.ModuleType("retained_label_qc_reference")
+    sys.modules[qc_reference.__name__] = qc_reference
+    exec(compile(qc_source, "retained_label_qc_reference.py", "exec"), qc_reference.__dict__)
     with (
         load_label_inputs(root, indexed=False) as reference_inputs,
         load_label_inputs(root) as inputs,
@@ -46,7 +50,7 @@ def evaluate(root: Path) -> dict[str, Any]:
         before = time.monotonic()
         actual = build_labels(inputs)
         streamed_s = time.monotonic() - before
-        expected_qc = audit_label_records(reference_inputs, expected)
+        expected_qc = qc_reference.__dict__["audit_label_records"](reference_inputs, expected)
         actual_qc = audit_label_records(inputs, actual)
         result = dict(
             passed=input_equivalence
@@ -61,6 +65,7 @@ def evaluate(root: Path) -> dict[str, Any]:
             findings=sum(len(r.findings) for r in actual),
             timings=dict(full_sort_s=reference_s, streamed_points_s=streamed_s),
             reference_code=REFERENCE,
+            independent_qc_reference_code=REFERENCE,
             run_manifest_sha256=file_sha256(root / "manifest.json"),
             labels_written=False,
             real_protocol_rerun=False,

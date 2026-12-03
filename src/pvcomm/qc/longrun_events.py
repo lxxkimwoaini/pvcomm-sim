@@ -46,7 +46,7 @@ def physical_before(
         (
             row
             for row in rows.time_window(
-                evidence.run_id, "ts_mono_ns", 0, timestamp + 1, reverse=True
+                evidence.run_id, "model_mono_ns", 0, timestamp + 1, reverse=True
             )
             if row.get("source") in POWER_STATE_SOURCES
         ),

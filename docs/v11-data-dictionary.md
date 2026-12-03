@@ -39,3 +39,7 @@ V2.0已发布字段及产物保持原件不变。本页只说明长时运行新�
 当前临时APDU索引仍保存派生JSON，尚未证明168h临时空间预算。
 `protocol_quality_status/service_labels_status=not_evaluated`，
 `formal_release_eligible/engineering_gate_complete=false`始终明确保存。
+
+临时索引另存APDU身份/协议类型及`model_mono_ns`查询列；字段值来自不可变原件。
+模型时间、求解完成时间及日志记录时间分别查询，不用较晚求解时刻替代原模型时刻。
+命令标签与独立QC使用上述索引访问证据，保留原ServiceFinding及业务SLA契约。

@@ -312,6 +312,7 @@ def test_latest_prior_state_uses_monotonic_clock_and_exact_station(tmp_path: Pat
 
     for item in states:
         item["source"] = POWER_STATE_SOURCES[0]
+    states[0]["solved_mono_ns"] = 99 * 10**9
     write_rows(tmp_path / "truth/electrical_state_fixture.jsonl", states)
     with LongRunEvidence(tmp_path) as evidence:
         assert physical_before(evidence, "PV01", 20 * 10**9) == states[0]

@@ -203,3 +203,32 @@ def test_file_index_rejects_foreign_locations_and_oversized_lines(tmp_path: Path
     path.write_bytes(b" " * (MAX_RECORD_BYTES + 1) + b"\n")
     with EvidenceIndex(tmp_path) as index, pytest.raises(ValueError, match="bounded size"):
         list(index.file_records(path))
+
+
+def test_apdu_objects_and_protocol_windows_preserve_object_identity(tmp_path: Path) -> None:
+    with EvidenceIndex(tmp_path) as index:
+        rows = [
+            dict(run_id="r", apdu_id="a", type_id=50, object_index=0, available_at=10),
+            dict(run_id="r", apdu_id="a", type_id=50, object_index=1, available_at=10),
+            dict(run_id="r", apdu_id="b", type_id=13, object_index=0, available_at=11),
+            dict(run_id="r", apdu_id="c", type_id=50, object_index=0, available_at=20),
+            dict(run_id="other", apdu_id="d", type_id=50, object_index=0, available_at=10),
+        ]
+        for row in rows:
+            index.add(f"{row['apdu_id']}:{row['object_index']}", "synthetic", 3, "PV01", row)
+        index.freeze()
+        view = EvidenceRows(index, 3)
+        assert list(view.apdu_objects("a")) == rows[:2]
+        assert list(view.protocol_window("r", 50, 10, 20)) == rows[:2]
+        assert not list(view.apdu_objects(None))
+        assert not list(view.for_station("PV02").apdu_objects("a"))
+
+
+def test_model_time_does_not_use_later_solver_or_logger_time(tmp_path: Path) -> None:
+    with EvidenceIndex(tmp_path) as index:
+        row = dict(run_id="r", model_mono_ns=10, solved_mono_ns=50, ts_mono_ns=100)
+        index.add("state", "synthetic", 2, "PV01", row)
+        index.freeze()
+        view = EvidenceRows(index, 2, "PV01")
+        assert list(view.time_window("r", "model_mono_ns", 0, 11, reverse=True)) == [row]
+        assert not list(view.time_window("r", "ts_mono_ns", 0, 11))

@@ -7,7 +7,7 @@ import importlib
 import json
 import subprocess
 import tempfile
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from itertools import chain
 from pathlib import Path
@@ -325,7 +325,11 @@ def command_findings(inputs: LabelInputs, station_id: str) -> list[ServiceFindin
     assessments = quality.get("command_assessments", {}).get(station_id, [])
     commands = {
         r["event_id"]: r
-        for r in inputs.master
+        for r in (
+            inputs.master.for_types("master_command_sent")
+            if isinstance(inputs.master, EvidenceRows)
+            else inputs.master
+        )
         if r["event_type"] == "master_command_sent" and r.get("station_id") == station_id
     }
     if {r["command_event"] for r in assessments} != set(commands):
@@ -336,6 +340,71 @@ def command_findings(inputs: LabelInputs, station_id: str) -> list[ServiceFindin
         if s.station_id == station_id
     )
     findings: list[ServiceFinding] = []
+    run_id = inputs.manifest["run_id"]
+
+    def apdu_rows(identity: str | None) -> list[dict[str, Any]]:
+        return (
+            list(inputs.objects.apdu_objects(identity))
+            if isinstance(inputs.objects, EvidenceRows)
+            else [r for r in inputs.objects if r["apdu_id"] == identity]
+        )
+
+    def prior_state(timestamp: int, *, last_tie: bool = False) -> dict[str, Any] | None:
+        if isinstance(inputs.states, EvidenceRows):
+            candidates = inputs.states.for_station(station_id, include_context=False).time_window(
+                run_id, "model_mono_ns", 0, timestamp + 1, reverse=True
+            )
+            result = None
+            for candidate in candidates:
+                if candidate.get("source") not in POWER_STATE_SOURCES:
+                    continue
+                if result is not None and candidate["model_mono_ns"] != result["model_mono_ns"]:
+                    break
+                result = candidate
+                if not last_tie:
+                    break
+            return result
+        states = [
+            r
+            for r in inputs.states
+            if r["station_id"] == station_id
+            and r.get("source") in POWER_STATE_SOURCES
+            and r.get("model_mono_ns", 0) <= timestamp
+        ]
+        if last_tie:
+            states.sort(key=lambda r: r.get("model_mono_ns", 0))
+            return states[-1] if states else None
+        return max(states, key=lambda r: r["model_mono_ns"]) if states else None
+
+    def valid_points(ioa: int, before: int, after_mono: int) -> Iterable[dict[str, Any]]:
+        if isinstance(inputs.master, EvidenceRows):
+            return inputs.master.for_station(station_id, include_context=False).valid_points(
+                ioa, before, after_mono_ns=after_mono
+            )
+        return sorted(
+            (
+                r
+                for r in inputs.master
+                if r["event_type"] == "master_observed_point"
+                and r.get("station_id") == station_id
+                and r.get("ioa") == ioa
+                and r.get("quality_valid") is True
+                and r.get("value") is not None
+                and r["ts_mono_ns"] >= after_mono
+                and r["available_at"] < before
+            ),
+            key=lambda r: r["available_at"],
+        )
+
+    coverage = (
+        (
+            next(inputs.master.time_window(run_id, "available_at", 0, 2**63 - 1, reverse=True))
+            if isinstance(inputs.master, EvidenceRows)
+            else max(inputs.master, key=lambda r: r["available_at"])
+        )
+        if assessments
+        else None
+    )
     for assessment in assessments:
         command = commands[assessment["command_event"]]
         start = command["sent_utc_ns"]
@@ -344,9 +413,19 @@ def command_findings(inputs: LabelInputs, station_id: str) -> list[ServiceFindin
         known = assessment["transaction_evidence_valid"]
         if outcome == "feedback_missing" and assessment.get("setpoint_feedback_event"):
             acceptance = inputs.records.get(assessment.get("accept_event", ""))
-            delivered_power = [
-                r
-                for r in inputs.master
+            available_power = (
+                inputs.master.time_window(
+                    run_id,
+                    "ts_mono_ns",
+                    acceptance[1]["ts_mono_ns"],
+                    assessment["execution_end_mono_ns_exclusive"],
+                )
+                if isinstance(inputs.master, EvidenceRows) and acceptance
+                else inputs.master
+            )
+            delivered_power = any(
+                True
+                for r in available_power
                 if acceptance is not None
                 and r["event_type"] == "master_observed_point"
                 and r.get("station_id") == station_id
@@ -356,7 +435,7 @@ def command_findings(inputs: LabelInputs, station_id: str) -> list[ServiceFindin
                 and acceptance[1]["ts_mono_ns"]
                 <= r["ts_mono_ns"]
                 < assessment["execution_end_mono_ns_exclusive"]
-            ]
+            )
             if delivered_power:
                 # Delivery occurred. An execution mismatch needs physical diagnosis;
                 # it is not evidence of a missing communication feedback message.
@@ -375,17 +454,7 @@ def command_findings(inputs: LabelInputs, station_id: str) -> list[ServiceFindin
                 refs.append(inputs.ref(inputs.records[identity][1]))
         status: Literal["valid", "uncertain", "invalid"] = "valid" if known else "uncertain"
         if outcome == "rejected":
-            states = sorted(
-                (
-                    r
-                    for r in inputs.states
-                    if r["station_id"] == station_id
-                    and r.get("source") in POWER_STATE_SOURCES
-                    and r.get("model_mono_ns", 0) <= command["sent_mono_ns"]
-                ),
-                key=lambda r: r.get("model_mono_ns", 0),
-            )
-            state = states[-1] if states else None
+            state = prior_state(command["sent_mono_ns"], last_tie=True)
             if not state or state["faulted"] or (state["enabled"] and state["connected"]):
                 known, status = False, "uncertain"
             elif state:
@@ -399,9 +468,7 @@ def command_findings(inputs: LabelInputs, station_id: str) -> list[ServiceFindin
             )
             * 1_000_000
         )
-        wire = next(
-            (r for r in inputs.objects if r["apdu_id"] == assessment.get("wire_apdu")), None
-        )
+        wire = next(iter(apdu_rows(assessment.get("wire_apdu"))), None)
         following = min(
             (
                 r["sent_utc_ns"]
@@ -412,10 +479,10 @@ def command_findings(inputs: LabelInputs, station_id: str) -> list[ServiceFindin
         )
         # Business observation records establish that the deadline was observed.
         for key in ("wire_apdu", "wire_ack_apdu", "negative_ack_apdu"):
-            matching = [r for r in inputs.objects if r["apdu_id"] == assessment.get(key)]
+            matching = apdu_rows(assessment.get(key))
             if len(matching) == 1:
                 refs.append(inputs.ref(matching[0], online=matching[0]["available_at"] <= deadline))
-        coverage = max(inputs.master, key=lambda r: r["available_at"])
+        assert coverage is not None
         refs.append(inputs.ref(coverage))
         recovery = None
         recovery_kind: (
@@ -424,10 +491,15 @@ def command_findings(inputs: LabelInputs, station_id: str) -> list[ServiceFindin
         execution_recovery = None
         if violation:
             if outcome == "confirmation_timeout":
+                objects = (
+                    inputs.objects.protocol_window(run_id, 50, deadline, following)
+                    if isinstance(inputs.objects, EvidenceRows)
+                    else inputs.objects
+                )
                 later = sorted(
                     (
                         r
-                        for r in inputs.objects
+                        for r in objects
                         if r.get("type_id") == 50
                         and r.get("cot") == 7
                         and not r.get("test_flag")
@@ -455,40 +527,29 @@ def command_findings(inputs: LabelInputs, station_id: str) -> list[ServiceFindin
                 feedback = {}
                 acceptance = inputs.records.get(assessment.get("accept_event", ""))
                 for ioa in (1006, 1001):
-                    candidates = sorted(
-                        (
-                            r
-                            for r in inputs.master
-                            if r["event_type"] == "master_observed_point"
-                            and r.get("station_id") == station_id
-                            and r.get("ioa") == ioa
-                            and r.get("quality_valid") is True
-                            and r.get("value") is not None
-                            and acceptance is not None
-                            and acceptance[1]["ts_mono_ns"] <= r["ts_mono_ns"]
-                            and r["available_at"] < following
-                            and (ioa != 1006 or abs(r["value"] - command["target_kw"]) <= 0.1)
-                        ),
-                        key=lambda r: r["available_at"],
+                    candidate = (
+                        next(
+                            (
+                                r
+                                for r in valid_points(ioa, following, acceptance[1]["ts_mono_ns"])
+                                if ioa != 1006 or abs(r["value"] - command["target_kw"]) <= 0.1
+                            ),
+                            None,
+                        )
+                        if acceptance
+                        else None
                     )
-                    if candidates:
-                        feedback[ioa] = candidates[0]
+                    if candidate is not None:
+                        feedback[ioa] = candidate
                 if set(feedback) == {1001, 1006}:
                     recovery = max(r["available_at"] for r in feedback.values())
                     recovery_kind = "feedback"
                     refs.extend(inputs.ref(r) for r in feedback.values())
                     # Delivered measurements restore feedback service, not necessarily execution.
                     power = feedback[1001]
-                    states = [
-                        r
-                        for r in inputs.states
-                        if r["station_id"] == station_id
-                        and r.get("source") in POWER_STATE_SOURCES
-                        and command["sent_mono_ns"]
-                        <= r.get("model_mono_ns", 0)
-                        <= power["ts_mono_ns"]
-                    ]
-                    state = max(states, key=lambda r: r["model_mono_ns"]) if states else None
+                    state = prior_state(power["ts_mono_ns"])
+                    if state and state["model_mono_ns"] < command["sent_mono_ns"]:
+                        state = None
                     if (
                         state
                         and state.get("p_actual_kw") is not None
@@ -563,7 +624,11 @@ def full_recovery(
     requests = sorted(
         (
             r
-            for r in inputs.master
+            for r in (
+                inputs.master.for_types("master_interrogation_requested")
+                if isinstance(inputs.master, EvidenceRows)
+                else inputs.master
+            )
             if r["event_type"] == "master_interrogation_requested"
             and r.get("station_id") == station_id
             and r["available_at"] >= after
@@ -571,9 +636,16 @@ def full_recovery(
         key=lambda r: r["available_at"],
     )
     for request in requests:
+        results_source = (
+            inputs.master.for_types("master_interrogation_result").time_window(
+                inputs.manifest["run_id"], "available_at", request["available_at"] + 1, 2**63 - 1
+            )
+            if isinstance(inputs.master, EvidenceRows)
+            else inputs.master
+        )
         results = [
             r
-            for r in inputs.master
+            for r in results_source
             if r["event_type"] == "master_interrogation_result"
             and r.get("station_id") == station_id
             and r.get("dispatch_id") == request.get("dispatch_id")
@@ -583,9 +655,19 @@ def full_recovery(
         if len(results) != 1:
             continue
         result = results[0]
+        wire_source = (
+            inputs.objects.time_window(
+                inputs.manifest["run_id"],
+                "available_at",
+                request["available_at"],
+                result["available_at"],
+            )
+            if isinstance(inputs.objects, EvidenceRows)
+            else inputs.objects
+        )
         window = [
             r
-            for r in inputs.objects
+            for r in wire_source
             if r.get("ca") == site.common_address
             and request["available_at"] <= r["available_at"] < result["available_at"]
             and not r.get("test_flag")

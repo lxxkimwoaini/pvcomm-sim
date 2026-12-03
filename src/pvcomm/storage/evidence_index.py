@@ -42,7 +42,8 @@ class EvidenceIndex:
             "CREATE TABLE records (ordinal INTEGER PRIMARY KEY, identity TEXT UNIQUE NOT NULL, "
             "source_path TEXT NOT NULL, group_id INTEGER NOT NULL, station_id TEXT, run_id TEXT, "
             "event_type TEXT, mono_ns INTEGER, utc_ns INTEGER, ioa, valid_point INTEGER, "
-            "payload TEXT, byte_offset INTEGER, byte_count INTEGER, row_sha256 BLOB)"
+            "payload TEXT, byte_offset INTEGER, byte_count INTEGER, row_sha256 BLOB, "
+            "apdu_id TEXT,model_mono_ns INTEGER,type_id INTEGER)"
         )
 
     def file_records(self, path: Path) -> Iterator[tuple[dict[str, Any], RecordLocation]]:
@@ -119,8 +120,8 @@ class EvidenceIndex:
             self.connection.execute(
                 "INSERT INTO records(identity,source_path,group_id,station_id,run_id,"
                 "event_type,mono_ns,utc_ns,ioa,valid_point,payload,"
-                "byte_offset,byte_count,row_sha256) "
-                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                "byte_offset,byte_count,row_sha256,apdu_id,model_mono_ns,type_id) "
+                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (
                     identity,
                     path,
@@ -138,6 +139,9 @@ class EvidenceIndex:
                     location.byte_offset if location else None,
                     location.byte_count if location else None,
                     location.sha256 if location else None,
+                    row.get("apdu_id"),
+                    row.get("model_mono_ns"),
+                    row.get("type_id"),
                 ),
             )
         except sqlite3.IntegrityError as exc:
@@ -159,6 +163,14 @@ class EvidenceIndex:
             "CREATE INDEX point_time_rows ON records"
             "(group_id,station_id,ioa,utc_ns,ordinal) "
             "WHERE event_type='master_observed_point' AND valid_point=1"
+        )
+        self.connection.execute("CREATE INDEX apdu_rows ON records(group_id,apdu_id,ordinal)")
+        self.connection.execute(
+            "CREATE INDEX protocol_time_rows ON records(group_id,type_id,utc_ns,ordinal)"
+        )
+        self.connection.execute(
+            "CREATE INDEX model_time_rows ON records(group_id,station_id,model_mono_ns,ordinal) "
+            "WHERE model_mono_ns IS NOT NULL"
         )
         self.connection.commit()
         self.connection.execute("PRAGMA query_only=ON")
@@ -266,8 +278,10 @@ class EvidenceRows(Sequence[dict[str, Any]]):
 
     @staticmethod
     def _time_column(time_key: str) -> str:
-        if time_key not in ("ts_mono_ns", "available_at"):
+        if time_key not in ("ts_mono_ns", "available_at", "model_mono_ns"):
             raise ValueError("unsupported evidence time coordinate")
+        if time_key == "model_mono_ns":
+            return time_key
         return "mono_ns" if time_key == "ts_mono_ns" else "utc_ns"
 
     def time_window(
@@ -296,15 +310,48 @@ class EvidenceRows(Sequence[dict[str, Any]]):
         ).fetchone()[0]
         return int(value) if value is not None else default
 
-    def valid_points(self, ioa: int, before_utc_ns: int) -> Iterator[dict[str, Any]]:
+    def apdu_objects(self, apdu_id: str | None) -> Iterator[dict[str, Any]]:
+        if apdu_id is None:
+            return
+        where, parameters = self.selection()
+        cursor = self.database.connection.execute(
+            f"SELECT {RECORD_COLUMNS} FROM records WHERE {where} AND apdu_id=? ORDER BY ordinal",
+            (*parameters, apdu_id),
+        )
+        try:
+            for row in cursor:
+                yield self.database.decode(row)
+        finally:
+            cursor.close()
+
+    def protocol_window(
+        self, run_id: str, type_id: int, start: int, end: int
+    ) -> Iterator[dict[str, Any]]:
+        where, parameters = self.selection()
+        cursor = self.database.connection.execute(
+            f"SELECT {RECORD_COLUMNS} FROM records WHERE {where} "
+            "AND run_id=? AND type_id=? AND utc_ns>=? AND utc_ns<? ORDER BY utc_ns,ordinal",
+            (*parameters, run_id, type_id, start, end),
+        )
+        try:
+            for row in cursor:
+                yield self.database.decode(row)
+        finally:
+            cursor.close()
+
+    def valid_points(
+        self, ioa: int, before_utc_ns: int, *, after_mono_ns: int | None = None
+    ) -> Iterator[dict[str, Any]]:
         """Stable availability order, exact station, and one decoded point at a time."""
         if self.station is None:
             raise ValueError("point history requires an exact station")
+        condition = " AND mono_ns>=?" if after_mono_ns is not None else ""
+        parameters = (self.group, self.station, ioa, before_utc_ns)
         cursor = self.database.connection.execute(
             f"SELECT {RECORD_COLUMNS} FROM records WHERE group_id=? AND station_id=? "
             "AND event_type='master_observed_point' AND valid_point=1 "
-            "AND ioa=? AND utc_ns<? ORDER BY utc_ns,ordinal",
-            (self.group, self.station, ioa, before_utc_ns),
+            f"AND ioa=? AND utc_ns<?{condition} ORDER BY utc_ns,ordinal",
+            (*parameters, after_mono_ns) if after_mono_ns is not None else parameters,
         )
         try:
             for row in cursor:
