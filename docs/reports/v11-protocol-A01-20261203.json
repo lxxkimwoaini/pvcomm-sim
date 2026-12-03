@@ -1,0 +1,23 @@
+{
+  "run_id": "run_2dfde4796c70c32f849743776eec11d0",
+  "reference_commit": "93daff3",
+  "manifest_sha256": "c4054c7623efed781259c6a029312b853c8fb757f8d9b3f3acec66c6f2c32d83",
+  "full_protocol_report_equal": true,
+  "reference_passed": false,
+  "indexed_passed": false,
+  "reference_duration_s": 2.2445393030066043,
+  "indexed_duration_s": 2.4181362939998507,
+  "differing_checks": [],
+  "scope": "short_original_protocol_equivalence_not_168h_resource_acceptance",
+  "formal_release_eligible": false,
+  "code_version": "7a36cd3d424b6669c4c1f8bc0afb59ff85050902",
+  "code_dirty": false,
+  "combined_reference_and_indexed_process_measurement": {
+    "wall_clock": "0:04.83",
+    "max_rss_kib": 185976,
+    "exit_status": 0,
+    "scope": "both_evaluators_in_one_process_not_indexed_only"
+  },
+  "timing_sha256": "ae900f0a9ccc3032c2597163dc14c9492221a789d878fe2c14083473bb1f5c15",
+  "original_report_sha256": "eb75cfd911cccfe2e2d06eb14dca9a2659929dd82ea0d32fb8203b2ab5b6a889"
+}
