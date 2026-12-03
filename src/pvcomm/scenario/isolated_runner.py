@@ -15,7 +15,7 @@ from dataclasses import asdict
 from datetime import UTC, datetime
 from importlib.metadata import version
 from pathlib import Path
-from typing import Any, TextIO
+from typing import TYPE_CHECKING, Any, TextIO
 
 from pvcomm.capture.tcpdump import TcpdumpCapture
 from pvcomm.clock import ClockOrigin, SceneClock
@@ -37,6 +37,10 @@ from pvcomm.network.regional import RegionalNetwork
 from pvcomm.scenario.resources import ResourceSampler
 from pvcomm.storage.events import RunRecorder
 from pvcomm.storage.hashing import file_sha256
+
+if TYPE_CHECKING:
+    from pvcomm.scenario.link_fault import LinkFaultController
+    from pvcomm.scenario.longrun_faults import LongRunFaultController
 
 
 def run_isolated(
@@ -211,7 +215,7 @@ def run_isolated(
         scene_clock=SceneClock(root / "scene.json") if isinstance(power, V03Config) else None,
     )
     feeder = None
-    fault_controller = None
+    fault_controller: LinkFaultController | LongRunFaultController | None = None
     socket_audit = None
     resources = ResourceSampler(root, origin) if isinstance(power, V03Config) else None
 
