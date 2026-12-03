@@ -1,5 +1,6 @@
 """Causal observable criteria fixtures; these are not protocol gate evidence."""
 
+import json
 from pathlib import Path
 from typing import Any
 
@@ -8,6 +9,7 @@ import pytest
 from pvcomm.pipeline.observable import (
     ObservableRules,
     ObservableTimeline,
+    export_observable,
     iter_observable_intervals,
 )
 
@@ -197,3 +199,54 @@ def test_whole_axis_strict_cutoff_and_no_injection_identity_dependency() -> None
     assert all(r["latest_input_available_at"] < r["evaluated_at_utc_ns"] for r in intervals)
     changed = [dict(r, fault_event_id="forbidden", service_violation=True) for r in rows]
     assert intervals == list(iter_observable_intervals(changed, {"PV01": 2}, rules(), NS, 8 * NS))
+
+
+def write_run(root: Path, *, source_run_id: str = "fixture") -> None:
+    (root / "observed").mkdir()
+    (root / "manifest.json").write_text(
+        json.dumps(
+            dict(
+                status="completed",
+                run_id="fixture",
+                scene_clock=dict(start_utc_ns=0),
+            )
+        )
+    )
+    (root / "effective_config.json").write_text(
+        json.dumps(
+            dict(
+                stations=[dict(station_id="PV01", telemetry_period_s=2)],
+                warmup_s=1,
+                duration_s=5,
+            )
+        )
+    )
+    rows = [
+        row("master_business_started", 0),
+        row("master_connection_state", 0.1, state="OPEN"),
+        point(0.2, 1001, 20),
+    ]
+    (root / "observed/master_events.jsonl").write_text(
+        "".join(json.dumps(dict(r, run_id=source_run_id)) + "\n" for r in rows)
+    )
+
+
+def test_export_is_atomic_provisional_and_refuses_overwrite(tmp_path: Path) -> None:
+    from pvcomm.cli import main
+
+    write_run(tmp_path)
+    assert main(["observable", "--run-dir", str(tmp_path), "--rules", str(RULES_PATH)]) == 0
+    report = json.loads((tmp_path / "labels/v11-observable-v1/report.json").read_bytes())
+    assert report["formal_release_eligible"] is False
+    assert report["station_nanoseconds"]["false"] == 4 * NS
+    assert not list((tmp_path / "labels").glob(".observable-incomplete-*"))
+    with pytest.raises(FileExistsError):
+        export_observable(tmp_path, RULES_PATH)
+
+
+def test_bad_source_keeps_incomplete_diagnostics_without_final_output(tmp_path: Path) -> None:
+    write_run(tmp_path, source_run_id="other-run")
+    with pytest.raises(ValueError, match="another run"):
+        export_observable(tmp_path, RULES_PATH)
+    assert not (tmp_path / "labels/v11-observable-v1").exists()
+    assert len(list((tmp_path / "labels").glob(".observable-incomplete-*"))) == 1

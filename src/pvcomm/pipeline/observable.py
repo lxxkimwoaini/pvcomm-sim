@@ -5,6 +5,7 @@ from __future__ import annotations
 import heapq
 import json
 import math
+import tempfile
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -333,13 +334,25 @@ def export_observable(root: Path, rules_path: Path) -> dict[str, Any]:
     config = json.loads((root / "effective_config.json").read_bytes())
     periods = {s["station_id"]: s["telemetry_period_s"] for s in config["stations"]}
     source_paths = sorted((root / "observed").glob("master_events*.jsonl"))
-    streams = [iter_jsonl([path]) for path in source_paths]
+
+    def source(path: Path) -> Iterator[dict[str, Any]]:
+        for row in iter_jsonl([path]):
+            if row.get("run_id") != manifest["run_id"]:
+                raise ValueError("observable source belongs to another run")
+            yield row
+
+    streams = [source(path) for path in source_paths]
     rows = heapq.merge(*streams, key=lambda r: r["available_at"])
     origin = manifest["scene_clock"]["start_utc_ns"]
     start = origin + config["warmup_s"] * 10**9
     end = origin + config["duration_s"] * 10**9
-    destination = root / "labels/v11-observable-v1"
-    destination.mkdir(parents=True, exist_ok=False)
+    final = root / "labels/v11-observable-v1"
+    if final.exists():
+        raise FileExistsError(f"observable output exists: {final}")
+    final.parent.mkdir(parents=True, exist_ok=True)
+    # Leave incomplete evidence on failure; only completed exports get the
+    # final name. No label files or retained source records are overwritten.
+    destination = Path(tempfile.mkdtemp(prefix=".observable-incomplete-", dir=final.parent))
     counts = {value: 0 for value in ("true", "false", "unknown")}
     intervals = 0
     with (destination / "intervals.jsonl").open("x", encoding="utf-8") as output:
@@ -364,4 +377,5 @@ def export_observable(root: Path, rules_path: Path) -> dict[str, Any]:
     )
     (destination / "rules.json").write_bytes(rules_path.read_bytes())
     (destination / "report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    destination.rename(final)
     return report

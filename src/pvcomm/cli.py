@@ -81,6 +81,11 @@ def main(argv: list[str] | None = None) -> int:
     run_pair.add_argument("--output-root", type=Path, required=True)
     label = commands.add_parser("label", help="derive evidence-linked Oracle labels; requires QC")
     label.add_argument("--run-dir", type=Path, required=True)
+    observable = commands.add_parser(
+        "observable", help="development auxiliary master-only state; not formal service labels"
+    )
+    observable.add_argument("--run-dir", type=Path, required=True)
+    observable.add_argument("--rules", type=Path, required=True)
     catalogue = commands.add_parser(
         "dataset-inventory", help="index existing evidence; no simulation"
     )
@@ -105,6 +110,18 @@ def main(argv: list[str] | None = None) -> int:
         if name == "benchmark":
             processing.add_argument("--ablation", choices=("without-rule-proxies", "without-peer"))
     args, unknown = parser.parse_known_args(argv)
+    if args.command == "observable":
+        if unknown:
+            parser.error(f"unrecognized arguments: {' '.join(unknown)}")
+        from pvcomm.pipeline.observable import export_observable
+
+        try:
+            observable_result = export_observable(args.run_dir, args.rules)
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
+        print(json.dumps(observable_result, sort_keys=True))
+        return 0
     if args.command in ("dataset-inventory", "split", "features", "benchmark", "qc-dataset"):
         if unknown:
             parser.error(f"unrecognized arguments: {' '.join(unknown)}")
