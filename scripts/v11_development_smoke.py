@@ -23,16 +23,7 @@ from pvcomm.storage.parquet import export_parquet
 from pvcomm.storage.power_parquet import export_power_parquet
 
 
-def main() -> int:
-    if os.environ.get("PVCOMM_ALLOW_LAB") != "1":
-        raise RuntimeError("requires the authorized isolated server laboratory")
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--plan", type=Path, required=True)
-    parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--weather-dir", type=Path, required=True)
-    parser.add_argument("--run-id", required=True)
-    args = parser.parse_args()
-    args.plan.mkdir(parents=True, exist_ok=False)
+def build_scene(weather_dir: Path, run_id: str) -> ScenarioConfig:
     raw = json.loads(Path("configs/trials/v2-lite-30m.json").read_bytes())
     raw.update(
         schema_version="0.4-scenario.3",
@@ -64,11 +55,31 @@ def main() -> int:
         ],
     )
     simulation = raw["simulation"]
-    simulation["protocol"].update(duration_s=270, warmup_s=2, run_id=args.run_id, interruption=None)
-    simulation["weather"].update(
-        directory=str(args.weather_dir.resolve()), source_start="2024-06-14T23:58:00+00:00"
+    simulation["protocol"].update(
+        duration_s=270,
+        warmup_s=2,
+        run_id=run_id,
+        interruption=None,
+        command_after_s=10,
+        release_after_s=45,
     )
-    scene = ScenarioConfig.model_validate(raw)
+    simulation["weather"].update(
+        directory=str(weather_dir.resolve()), source_start="2024-06-14T23:58:00+00:00"
+    )
+    return ScenarioConfig.model_validate(raw)
+
+
+def main() -> int:
+    if os.environ.get("PVCOMM_ALLOW_LAB") != "1":
+        raise RuntimeError("requires the authorized isolated server laboratory")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--plan", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--weather-dir", type=Path, required=True)
+    parser.add_argument("--run-id", required=True)
+    args = parser.parse_args()
+    scene = build_scene(args.weather_dir, args.run_id)
+    args.plan.mkdir(parents=True, exist_ok=False)
     source = args.plan / "scenario.json"
     source.write_text(scene.model_dump_json(indent=2) + "\n", encoding="utf-8")
     (args.plan / "admission.json").write_text(
