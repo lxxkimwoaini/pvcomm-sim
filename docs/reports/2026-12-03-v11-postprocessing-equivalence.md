@@ -64,5 +64,15 @@ v11-label-A01-offset-equivalence-20261203.json。
 
 ## 仍未完成
 
+## 命令原件窗口复核
+
+1e6a524eaa08b92fbeb7c4d8ded32ccbbe6845ae独立clean源码复读既有A02 r1原件。
+PV02五条命令及两健康站零命令的完整命令审核输出与f4666b0内存参考逐值一致：
+正常、正常、confirmation_timeout、正常、正常。真实超时没有改写。
+组合墙钟0.36s、最大RSS73776KiB，退出0；未重跑协议或更改原件。
+机器结果v11-command-offset-equivalence-20261203.json。
+
+## 长时预算边界
+
 资源数字为短原件新旧路径合并进程的time -v实测，不能证明168h预算或生产并发。
 其他QC仍存在全历史列表；多事件标签、局部无效掩码、时钟接入和正式清单仍未完成。

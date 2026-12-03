@@ -271,13 +271,14 @@ class EvidenceRows(Sequence[dict[str, Any]]):
         return "mono_ns" if time_key == "ts_mono_ns" else "utc_ns"
 
     def time_window(
-        self, run_id: str | None, time_key: str, start: int, end: int
+        self, run_id: str | None, time_key: str, start: int, end: int, *, reverse: bool = False
     ) -> Iterator[dict[str, Any]]:
         column = self._time_column(time_key)
         where, parameters = self.selection()
         cursor = self.database.connection.execute(
             f"SELECT {RECORD_COLUMNS} FROM records WHERE {where} "
-            f"AND run_id IS ? AND {column}>=? AND {column}<? ORDER BY {column},ordinal",
+            f"AND run_id IS ? AND {column}>=? AND {column}<? "
+            f"ORDER BY {column} {'DESC' if reverse else 'ASC'},ordinal",
             (*parameters, run_id, start, end),
         )
         try:

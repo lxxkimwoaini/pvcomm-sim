@@ -299,6 +299,8 @@ def measure_delays(
     manifest: dict[str, Any],
     events: list[dict[str, Any]],
     captures: dict[str, Any],
+    *,
+    evidence_window_utc_ns: tuple[int, int] | None = None,
 ) -> dict[str, Any]:
     fault = config.fault
     assert isinstance(fault, LinkDelay)
@@ -314,6 +316,14 @@ def measure_delays(
             origin + config.background.simulation.protocol.duration_s * 10**9,
         ],
     }
+    if evidence_window_utc_ns is not None:
+        left, right = evidence_window_utc_ns
+        if left >= right:
+            raise ValueError("empty delay evidence window")
+        windows = {
+            phase: [max(begin, left), min(finish, right)]
+            for phase, (begin, finish) in windows.items()
+        }
     rows = []
     for i, station in enumerate(config.background.simulation.protocol.stations, 1):
         p0, p1 = captures["primary"]["apdus"], captures[f"diagnostic_rtu{i}"]["apdus"]

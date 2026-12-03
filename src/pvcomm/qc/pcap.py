@@ -20,11 +20,16 @@ from pvcomm.capture.artifacts import capture_members
 from pvcomm.storage.tcp_evidence import TCPByteEvidence
 
 
-def read_capture_apdus(root: Path, capture: dict[str, Any]) -> dict[str, Any]:
+def read_capture_apdus(
+    root: Path,
+    capture: dict[str, Any],
+    *,
+    record_sink: Callable[[dict[str, Any]], None] | None = None,
+) -> dict[str, Any]:
     """One TCP state across manifest-ordered shards, with disk byte evidence."""
     paths = [path for path, _digest in capture_members(root, capture)]
     with tempfile.TemporaryDirectory(prefix=".capture-reassembly-", dir=root) as temporary:
-        return read_apdus(paths, work_directory=Path(temporary))
+        return read_apdus(paths, work_directory=Path(temporary), record_sink=record_sink)
 
 
 @dataclass

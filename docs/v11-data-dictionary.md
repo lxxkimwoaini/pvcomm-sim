@@ -27,3 +27,15 @@ V2.0已发布字段及产物保持原件不变。本页只说明长时运行新�
 批量物理QC按最多512行调用与现有标量实现相同的pvlib方程，不修改运行中的模型。
 临时SQLite索引按run源记录身份、站点、事件类型及单调时间查询；原始JSON内容不改。
 索引与批量化的实际资源预算和完整短原件等价仍须验证，不能用代码结构推断168h资源门禁通过。
+
+`scripts/v11_event_review.py --run-dir <原件> --output <新报告>`是只读离线机制诊断入口，
+版本`v11-event-mechanism-v1`；输出文件存在即拒绝覆盖。它不会生成业务标签。
+`events[].event_qc_status`为机制层的valid/invalid/not_executed，不能替代业务label_status。
+`audited_window_utc_ns`记录实际审查半开区间，A02各阶段的时延窗口另行显式裁至此范围。
+`command_inside_actual_activation`只表示发送时刻落在真实激活与恢复之间；
+`command_association_passed`还要求独立命令事务证据及A06实际hold与接受记录相符。
+`source_hashes`保留实际读取的日志/PCAP成员及逐事件准入和journal哈希。
+四路完整PCAP先连续重组，再按事件窗口查询，不能在窗口开始处重新起TCP状态。
+当前临时APDU索引仍保存派生JSON，尚未证明168h临时空间预算。
+`protocol_quality_status/service_labels_status=not_evaluated`，
+`formal_release_eligible/engineering_gate_complete=false`始终明确保存。

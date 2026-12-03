@@ -353,6 +353,20 @@ def test_measured_direction_and_missing_delivery_cannot_be_filled_from_plan() ->
                 captures[dest]["apdus"].append(delivery)
     manifest = {"scene_clock": {"start_utc_ns": origin}}
     assert measure_delays(config, manifest, events, captures)["passed"]
+    window = (origin + 4 * 10**9, origin + 81 * 10**9)
+    local = measure_delays(config, manifest, events, captures, evidence_window_utc_ns=window)
+    assert local["passed"]
+    assert local["windows_utc_ns"]["baseline"][0] == window[0]
+    assert local["windows_utc_ns"]["recovered"][1] == window[1]
+    assert not measure_delays(
+        config,
+        manifest,
+        events,
+        captures,
+        evidence_window_utc_ns=(origin + 6 * 10**9, window[1]),
+    )["passed"]
+    with pytest.raises(ValueError, match="empty"):
+        measure_delays(config, manifest, events, captures, evidence_window_utc_ns=(2, 1))
     damaged = copy.deepcopy(captures)
     # Removing the actual affected delivery must not produce a planned 200ms value.
     damaged["diagnostic_rtu1"]["apdus"].pop(1)

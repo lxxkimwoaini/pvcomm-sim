@@ -83,6 +83,10 @@ def test_cross_file_reassembly_and_stream_sink_equal_single_capture(tmp_path: Pa
     )
     assert capture_integrity(tmp_path, descriptor)
     assert read_capture_apdus(tmp_path, descriptor) == whole
+    retained: list[dict[str, Any]] = []
+    summary = read_capture_apdus(tmp_path, descriptor, record_sink=retained.append)
+    assert retained == whole["apdus"] and summary["apdus"] == []
+    assert summary["complete_apdu_count"] == whole["complete_apdu_count"]
     assert not list(tmp_path.glob(".capture-reassembly-*"))
     descriptor["shards"][0]["sha256"] = "0" * 64
     assert not capture_integrity(tmp_path, descriptor)

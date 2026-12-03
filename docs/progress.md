@@ -1,5 +1,26 @@
 # PVComm 开发进度
 
+## 2026-12-03：逐事件机制诊断及局部失败保留
+
+新增LongRunEvidence：四路PCAP先完整连续重组写临时索引，再查询事件局部窗口；
+原日志仅索引不可变原件位置，配置/来源/执行表、四路capture及run_id逐项校验。
+新增v11_event_review只读入口，逐事件保存机制valid/invalid/not_executed；
+检查准入和execution一致、journal身份/单调顺序/原UTC映射、重复故障隔离、
+真实命令激活窗口、物理前置条件、A06实际hold和接受关联及A08合法维护身份。
+A02时延窗口显式限定实际审查范围，不将局部基线描述为整段运行基线。
+报告始终保留业务标签/完整协议质量未评估、正式发布及工程门禁未完成。
+APDU临时索引仍保存派生JSON，未证明168h临时空间预算，尚未生成局部窗口掩码。
+
+28项新生成证据专项通过，全部普通715 passed/86 deselected/51.00s；
+Linux/Windows mypy278文件、Ruff及410文件格式/schema检查通过。
+首次合成PCAP缺SYN握手和A06 fixture未展开默认字段的失败已修正；未放宽解析校验。
+干净提交后复读既有真实A04成功/失败及A02原件，暂不重跑任何协议。
+
+1e6a524的真实A02命令窗口完整输出与f4666b0参考逐值一致；五条命令真实超时保持。
+机器结果已归档到reports/v11-command-offset-equivalence-20261203.json。
+该提交push/PR CI 47053384914/47053391175均五项后端success，历史前端failure使整体failure。
+阶段一继续，完整工程门禁及正式A/B未启动。
+
 ## 2026-12-03：命令QC使用原件时间窗口
 
 audit_commands兼容磁盘EvidenceRows，只保留调控任务列表和当前实际命令期限内的观测，

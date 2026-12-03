@@ -1,0 +1,41 @@
+{
+  "passed": true,
+  "stations": {
+    "PV01": {
+      "exact_equal": true,
+      "commands": 0,
+      "reference_s": 0.00032155701774172485,
+      "indexed_s": 0.00018626399105414748,
+      "outcomes": []
+    },
+    "PV02": {
+      "exact_equal": true,
+      "commands": 5,
+      "reference_s": 0.006907179020345211,
+      "indexed_s": 0.005364600016037002,
+      "outcomes": [
+        "accepted_complete",
+        "accepted_complete",
+        "confirmation_timeout",
+        "accepted_complete",
+        "accepted_complete"
+      ]
+    },
+    "PV03": {
+      "exact_equal": true,
+      "commands": 0,
+      "reference_s": 0.0001251070061698556,
+      "indexed_s": 7.526398985646665e-05,
+      "outcomes": []
+    }
+  },
+  "reference_code": "f4666b0d4194922b4a9aa1b61009faf32d222563",
+  "objects_sha256": "7b397ec3497bc7ceb8785b927b4ebb9c1a07acb78eefcb02f77ee70e098672d2",
+  "run_manifest_sha256": "d9ab99cb27065d3168ac5a7f65c9c1b88f706ee28c9e1adbf5b8318980fb55a9",
+  "real_protocol_rerun": false,
+  "full_engineering_gate": false,
+  "stress_168h": false,
+  "source": "independent_memory_reference_versus_immutable_offset_windows",
+  "code_version": "1e6a524eaa08b92fbeb7c4d8ded32ccbbe6845ae",
+  "code_dirty": false
+}
