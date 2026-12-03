@@ -2,6 +2,11 @@
 
 ## 2026-12-03：逐事件机制诊断及局部失败保留
 
+2d587c7已推送。干净源码只读复核三份真实原件完成：595f2ee两次A04均valid；
+f4666b0第一次valid、第二次not_executed且整体诊断退出1；A02 r1机制及命令关联valid。
+没有重跑协议或覆盖原报告，A02原clocks失败保持。三进程RSS60492–62268KiB，
+详见reports/2026-12-03-v11-event-mechanisms.md及三份机器结果，不代表168h门禁。
+
 新增LongRunEvidence：四路PCAP先完整连续重组写临时索引，再查询事件局部窗口；
 原日志仅索引不可变原件位置，配置/来源/执行表、四路capture及run_id逐项校验。
 新增v11_event_review只读入口，逐事件保存机制valid/invalid/not_executed；
