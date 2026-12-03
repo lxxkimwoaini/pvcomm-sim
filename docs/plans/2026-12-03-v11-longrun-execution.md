@@ -59,6 +59,13 @@ longrun_services/longrun_events/observable共享读取及只读v11_layer_review�
 observable unknown不作为业务掩码输入。先完成可复用的机器契约和真实原件复核，
 再接正式标签/特征流水线，不提前认证阴性或正式发布。
 
+下一特征接通切片复用features的纯观测窗口生成与既有白名单，旧sample_windows作兼容包装。
+在pipeline/longrun_features及独立只读脚本中，把多事件ServiceFinding与完整独立observable轴
+在特征构造后关联，保存业务/输入掩码及尚未认证的发布状态，禁止调用旧EventLabel绑定规则。
+一次观测遍历投影13/22/39/30列，四模式共用样本ID；按512行写Arrow，输出拒绝覆盖、失败留证。
+冻结判据和全轴摘要须与原分层报告匹配，因果、同伴、持久上下文与边界按生成fixture检查，
+再对真实原件复核兼容窗口及新多事件导出，不改来源/参数或训练算法。
+
 Windows原生SSH已恢复，主机密钥与历史成功连接指纹一致；凭据仅存储于仓库外专用SSH目录。
 WSL未启动。服务器活动旧源码及Web服务保留，新验证使用独立冻结checkout。
 只读资源检查：可用内存约55GiB，/home物理盘约215GiB可用；该值不代替七路长时实测。

@@ -18,6 +18,7 @@ from pvcomm.config.similarity import CalibratedSimilarity, SimilarityPolicy
 from pvcomm.config.weather import HistoricalInput
 from pvcomm.domain.labels import EventLabel
 from pvcomm.domain.validity import ValidityMask, ValidityReview
+from pvcomm.pipeline.longrun_features import MODES as LONGRUN_MODES
 from pvcomm.storage.parquet import APDU_FIELDS, EVENT_FIELDS, OBJECT_FIELDS, PACKET_FIELDS, REQUIRED
 from pvcomm.storage.power_parquet import TABLES as POWER_TABLES
 from pvcomm.storage.retention import RetentionPolicy
@@ -37,6 +38,45 @@ def main() -> int:
         "v11-longrun.schema.json": LongRunConfig.model_json_schema(),
         "v11-validity-mask.schema.json": ValidityMask.model_json_schema(),
         "v11-validity-review.schema.json": ValidityReview.model_json_schema(),
+        "v11-longrun-features.contract.json": {
+            "feature_version": "v11-longrun-features-development-v1",
+            "scope": "single_development_run_not_training_or_release",
+            "formal_release_eligible": False,
+            "mode_columns": LONGRUN_MODES,
+            "identity_column": "sample_id",
+            "scales": {"W10": [10, 1], "W30": [30, 1], "W60": [60, 5]},
+            "label_fields": [
+                "sample_id",
+                "service_label_status",
+                "service_at_end",
+                "service_any",
+                "service_overlap_ratio",
+                "finding_ids",
+                "business_mask_ids",
+                "observable_at_end",
+                "observable_true_overlap_ratio",
+                "observable_unknown_overlap_ratio",
+            ],
+            "index_fields": [
+                "sample_id",
+                "run_id",
+                "station_id",
+                "window_start_utc_ns",
+                "window_end_utc_ns",
+                "scene_end_s",
+                "latest_input_available_at",
+                "m0_m1_input_mask_ids",
+                "m2_input_mask_ids",
+                "evaluation_eligible",
+            ],
+            "rule_fields": ["sample_id", "business_rule"],
+            "availability": "available_at < window_end",
+            "business_state": "at window_end - 1ns; interval union overlap on [start,end)",
+            "observable_state": "independent complete master axis; true/false/unknown",
+            "validity": (
+                "preserve findings; mask business labels and feature dependencies separately"
+            ),
+        },
         "v11-power-stream.schema.json": {
             "$schema": "https://json-schema.org/draft/2020-12/schema",
             "title": "V1.1 physical QC development report with complete external diagnostics",

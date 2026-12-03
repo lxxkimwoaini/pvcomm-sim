@@ -13,7 +13,7 @@ import math
 import sqlite3
 import statistics
 import tempfile
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -339,6 +339,8 @@ def business_features(
     db: Observations,
     station: dict[str, Any],
     end: int,
+    *,
+    dependency_sink: Callable[[str, int, int], None] | None = None,
 ) -> tuple[dict[str, Any], bool]:
     identity = station["station_id"]
     budget = station["telemetry_period_s"] * 2 + 1
@@ -384,6 +386,15 @@ def business_features(
     # not read final findings or simulator outcomes, and is never a model column.
     violation = len(fresh) < len(REQUIRED_IOAS) and grace_plan is None
     command, confirmation = db.command_context(identity, end)
+    if dependency_sink is not None:
+        for context in (*points.values(), active_plan, grace_plan, command, confirmation):
+            if context is not None:
+                available = max(context["available_at"], context.get("ts_event_utc_ns", 0))
+                if available >= end:
+                    raise ValueError("future business context in feature window")
+                # Latest values, silence ages and unconfirmed commands carry state
+                # beyond W. A gap anywhere since their source also needs checking.
+                dependency_sink(identity, available, end)
     if command is not None:
         age = (end - command["sent_utc_ns"]) / 1e9
         features.update(last_target_kw=command["target_kw"], command_age_s=age)
@@ -455,6 +466,43 @@ def sample_windows(
         r["station_id"]: EventLabel.model_validate(r)
         for r in iter_jsonl([root / "labels/v04-label-v3/event_labels.jsonl"])
     }
+    for feature, rule, index in observation_windows(
+        db,
+        record,
+        config,
+        window_s=policy.window_s,
+        step_s=policy.step_s,
+        scale_identity=policy.schema_version == "0.5.1-dataset.1",
+    ):
+        identity = index["station_id"]
+        yield (
+            feature,
+            dict(
+                sample_id=index["sample_id"],
+                **window_label(
+                    labels[identity].findings,
+                    index["window_start_utc_ns"],
+                    index["window_end_utc_ns"],
+                ),
+            ),
+            rule,
+            index,
+        )
+
+
+def observation_windows(
+    db: Observations,
+    record: dict[str, Any],
+    config: dict[str, Any],
+    *,
+    window_s: int,
+    step_s: int,
+    scale_identity: bool = True,
+    include_context_dependencies: bool = False,
+) -> Iterator[tuple[dict[str, Any], dict[str, Any], dict[str, Any]]]:
+    """Only P0/master observations; no labels, fault plan or Oracle inputs."""
+    if (window_s, step_s) not in ((10, 1), (30, 1), (60, 5)):
+        raise ValueError("unregistered observation window scale")
     origin = record["scene_clock"]["start_utc_ns"]
     warmup = int(config["protocol"]["warmup_s"] * 1e9)
     end_run = origin + int(record["duration_s"] * 1e9)
@@ -465,17 +513,36 @@ def sample_windows(
     if len(actual_end) != 1:
         raise ValueError("missing or ambiguous actual business end")
     end_run = min(end_run, actual_end[0])
-    first = origin + warmup + policy.window_s * 10**9
+    first = origin + warmup + window_s * 10**9
     stations = config["protocol"]["stations"]
-    for end in range(first, end_run + 1, policy.step_s * 10**9):
-        start = end - policy.window_s * 10**9
+    for end in range(first, end_run + 1, step_s * 10**9):
+        start = end - window_s * 10**9
         latest_available = db.latest_available(end)
-        business = {s["station_id"]: business_features(db, s, end) for s in stations}
+        dependencies: dict[str, int] = {}
+
+        def retain(
+            station: str,
+            left: int,
+            right: int,
+            *,
+            cursor: int = end,
+            retained: dict[str, int] = dependencies,
+        ) -> None:
+            if right != cursor:
+                raise ValueError("business dependency end differs from its causal cursor")
+            retained[station] = min(retained.get(station, left), left)
+
+        business = {
+            s["station_id"]: business_features(
+                db, s, end, dependency_sink=retain if include_context_dependencies else None
+            )
+            for s in stations
+        }
         for station in stations:
             identity = station["station_id"]
             identity_text = f"{record['run_id']}:{identity}:{end}"
-            if policy.schema_version == "0.5.1-dataset.1":
-                identity_text += f":{policy.window_s}:{policy.step_s}"
+            if scale_identity:
+                identity_text += f":{window_s}:{step_s}"
             sample_id = hashlib.sha256(identity_text.encode()).hexdigest()
             row = traffic_features(db, identity, start, end)
             own, rule = business[identity]
@@ -508,9 +575,14 @@ def sample_windows(
                 scene_end_s=(end - origin) / 1e9,
                 latest_input_available_at=latest_available,
             )
+            if include_context_dependencies:
+                index["context_station_ids"] = [s["station_id"] for s in stations]
+                index["context_dependencies"] = [
+                    dict(station_id=site, start_utc_ns=left, end_utc_ns=end)
+                    for site, left in sorted(dependencies.items())
+                ]
             yield (
                 dict(sample_id=sample_id, **row),
-                dict(sample_id=sample_id, **window_label(labels[identity].findings, start, end)),
                 dict(sample_id=sample_id, business_rule=int(rule)),
                 index,
             )

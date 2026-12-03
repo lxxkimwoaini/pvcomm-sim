@@ -121,3 +121,23 @@ inactive端点的空文件单独列出，必需主站/三RTU/物理/资源来源
 上下文依赖也须按实际来源区间核查，不能用固定W延伸替代状态链检查。
 observable unknown不作为独立业务掩码；已知阳性但恢复截尾不自动抹去已观测阳性。
 完整协议/物理及事件阴性认证仍未完成，formal_release及engineering_gate保持false。
+
+`scripts/v11_longrun_features.py --run-dir <原件> --layers <分层报告> --validity <掩码报告>
+--rules <冻结判据> --scale W10|W30|W60 --output-dir <新目录>`是单开发运行的导出入口，
+不创建训练分区，不调用旧EventLabel或将业务可判定时刻当独立observable。
+`observation_windows`只读取P0及主站观测，`sample_windows`作为旧单事件兼容包装保留。
+多事件ServiceFinding、有效掩码和独立observable轴在特征构造后分别关联。
+原主站时序、判据哈希及全轴摘要必须与分层报告一致；P0解析身份与抓包清单核对，
+派生表完整协议验证仍单列not_certified，不能仅凭解析身份认定质量合格。
+
+`v11-longrun-features-development-v1`按512行写Arrow并流式读回：
+`M0.parquet/M1.parquet/M2.parquet/M2-without-rule-proxies.parquet`分别为13/22/39/30列加sample_id；
+同批样本ID、精确列投影及`available_at < window_end`均读回检查。
+`labels.parquet`保存独立业务状态、区间并集重叠率、finding_ids、业务掩码及三态observable；
+`rules.parquet`的业务规则输出单独保存，不进入特征列。
+`index.parquet`记录窗口、输入截止、M0/M1和M2输入掩码及evaluation_eligible=false。
+M2还检查所有同伴及此前持续业务上下文，早于滑动窗口的未知区间可继续污染持久状态。
+原业务finding不改；observable unknown不抹去有效业务阳性，输入掩码也不制造业务阴性。
+完整原observable区间、冻结判据、分层/掩码报告、输入与输出哈希随导出保存。
+该版本全部样本evaluation_eligible=false，等待完整协议、物理、连续性及发布认证；
+不能通过旧数据集入口直接当正式训练样本。失败保留新不完整目录及error.json，原件不修改。
