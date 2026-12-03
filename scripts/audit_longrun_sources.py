@@ -9,7 +9,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -19,10 +19,11 @@ def digest(path: Path) -> str:
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def inventory(roots: list[Path]) -> dict[str, Any]:
+def inventory(roots: list[Path], retained_date_maps: list[Path] | None = None) -> dict[str, Any]:
     runs: list[dict[str, Any]] = []
     errors: list[dict[str, str]] = []
     occupied: set[str] = set()
+    cloud_realizations: set[tuple[str, int]] = set()
     seen: set[Path] = set()
     for root in roots:
         if not root.is_dir():
@@ -38,6 +39,12 @@ def inventory(roots: list[Path]) -> dict[str, Any]:
                 manifest_path = path.parent / "manifest.json"
                 manifest = json.loads(manifest_path.read_bytes())
                 duration = config["protocol"]["duration_s"]
+                cloud = config.get("cloud_field") or {}
+                if cloud.get("model") == "frozen_correlated_optical_depth_v2":
+                    seed = cloud["correlated"]["seed"]
+                    if type(seed) is not int:
+                        raise ValueError("invalid retained cloud seed")
+                    cloud_realizations.add((cloud["model"], seed))
                 # Reserve the whole configured interval even for partial/failed runs.
                 # This is conservative source exclusion, not claimed actual duration.
                 for station, weather in {
@@ -72,12 +79,45 @@ def inventory(roots: list[Path]) -> dict[str, Any]:
                     )
             except (OSError, ValueError, KeyError, TypeError) as exc:
                 errors.append({"path": str(path), "error": str(exc)})
+    retained = []
+    for path in retained_date_maps or []:
+        try:
+            before = digest(path)
+            raw = json.loads(path.read_bytes())
+            if not isinstance(raw, dict) or not raw:
+                raise ValueError("retained date map must be a nonempty date-to-paths object")
+            for day, members in raw.items():
+                if (
+                    date.fromisoformat(day).isoformat() != day
+                    or not isinstance(members, list)
+                    or not members
+                    or any(not isinstance(member, str) or not member for member in members)
+                ):
+                    raise ValueError("invalid retained date map entry")
+            if digest(path) != before:
+                raise ValueError("retained date map changed during inventory")
+            occupied.update(raw)
+            retained.append(
+                dict(
+                    path=str(path),
+                    sha256=before,
+                    dates=sorted(raw),
+                    original_path_references=sum(len(members) for members in raw.values()),
+                    basis="retained_pre_retirement_date_map_not_new_execution",
+                )
+            )
+        except (OSError, ValueError, TypeError) as exc:
+            errors.append({"path": str(path), "error": str(exc)})
     return {
         "schema_version": "1.1-source-inventory.1",
         "roots": [str(r) for r in roots],
         "occupied_dates": sorted(occupied),
         "sources": runs,
         "errors": errors,
+        "retained_date_maps": retained,
+        "cloud_realizations": [
+            dict(model=model, seed=seed) for model, seed in sorted(cloud_realizations)
+        ],
         "retired_or_remote_evidence_reconciliation_required": True,
         "production_freeze_allowed": False,
     }
@@ -86,8 +126,9 @@ def inventory(roots: list[Path]) -> dict[str, Any]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("roots", nargs="+", type=Path)
+    parser.add_argument("--retained-date-map", action="append", type=Path, default=[])
     args = parser.parse_args()
-    report = inventory(args.roots)
+    report = inventory(args.roots, args.retained_date_map)
     print(json.dumps(report, ensure_ascii=False, indent=2))
     return 1 if report["errors"] else 0
 

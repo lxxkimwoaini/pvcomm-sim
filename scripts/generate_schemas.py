@@ -10,6 +10,7 @@ from pvcomm.config.dataset import DatasetPolicy
 from pvcomm.config.faults import FaultScenarioConfig
 from pvcomm.config.lab import V01Config
 from pvcomm.config.longrun import LongRunConfig
+from pvcomm.config.longrun_plan import DraftPlanSpecification
 from pvcomm.config.multisite import V03Config
 from pvcomm.config.pairs import PairConfig
 from pvcomm.config.power import V02Config
@@ -36,6 +37,7 @@ def main() -> int:
         "v05-dataset.schema.json": DatasetPolicy.model_json_schema(),
         "v01-lab.schema.json": V01Config.model_json_schema(),
         "v11-longrun.schema.json": LongRunConfig.model_json_schema(),
+        "v11-plan-request.schema.json": DraftPlanSpecification.model_json_schema(),
         "v11-validity-mask.schema.json": ValidityMask.model_json_schema(),
         "v11-validity-review.schema.json": ValidityReview.model_json_schema(),
         "v11-joint-validity.schema.json": JointValidityReview.model_json_schema(),

@@ -201,3 +201,20 @@ M2还检查所有同伴及此前持续业务上下文，早于滑动窗口的未
 不是任意命令可执行的保证。真实协议结果和运行时前置条件仍须独立审核。
 报告保留输入与来源文件SHA256、源码身份、完整逐命令状态及采样信息，
 `production_freeze_allowed=false`；本切片不证明完整配额、日期隔离、排程容量或正式门禁。
+
+
+## 完整生产草案及静态核算
+
+`1.1-plan-request.1`的`status`仅允许draft，明确8个成员A1–A7/B、
+UTC有效日界、独立event_seed/cloud_seed、allocation_seed和来源盘点字节哈希。
+A1–A4/train、A5/validation、A6–A7/test及B/supplementary_test角色固定。
+生成器使用单独记录的60秒启动预热，所有实际读取源小时及UTC日期包含启动边界；
+该启动设置不是已冻结生产参数。原1.1-longrun.1单运行schema与正式执行保护保持。
+
+`v11-production-plan-audit-v1`输出144行逐组合/分区/档位核对、正常业务配比、
+完整来源边界和每日任务容量。`qualifying_normal_control_ids`要求同一物理条件及
+完整事务观察区间无全系统故障；合法解除限发或重复小幅目标可保留但不凑配额。
+`predicted_legal_rejection_ids`单列，`control_task_ids`及命令前后状态保留完整清单。
+`plan_canonical_sha256`将状态链报告绑定到准确计划语义，文件哈希另行保留。
+全部报告明确static/offline语义，`production_freeze_allowed`和
+`engineering_gate_complete`仍false；这些字段不表示实际执行、实际恢复或实际阳性。
