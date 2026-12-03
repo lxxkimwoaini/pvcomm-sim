@@ -40,7 +40,7 @@ class EvidenceIndex:
         self.connection.execute("PRAGMA temp_store=FILE")
         self.connection.execute(
             "CREATE TABLE records (ordinal INTEGER PRIMARY KEY, identity TEXT UNIQUE NOT NULL, "
-            "source_path TEXT NOT NULL, group_id INTEGER NOT NULL, station_id TEXT, "
+            "source_path TEXT NOT NULL, group_id INTEGER NOT NULL, station_id TEXT, run_id TEXT, "
             "event_type TEXT, mono_ns INTEGER, utc_ns INTEGER, ioa, valid_point INTEGER, "
             "payload TEXT, byte_offset INTEGER, byte_count INTEGER, row_sha256 BLOB)"
         )
@@ -117,15 +117,16 @@ class EvidenceIndex:
             raise ValueError("record location belongs to another source")
         try:
             self.connection.execute(
-                "INSERT INTO records(identity,source_path,group_id,station_id,"
+                "INSERT INTO records(identity,source_path,group_id,station_id,run_id,"
                 "event_type,mono_ns,utc_ns,ioa,valid_point,payload,"
                 "byte_offset,byte_count,row_sha256) "
-                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (
                     identity,
                     path,
                     group,
                     station,
+                    row.get("run_id"),
                     row.get("event_type"),
                     row.get("solved_mono_ns", row.get("model_mono_ns", row.get("ts_mono_ns"))),
                     row.get(
@@ -150,6 +151,9 @@ class EvidenceIndex:
         )
         self.connection.execute(
             "CREATE INDEX time_rows ON records(group_id,station_id,mono_ns,ordinal)"
+        )
+        self.connection.execute(
+            "CREATE INDEX availability_rows ON records(group_id,utc_ns,ordinal)"
         )
         self.connection.execute(
             "CREATE INDEX point_time_rows ON records"
@@ -204,14 +208,16 @@ class EvidenceRows(Sequence[dict[str, Any]]):
         order_by: Literal["ordinal", "mono_ns"] = "ordinal",
         start_mono_ns: int | None = None,
         end_mono_ns: int | None = None,
+        include_context: bool = True,
     ) -> None:
         if order_by not in ("ordinal", "mono_ns"):
             raise ValueError("unsupported evidence order")
         self.database, self.group, self.station = index, group, station
         self.event_types, self.order_by = event_types, order_by
         self.start_mono_ns, self.end_mono_ns = start_mono_ns, end_mono_ns
+        self.include_context = include_context
 
-    def for_station(self, station: str) -> "EvidenceRows":
+    def for_station(self, station: str, *, include_context: bool | None = None) -> "EvidenceRows":
         return EvidenceRows(
             self.database,
             self.group,
@@ -220,6 +226,7 @@ class EvidenceRows(Sequence[dict[str, Any]]):
             order_by=self.order_by,
             start_mono_ns=self.start_mono_ns,
             end_mono_ns=self.end_mono_ns,
+            include_context=self.include_context if include_context is None else include_context,
         )
 
     def for_types(self, *event_types: str) -> "EvidenceRows":
@@ -231,6 +238,7 @@ class EvidenceRows(Sequence[dict[str, Any]]):
             order_by=self.order_by,
             start_mono_ns=self.start_mono_ns,
             end_mono_ns=self.end_mono_ns,
+            include_context=self.include_context,
         )
 
     def selection(self) -> tuple[str, tuple[object, ...]]:
@@ -238,7 +246,9 @@ class EvidenceRows(Sequence[dict[str, Any]]):
         parameters: list[object] = [self.group]
         # Lifecycle/coverage records have no station and apply to every view.
         if self.station is not None:
-            conditions.append("(station_id=? OR station_id IS NULL)")
+            conditions.append(
+                "(station_id=? OR station_id IS NULL)" if self.include_context else "station_id=?"
+            )
             parameters.append(self.station)
         if self.event_types:
             conditions.append(f"event_type IN ({','.join('?' for _ in self.event_types)})")
@@ -253,6 +263,37 @@ class EvidenceRows(Sequence[dict[str, Any]]):
 
     def ordering(self) -> str:
         return "ordinal" if self.order_by == "ordinal" else "mono_ns,ordinal"
+
+    @staticmethod
+    def _time_column(time_key: str) -> str:
+        if time_key not in ("ts_mono_ns", "available_at"):
+            raise ValueError("unsupported evidence time coordinate")
+        return "mono_ns" if time_key == "ts_mono_ns" else "utc_ns"
+
+    def time_window(
+        self, run_id: str | None, time_key: str, start: int, end: int
+    ) -> Iterator[dict[str, Any]]:
+        column = self._time_column(time_key)
+        where, parameters = self.selection()
+        cursor = self.database.connection.execute(
+            f"SELECT {RECORD_COLUMNS} FROM records WHERE {where} "
+            f"AND run_id IS ? AND {column}>=? AND {column}<? ORDER BY {column},ordinal",
+            (*parameters, run_id, start, end),
+        )
+        try:
+            for row in cursor:
+                yield self.database.decode(row)
+        finally:
+            cursor.close()
+
+    def time_cutoff(self, run_id: str | None, time_key: str, default: int) -> int:
+        column = self._time_column(time_key)
+        where, parameters = self.selection()
+        value = self.database.connection.execute(
+            f"SELECT max({column}) FROM records WHERE {where} AND run_id IS ?",
+            (*parameters, run_id),
+        ).fetchone()[0]
+        return int(value) if value is not None else default
 
     def valid_points(self, ioa: int, before_utc_ns: int) -> Iterator[dict[str, Any]]:
         """Stable availability order, exact station, and one decoded point at a time."""

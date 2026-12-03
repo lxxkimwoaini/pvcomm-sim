@@ -9,49 +9,69 @@ from __future__ import annotations
 
 from bisect import bisect_left
 from collections import Counter
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Sequence
 from typing import Any
+
+from pvcomm.storage.evidence_index import EvidenceRows
 
 
 class _RunTimeIndex:
     """One construction per source; queries retain only a command's time interval."""
 
     def __init__(self, rows: Iterable[dict[str, Any]], time_key: str) -> None:
+        self.source = rows if isinstance(rows, EvidenceRows) else None
+        self.time_key = time_key
         self.rows: dict[str | None, list[dict[str, Any]]] = {}
+        self.times: dict[str | None, list[int]] = {}
+        if self.source is not None:
+            return
         for row in rows:
             self.rows.setdefault(row.get("run_id"), []).append(row)
-        self.times: dict[str | None, list[int]] = {}
         for run_id, own in self.rows.items():
             own.sort(key=lambda r: r[time_key])
             self.times[run_id] = [r[time_key] for r in own]
 
     def window(self, run_id: str | None, start: int, end: int) -> list[dict[str, Any]]:
+        if self.source is not None:
+            return list(self.source.time_window(run_id, self.time_key, start, end))
         times = self.times.get(run_id, [])
         return self.rows.get(run_id, [])[bisect_left(times, start) : bisect_left(times, end)]
 
     def cutoff(self, run_id: str | None, default: int) -> int:
+        if self.source is not None:
+            return self.source.time_cutoff(run_id, self.time_key, default)
         times = self.times.get(run_id, [])
         return times[-1] if times else default
 
 
 def audit_commands(
-    master: list[dict[str, Any]],
-    terminal: list[dict[str, Any]],
-    objects: list[dict[str, Any]],
+    master: Sequence[dict[str, Any]],
+    terminal: Sequence[dict[str, Any]],
+    objects: Sequence[dict[str, Any]],
     station_id: str,
     common_address: int,
     address: str,
     reachable_power: Callable[[float, dict[str, Any]], float | None] | None = None,
 ) -> list[dict[str, Any]]:
-    own = [r for r in master if r.get("station_id") == station_id]
+    own = (
+        master.for_station(station_id, include_context=False)
+        if isinstance(master, EvidenceRows)
+        else [r for r in master if r.get("station_id") == station_id]
+    )
     commands = sorted(
-        (r for r in own if r["event_type"] == "master_command_sent"),
+        own.for_types("master_command_sent")
+        if isinstance(own, EvidenceRows)
+        else (r for r in own if r["event_type"] == "master_command_sent"),
         key=lambda r: r["ts_mono_ns"],
     )
     ids = Counter(r["task_id"] for r in commands)
     master_index = _RunTimeIndex(own, "ts_mono_ns")
     terminal_index = _RunTimeIndex(
-        (
+        terminal.for_station(station_id, include_context=False).for_types(
+            "terminal_command_accepted", "terminal_command_rejected"
+        )
+        if isinstance(terminal, EvidenceRows)
+        else (
             r
             for r in terminal
             if r.get("station_id") == station_id
@@ -60,7 +80,9 @@ def audit_commands(
         "ts_mono_ns",
     )
     wire_index = _RunTimeIndex(
-        (r for r in objects if r.get("ca") == common_address and r.get("type_id") == 50),
+        objects
+        if isinstance(objects, EvidenceRows)
+        else (r for r in objects if r.get("ca") == common_address and r.get("type_id") == 50),
         "available_at",
     )
     following_commands: dict[int, dict[str, Any]] = {}

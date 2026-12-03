@@ -13,8 +13,10 @@ from typing import Any
 
 from pvcomm.config.lab import load_v01_config
 from pvcomm.domain.power import POWER_STATE_SOURCES
+from pvcomm.pipeline.dataset import code_record
 from pvcomm.pipeline.iec104_parser import PARSER_VERSION
 from pvcomm.qc.commands import audit_commands
+from pvcomm.storage.evidence_index import EvidenceIndex, EvidenceRows
 from pvcomm.storage.hashing import file_sha256
 from pvcomm.storage.parquet import read_jsonl
 
@@ -22,6 +24,11 @@ REFERENCE = "f4666b0d4194922b4a9aa1b61009faf32d222563"
 
 
 def evaluate(root: Path) -> dict[str, Any]:
+    with EvidenceIndex(root) as evidence:
+        return evaluate_indexed(root, evidence)
+
+
+def evaluate_indexed(root: Path, evidence: EvidenceIndex) -> dict[str, Any]:
     reference_bytes = subprocess.check_output(
         ["git", "show", f"{REFERENCE}:src/pvcomm/qc/commands.py"]
     )
@@ -35,6 +42,27 @@ def evaluate(root: Path) -> dict[str, Any]:
     objects_path = root / f"parsed/{PARSER_VERSION}/iec104_objects.jsonl"
     objects = read_jsonl([objects_path])
     states = read_jsonl(sorted((root / "truth").glob("electrical_state*.jsonl")))
+    sources = (
+        sorted((root / "observed").glob("master_events*.jsonl")),
+        sorted((root / "truth").glob("terminal_events*.jsonl")),
+        [objects_path],
+    )
+    for group, paths in enumerate(sources):
+        ordinal = 0
+        for path in paths:
+            for row, location in evidence.file_records(path):
+                if row.get("run_id") != manifest["run_id"]:
+                    raise ValueError("cross-run evidence")
+                evidence.add(
+                    f"{group}:{ordinal}",
+                    path.relative_to(root).as_posix(),
+                    group,
+                    row.get("station_id"),
+                    row,
+                    location=location,
+                )
+                ordinal += 1
+    evidence.freeze()
     results = {}
     for index, station in enumerate(config.stations):
         physical = sorted(
@@ -69,7 +97,15 @@ def evaluate(root: Path) -> dict[str, Any]:
         expected = old_audit(*args)
         reference_s = time.monotonic() - before
         before = time.monotonic()
-        actual = audit_commands(*args)
+        actual = audit_commands(
+            EvidenceRows(evidence, 0),
+            EvidenceRows(evidence, 1),
+            EvidenceRows(evidence, 2),
+            station.station_id,
+            station.common_address,
+            manifest["network"]["addresses"][index],
+            reachable,
+        )
         results[station.station_id] = dict(
             exact_equal=actual == expected,
             commands=len(actual),
@@ -86,6 +122,8 @@ def evaluate(root: Path) -> dict[str, Any]:
         real_protocol_rerun=False,
         full_engineering_gate=False,
         stress_168h=False,
+        source="independent_memory_reference_versus_immutable_offset_windows",
+        **code_record(),
     )
 
 

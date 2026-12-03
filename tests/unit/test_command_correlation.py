@@ -1,10 +1,13 @@
 """Synthetic event fixtures only; no manufactured simulation evidence."""
 
+import tracemalloc
+from pathlib import Path
 from typing import Any
 
 import pytest
 
 from pvcomm.qc.commands import audit_commands
+from pvcomm.storage.evidence_index import EvidenceIndex, EvidenceRows
 
 
 def fixture() -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
@@ -273,3 +276,72 @@ def test_superseded_command_does_not_become_missing_feedback_violation() -> None
     first = audit(data)[0]
     assert first["execution_end_mono_ns_exclusive"] < first["execution_deadline_mono_ns"]
     assert first["outcome"] == "incomplete_or_ambiguous"
+
+
+@pytest.mark.parametrize("missing", [None, "accept", "ack", "response", "power"])
+def test_disk_command_windows_equal_memory_for_repeats_and_missing_evidence(
+    tmp_path: Path, missing: str | None
+) -> None:
+    data = fixture()
+    if missing == "accept":
+        data[1].pop(0)
+    elif missing == "ack":
+        data[2].pop(1)
+    elif missing in ("response", "power"):
+        data[0].pop(1 if missing == "response" else 3)
+    # Two independent runs reuse the same task IDs and monotonic range.
+    for group in data:
+        for row in group:
+            row["run_id"] = "first"
+        group.extend(dict(r, run_id="second") for r in list(group))
+    data[0].append(dict(event_type="master_business_finished", run_id="first", ts_mono_ns=10**15))
+    with EvidenceIndex(tmp_path) as index:
+        for group_id, rows in enumerate(data):
+            for ordinal, row in enumerate(rows):
+                index.add(
+                    f"{group_id}:{ordinal}", "synthetic", group_id, row.get("station_id"), row
+                )
+        index.freeze()
+        actual = audit_commands(
+            EvidenceRows(index, 0), EvidenceRows(index, 1), EvidenceRows(index, 2), "PV01", 1, "rtu"
+        )
+        assert actual == audit(data)
+
+
+def test_disk_command_queries_do_not_materialize_station_history(tmp_path: Path) -> None:
+    data = fixture()
+    with EvidenceIndex(tmp_path) as index:
+        for group, rows in enumerate(data):
+            for ordinal, row in enumerate(rows):
+                index.add(f"{group}:{ordinal}", "synthetic", group, row.get("station_id"), row)
+        for i in range(20000):
+            index.add(
+                f"history:{i}",
+                "synthetic",
+                0,
+                "PV01",
+                dict(
+                    event_type="master_observed_point",
+                    station_id="PV01",
+                    ts_mono_ns=-20000 + i,
+                    value=0,
+                    ioa=1001,
+                    payload="x" * 256,
+                ),
+            )
+        index.freeze()
+        tracemalloc.start()
+        try:
+            actual = audit_commands(
+                EvidenceRows(index, 0),
+                EvidenceRows(index, 1),
+                EvidenceRows(index, 2),
+                "PV01",
+                1,
+                "rtu",
+            )
+            peak = tracemalloc.get_traced_memory()[1]
+        finally:
+            tracemalloc.stop()
+        assert actual == audit(data)
+        assert peak < 2 * 1024**2
