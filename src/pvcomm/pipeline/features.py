@@ -88,6 +88,8 @@ def finite_number(value: object) -> float | None:
 class Observations:
     def __init__(self, database: Path) -> None:
         self.connection = sqlite3.connect(database)
+        self.connection.execute("PRAGMA cache_size=-8192")
+        self.connection.execute("PRAGMA temp_store=FILE")
         self.connection.execute("CREATE TABLE r(kind TEXT, station TEXT, ts INTEGER, detail TEXT)")
 
     def close(self) -> None:
@@ -124,18 +126,49 @@ class Observations:
             if row["event_type"] in MASTER_TYPES:
                 ts = max(row["available_at"], row["ts_event_utc_ns"])
                 self.insert("master", row.get("station_id", ""), ts, row)
-        self.connection.execute("CREATE INDEX query_r ON r(kind,station,ts)")
-        self.connection.execute("CREATE INDEX availability_r ON r(ts)")
-        self.connection.execute(
-            "CREATE INDEX context_r ON r(station,ts) WHERE kind='master' "
-            "AND json_extract(detail,'$.event_type')!='master_observed_point'"
-        )
-        self.connection.execute(
-            "CREATE INDEX point_r ON r(station,json_extract(detail,'$.ioa'),ts DESC) "
-            "WHERE kind='master' AND json_extract(detail,'$.event_type')='master_observed_point'"
-        )
+        self.create_indexes()
         self.connection.commit()
         return config
+
+    def create_indexes(self) -> None:
+        self.connection.execute("CREATE INDEX IF NOT EXISTS query_r ON r(kind,station,ts)")
+        self.connection.execute("CREATE INDEX IF NOT EXISTS availability_r ON r(ts)")
+        self.connection.execute(
+            "CREATE INDEX IF NOT EXISTS context_r ON r("
+            "station,json_extract(detail,'$.event_type'),ts DESC) WHERE kind='master'"
+        )
+        self.connection.execute(
+            "CREATE INDEX IF NOT EXISTS point_r "
+            "ON r(station,json_extract(detail,'$.ioa'),ts DESC) "
+            "WHERE kind='master' AND json_extract(detail,'$.event_type')='master_observed_point'"
+        )
+        for event_type, name, keys, predicate in (
+            (
+                "master_command_sent",
+                "command_value_r",
+                "connection_epoch,ioa,target_kw",
+                "",
+            ),
+            (
+                "master_command_confirmation",
+                "confirmation_task_r",
+                "task_id,connection_epoch",
+                "AND json_type(detail,'$.matched')='true'",
+            ),
+            (
+                "master_command_confirmation",
+                "confirmation_value_r",
+                "connection_epoch,ioa,target_kw",
+                "AND json_type(detail,'$.matched')='false'",
+            ),
+        ):
+            columns = ",".join(f"json_extract(detail,'$.{k}')" for k in keys.split(","))
+            self.connection.execute(
+                f"CREATE INDEX IF NOT EXISTS {name} ON r(station,{columns},ts DESC) "
+                f"WHERE kind='master' AND json_extract(detail,'$.event_type')='{event_type}' "
+                + predicate
+            )
+        self.connection.execute("ANALYZE")
 
     def insert(self, kind: str, station: str, timestamp: int, row: dict[str, Any]) -> None:
         self.connection.execute(
@@ -158,8 +191,7 @@ class Observations:
         ]
 
     def master(self, station: str, end: int) -> list[dict[str, Any]]:
-        # Keep only state-changing context across the whole history. Point values
-        # are retrieved through indexed last-value queries instead of full scans.
+        # Retained reference interface; window extraction uses bounded queries below.
         return [
             json.loads(row[0])
             for row in self.connection.execute(
@@ -168,6 +200,83 @@ class Observations:
                 (station, end),
             )
         ]
+
+    def maintenance(self, station: str, end: int, *, grace: bool) -> dict[str, Any] | None:
+        right = "json_extract(detail,'$.window_end_utc_ns')"
+        if grace:
+            right += "+CAST(json_extract(detail,'$.recovery_deadline_s')*1000000000 AS INTEGER)"
+        row = self.connection.execute(
+            "SELECT detail FROM r WHERE kind='master' AND station=? AND ts<? "
+            "AND json_extract(detail,'$.event_type')='master_maintenance_plan' "
+            "AND json_extract(detail,'$.available_at')"
+            "<=json_extract(detail,'$.window_start_utc_ns') "
+            f"AND json_extract(detail,'$.window_start_utc_ns')<=? AND {right}>? "
+            "ORDER BY ts DESC,rowid DESC LIMIT 1",
+            (station, end, end - 1, end - 1),
+        ).fetchone()
+        return json.loads(row[0]) if row else None
+
+    def command_context(
+        self, station: str, end: int
+    ) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
+        row = self.connection.execute(
+            "SELECT detail FROM r WHERE kind='master' AND station=? AND ts<? "
+            "AND json_extract(detail,'$.event_type')='master_command_sent' "
+            "ORDER BY ts DESC,rowid DESC LIMIT 1",
+            (station, end),
+        ).fetchone()
+        if row is None:
+            return None, None
+        command = json.loads(row[0])
+        epoch = command.get("connection_epoch")
+        reply = self.connection.execute(
+            "SELECT detail FROM r WHERE kind='master' AND station=? AND ts<? "
+            "AND json_extract(detail,'$.event_type')='master_command_confirmation' "
+            "AND json_type(detail,'$.matched')='true' "
+            "AND json_extract(detail,'$.task_id')=? "
+            "AND json_extract(detail,'$.connection_epoch') IS ? "
+            "ORDER BY ts DESC,rowid DESC LIMIT 1",
+            (station, end, command["task_id"], epoch),
+        ).fetchone()
+        if reply:
+            return command, json.loads(reply[0])
+        target = command["target_kw"]
+        # Widen the indexed range by one ULP; the final subtraction preserves the
+        # original abs(delta)<=0.1 test at floating-point boundaries.
+        args = (
+            station,
+            epoch,
+            command.get("ioa"),
+            math.nextafter(target - 0.1, -math.inf),
+            math.nextafter(target + 0.1, math.inf),
+            target,
+            end,
+        )
+        value_match = (
+            "AND station=? AND json_extract(detail,'$.connection_epoch') IS ? "
+            "AND json_extract(detail,'$.ioa') IS ? "
+            "AND json_extract(detail,'$.target_kw')>=? "
+            "AND json_extract(detail,'$.target_kw')<=? "
+            "AND abs(json_extract(detail,'$.target_kw')-?)<=0.1 AND ts<? "
+        )
+        commands = self.connection.execute(
+            "SELECT 1 FROM r WHERE kind='master' "
+            "AND json_extract(detail,'$.event_type')='master_command_sent' "
+            + value_match
+            + "LIMIT 2",
+            args,
+        ).fetchall()
+        if len(commands) != 1:
+            return command, None
+        late = self.connection.execute(
+            "SELECT detail FROM r WHERE kind='master' "
+            "AND json_extract(detail,'$.event_type')='master_command_confirmation' "
+            "AND json_type(detail,'$.matched')='false' "
+            + value_match
+            + "AND json_extract(detail,'$.available_at')>=? LIMIT 2",
+            (*args, command["sent_utc_ns"]),
+        ).fetchall()
+        return command, json.loads(late[0][0]) if len(late) == 1 else None
 
     def latest_point(self, station: str, ioa: int, end: int) -> dict[str, Any] | None:
         result = self.connection.execute(
@@ -234,31 +343,8 @@ def business_features(
     identity = station["station_id"]
     budget = station["telemetry_period_s"] * 2 + 1
     points = {ioa: db.latest_point(identity, ioa, end) for ioa in (*REQUIRED_IOAS, 1006)}
-    history = db.master(identity, end)
-    plans = [
-        r
-        for r in history
-        if r["event_type"] == "master_maintenance_plan"
-        and r["available_at"] <= r["window_start_utc_ns"]
-    ]
-    active_plan = next(
-        (
-            r
-            for r in reversed(plans)
-            if r["window_start_utc_ns"] <= end - 1 < r["window_end_utc_ns"]
-        ),
-        None,
-    )
-    grace_plan = next(
-        (
-            r
-            for r in reversed(plans)
-            if r["window_start_utc_ns"]
-            <= end - 1
-            < r["window_end_utc_ns"] + int(r["recovery_deadline_s"] * 1e9)
-        ),
-        None,
-    )
+    active_plan = db.maintenance(identity, end, grace=False)
+    grace_plan = db.maintenance(identity, end, grace=True)
     ages: dict[int, float | None] = {}
     values: dict[int, float | None] = {}
     for ioa, point in points.items():
@@ -297,47 +383,14 @@ def business_features(
     # This baseline is independently computed from online observations; it does
     # not read final findings or simulator outcomes, and is never a model column.
     violation = len(fresh) < len(REQUIRED_IOAS) and grace_plan is None
-    commands = [r for r in history if r["event_type"] == "master_command_sent"]
-    if commands:
-        command = commands[-1]  # Later same-point task supersedes attribution.
+    command, confirmation = db.command_context(identity, end)
+    if command is not None:
         age = (end - command["sent_utc_ns"]) / 1e9
         features.update(last_target_kw=command["target_kw"], command_age_s=age)
-        confirmations = [
-            r
-            for r in history
-            if r["event_type"] == "master_command_confirmation"
-            and r.get("matched") is True
-            and r.get("task_id") == command["task_id"]
-            and r.get("connection_epoch") == command.get("connection_epoch")
-        ]
-        # The live tracker expires at its deadline, so a genuine late reply may
-        # have matched=False. Resolve it only when this epoch/point/value has a
-        # single causal command; a repeated setpoint must remain ambiguous.
-        if not confirmations:
-            same_value_commands = [
-                r
-                for r in commands
-                if r.get("connection_epoch") == command.get("connection_epoch")
-                and r.get("ioa") == command.get("ioa")
-                and abs(r["target_kw"] - command["target_kw"]) <= 0.1
-            ]
-            if len(same_value_commands) == 1:
-                late = [
-                    r
-                    for r in history
-                    if r["event_type"] == "master_command_confirmation"
-                    and r.get("matched") is False
-                    and r.get("connection_epoch") == command.get("connection_epoch")
-                    and r.get("ioa") == command.get("ioa")
-                    and abs(r.get("target_kw", math.inf) - command["target_kw"]) <= 0.1
-                    and r["available_at"] >= command["sent_utc_ns"]
-                ]
-                if len(late) == 1:
-                    confirmations = late
-        if not confirmations:
+        if confirmation is None:
             features["confirmation_wait_s"] = age
             violation |= age > command["deadline_ms"] / 1000
-        elif confirmations[-1]["positive_confirmation"] is True:
+        elif confirmation["positive_confirmation"] is True:
             feedback = (
                 all(
                     points[ioa] is not None

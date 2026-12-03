@@ -7,6 +7,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+from pvcomm.qc.experiment import classify_quality
 from pvcomm.qc.power import TOLERANCE, evaluate_power
 from pvcomm.storage.hashing import file_sha256
 
@@ -43,16 +44,29 @@ def main() -> int:
         raise FileExistsError(args.output)
     timings = {}
     before = time.monotonic()
-    reference = evaluate_power(args.run_dir, indexed=False, vectorized=False)
+    reference = evaluate_power(
+        args.run_dir, require_normal_business=False, indexed=False, vectorized=False
+    )
     timings["scalar_in_memory_s"] = time.monotonic() - before
     before = time.monotonic()
-    actual = evaluate_power(args.run_dir, indexed=True, vectorized=True)
+    actual = evaluate_power(
+        args.run_dir, require_normal_business=False, indexed=True, vectorized=True
+    )
     timings["indexed_vectorized_s"] = time.monotonic() - before
     delta = differences(reference, actual)
     result = dict(
         passed=not delta,
         reference_passed=reference["passed"],
         actual_passed=actual["passed"],
+        profile="existing_experiment_quality_not_legacy_fixed_normal_command_script",
+        experiment_quality={
+            name: classify_quality(
+                report["checks"]["independent_protocol_evidence"]["evidence"], report
+            )["passed"]
+            for name, report in (("reference", reference), ("indexed", actual))
+        },
+        reference_failed_checks={k: v for k, v in reference["checks"].items() if not v["passed"]},
+        actual_failed_checks={k: v for k, v in actual["checks"].items() if not v["passed"]},
         tolerance=TOLERANCE,
         differences=delta,
         timings=timings,
