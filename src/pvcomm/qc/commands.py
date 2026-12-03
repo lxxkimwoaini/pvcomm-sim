@@ -7,9 +7,31 @@ may precede the synchronous transmit() return, but never terminal acceptance.
 
 from __future__ import annotations
 
+from bisect import bisect_left
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from typing import Any
+
+
+class _RunTimeIndex:
+    """One construction per source; queries retain only a command's time interval."""
+
+    def __init__(self, rows: Iterable[dict[str, Any]], time_key: str) -> None:
+        self.rows: dict[str | None, list[dict[str, Any]]] = {}
+        for row in rows:
+            self.rows.setdefault(row.get("run_id"), []).append(row)
+        self.times: dict[str | None, list[int]] = {}
+        for run_id, own in self.rows.items():
+            own.sort(key=lambda r: r[time_key])
+            self.times[run_id] = [r[time_key] for r in own]
+
+    def window(self, run_id: str | None, start: int, end: int) -> list[dict[str, Any]]:
+        times = self.times.get(run_id, [])
+        return self.rows.get(run_id, [])[bisect_left(times, start) : bisect_left(times, end)]
+
+    def cutoff(self, run_id: str | None, default: int) -> int:
+        times = self.times.get(run_id, [])
+        return times[-1] if times else default
 
 
 def audit_commands(
@@ -27,12 +49,34 @@ def audit_commands(
         key=lambda r: r["ts_mono_ns"],
     )
     ids = Counter(r["task_id"] for r in commands)
+    master_index = _RunTimeIndex(own, "ts_mono_ns")
+    terminal_index = _RunTimeIndex(
+        (
+            r
+            for r in terminal
+            if r.get("station_id") == station_id
+            and r["event_type"] in ("terminal_command_accepted", "terminal_command_rejected")
+        ),
+        "ts_mono_ns",
+    )
+    wire_index = _RunTimeIndex(
+        (r for r in objects if r.get("ca") == common_address and r.get("type_id") == 50),
+        "available_at",
+    )
+    following_commands: dict[int, dict[str, Any]] = {}
+    next_by_run_ioa: dict[tuple[str | None, int], dict[str, Any]] = {}
+    for i in range(len(commands) - 1, -1, -1):
+        command = commands[i]
+        key = (command.get("run_id"), command["ioa"])
+        if key in next_by_run_ioa:
+            following_commands[i] = next_by_run_ioa[key]
+        next_by_run_ioa[key] = command
     used: set[str] = set()
     results = []
     for index, command in enumerate(commands):
         start = command.get("sent_mono_ns", command["ts_mono_ns"])
         utc = command.get("sent_utc_ns", command["ts_event_utc_ns"])
-        following = next((c for c in commands[index + 1 :] if c["ioa"] == command["ioa"]), None)
+        following = following_commands.get(index)
         ack_end = start + command["deadline_ms"] * 1_000_000
         end = start + command.get("execution_deadline_ms", 10000) * 1_000_000
         confirmation_deadline = ack_end
@@ -44,9 +88,10 @@ def audit_commands(
         utc_ack_end = utc + (ack_end - start)
         target = command["target_kw"]
         run_id = command.get("run_id")
-        own_run = [r for r in own if r.get("run_id") == run_id]
-        terminal_run = [r for r in terminal if r.get("run_id") == run_id]
-        objects_run = [r for r in objects if r.get("run_id") == run_id]
+        cutoff = master_index.cutoff(run_id, start)
+        own_run = master_index.window(run_id, start, max(end, ack_end))
+        terminal_run = terminal_index.window(run_id, start, ack_end)
+        objects_run = wire_index.window(run_id, utc, utc_ack_end)
 
         def same_value(row: dict[str, Any], field: str, target: float = target) -> bool:
             value = row.get(field)
@@ -191,7 +236,6 @@ def audit_commands(
             and bool(wire)
             and bool(negative_response and rejection and negative_ack)
         )
-        cutoff = max((r["ts_mono_ns"] for r in own_run), default=start)
         outcome = (
             "accepted_complete"
             if successful

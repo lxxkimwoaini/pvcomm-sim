@@ -178,6 +178,20 @@ def test_another_run_cannot_supply_missing_transaction_evidence() -> None:
     assert not audit(data)[0]["passed"]
 
 
+def test_another_run_with_overlapping_monotonic_time_cannot_supersede_task() -> None:
+    master, terminal, wire = fixture()
+    # Separate boots/runs can reuse the same monotonic range. Neither run owns
+    # the other's execution boundary, even with the same station and IOA.
+    for rows in (master[4:], terminal[1:], wire[2:]):
+        for record in rows:
+            record["run_id"] = "other-run"
+            for key in ("ts_mono_ns", "ts_event_utc_ns", "available_at"):
+                if key in record:
+                    record[key] -= 5_000_000_000
+                    record[key] += 1
+    assert all(result["passed"] for result in audit((master, terminal, wire)))
+
+
 def test_physical_shortage_uses_reachable_power_only_in_oracle_audit() -> None:
     data = fixture()
     for row in data[0]:
