@@ -371,8 +371,10 @@ def test_a06_association_uses_actual_hold_and_unique_command_evidence(
         "command",
         station_id="PV01",
         dispatch_id="control",
+        task_id="control-task",
         target_kw=20,
         sent_mono_ns=sent * 10**9,
+        sent_utc_ns=UTC + sent * 10**9,
         execution_deadline_ms=14000,
     )
     write_rows(tmp_path / "observed/master_events_fixture.jsonl", [command])

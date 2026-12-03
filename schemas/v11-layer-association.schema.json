@@ -1,0 +1,149 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "association_version": {
+      "const": "v11-layer-association-v1"
+    },
+    "engineering_gate_complete": {
+      "const": false
+    },
+    "events": {
+      "items": {
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "finding_associations": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "association_status": {
+            "enum": [
+              "associated",
+              "ambiguous",
+              "unassociated"
+            ]
+          },
+          "basis": {
+            "enum": [
+              "actual_task_transaction",
+              "verified_effect_onset_overlap",
+              "no_unique_verified_match"
+            ]
+          },
+          "candidate_event_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
+          "exclusive_causation_claimed": {
+            "const": false
+          },
+          "fault_event_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "finding_id": {
+            "type": "string"
+          },
+          "station_id": {
+            "enum": [
+              "PV01",
+              "PV02",
+              "PV03"
+            ]
+          }
+        },
+        "required": [
+          "finding_id",
+          "station_id",
+          "fault_event_id",
+          "candidate_event_ids",
+          "association_status",
+          "basis",
+          "exclusive_causation_claimed"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "formal_release_eligible": {
+      "const": false
+    },
+    "independent_association_audit": {
+      "type": "object"
+    },
+    "mechanism_reviews": {
+      "items": {
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "observable_rules_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "observable_rules_version": {
+      "const": "1.1-observable-rules.1"
+    },
+    "observable_timeline": {
+      "properties": {
+        "full_master_timeline_evaluated": {
+          "const": true
+        },
+        "injection_identity_used_for_observable": {
+          "const": false
+        }
+      },
+      "required": [
+        "full_master_timeline_evaluated",
+        "injection_identity_used_for_observable"
+      ],
+      "type": "object"
+    },
+    "run_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "scope": {
+      "const": "offline_layer_association_development_diagnostic"
+    },
+    "service_evidence": {
+      "type": "object"
+    },
+    "unassociated_positive_finding_ids": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array",
+      "uniqueItems": true
+    },
+    "validity_masks_status": {
+      "const": "not_evaluated"
+    }
+  },
+  "required": [
+    "association_version",
+    "run_id",
+    "service_evidence",
+    "mechanism_reviews",
+    "finding_associations",
+    "independent_association_audit",
+    "events",
+    "observable_timeline",
+    "observable_rules_sha256",
+    "observable_rules_version",
+    "unassociated_positive_finding_ids",
+    "scope",
+    "formal_release_eligible",
+    "engineering_gate_complete",
+    "validity_masks_status"
+  ],
+  "title": "V1.1 development layer association; never a release authorization",
+  "type": "object"
+}

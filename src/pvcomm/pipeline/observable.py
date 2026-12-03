@@ -326,6 +326,24 @@ def iter_observable_intervals(
         yield dict(interval, end_utc_ns=end)
 
 
+def master_observable_rows(root: Path, run_id: str) -> Iterator[dict[str, Any]]:
+    """Merge source order without sorting away wall-clock regressions in a log."""
+
+    def source(path: Path) -> Iterator[dict[str, Any]]:
+        previous = None
+        for row in iter_jsonl([path]):
+            if row.get("run_id") != run_id:
+                raise ValueError("observable source belongs to another run")
+            timestamp = row["available_at"]
+            if previous is not None and timestamp < previous:
+                raise ValueError("observable source has an unmapped clock regression")
+            previous = timestamp
+            yield row
+
+    paths = sorted((root / "observed").glob("master_events*.jsonl"))
+    yield from heapq.merge(*(source(path) for path in paths), key=lambda r: r["available_at"])
+
+
 def export_observable(root: Path, rules_path: Path) -> dict[str, Any]:
     manifest = json.loads((root / "manifest.json").read_bytes())
     if manifest["status"] != "completed":
@@ -334,15 +352,7 @@ def export_observable(root: Path, rules_path: Path) -> dict[str, Any]:
     config = json.loads((root / "effective_config.json").read_bytes())
     periods = {s["station_id"]: s["telemetry_period_s"] for s in config["stations"]}
     source_paths = sorted((root / "observed").glob("master_events*.jsonl"))
-
-    def source(path: Path) -> Iterator[dict[str, Any]]:
-        for row in iter_jsonl([path]):
-            if row.get("run_id") != manifest["run_id"]:
-                raise ValueError("observable source belongs to another run")
-            yield row
-
-    streams = [source(path) for path in source_paths]
-    rows = heapq.merge(*streams, key=lambda r: r["available_at"])
+    rows = master_observable_rows(root, manifest["run_id"])
     origin = manifest["scene_clock"]["start_utc_ns"]
     start = origin + config["warmup_s"] * 10**9
     end = origin + config["duration_s"] * 10**9

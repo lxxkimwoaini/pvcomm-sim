@@ -141,6 +141,13 @@ def audit_event(
     )
     if not journal_integrity(journal, evidence.manifest, event.fault.event_id):
         return dict(result, reason="event_journal_identity_or_clock_invalid")
+    # These are original measured phases, never planned event timestamps.
+    result["actual_phases"] = [
+        {key: r[key] for key in ("event_id", "event_type", "ts_mono_ns", "ts_event_utc_ns")}
+        for r in journal
+        if r["event_type"]
+        in ("apply_verified", "fault_active", "restore_verified", "fault_finished")
+    ]
     applied = [r for r in journal if r["event_type"] == "apply_verified"]
     result["fault_applied"] = bool(applied)
     master, terminal, states = (evidence.window(i, start, end) for i in range(3))
@@ -244,6 +251,10 @@ def audit_event(
         )
         if association_ok:
             command = commands[0]
+            result["actual_command"] = {
+                key: command[key]
+                for key in ("event_id", "task_id", "station_id", "sent_mono_ns", "sent_utc_ns")
+            }
             site = next(
                 s
                 for s in config.background.simulation.protocol.stations
@@ -333,26 +344,33 @@ def assess_longrun_commands(evidence: LongRunEvidence) -> dict[str, dict[str, An
     return assessments
 
 
+def collect_event_reviews(
+    evidence: LongRunEvidence, assessments: dict[str, dict[str, Any]]
+) -> list[dict[str, Any]]:
+    events = []
+    for event in evidence.plan.events:
+        try:
+            events.append(audit_event(evidence, event, assessments))
+        except (ValueError, KeyError, StopIteration) as exc:
+            events.append(
+                dict(
+                    fault_event_id=event.fault.event_id,
+                    station_id=evidence.plan.single_event(event).target_stations()[0],
+                    fault_type=event.fault.fault_type,
+                    mechanism_passed=False,
+                    event_qc_status="invalid",
+                    reason="event_evidence_inconsistent",
+                    error=f"{type(exc).__name__}: {exc}",
+                    service_label_status="not_evaluated",
+                )
+            )
+    return events
+
+
 def evaluate_longrun_events(root: Path) -> dict[str, Any]:
     with LongRunEvidence(root) as evidence:
         assessments = assess_longrun_commands(evidence)
-        events = []
-        for event in evidence.plan.events:
-            try:
-                events.append(audit_event(evidence, event, assessments))
-            except (ValueError, KeyError, StopIteration) as exc:
-                events.append(
-                    dict(
-                        fault_event_id=event.fault.event_id,
-                        station_id=evidence.plan.single_event(event).target_stations()[0],
-                        fault_type=event.fault.fault_type,
-                        mechanism_passed=False,
-                        event_qc_status="invalid",
-                        reason="event_evidence_inconsistent",
-                        error=f"{type(exc).__name__}: {exc}",
-                        service_label_status="not_evaluated",
-                    )
-                )
+        events = collect_event_reviews(evidence, assessments)
         return dict(
             qc_version=VERSION,
             run_id=evidence.run_id,

@@ -35,6 +35,12 @@ gh2.102.0、Node24.14.0、pnpm11.5.1。Git已有正确origin，gh账号lxxkimwoa
 
 ## 已完成的开发与来源检查
 
+阶段一新增关联切片涉及pipeline/longrun_layers、qc/longrun_layers、
+longrun_services/longrun_events/observable共享读取及只读v11_layer_review入口。
+按实际机制和事务关联，不移动业务标签；独立审核遗漏/伪造，保留非计划违约与unknown。
+以生成fixture验证边界和因果读取，再在新干净源码复读595f2ee、f4666b0和A02 r1原件；
+不重启协议、不替代完整时钟/窗口掩码/18组合门禁，A/B保持禁止启动。
+
 Windows原生SSH已恢复，主机密钥与历史成功连接指纹一致；凭据仅存储于仓库外专用SSH目录。
 WSL未启动。服务器活动旧源码及Web服务保留，新验证使用独立冻结checkout。
 只读资源检查：可用内存约55GiB，/home物理盘约215GiB可用；该值不代替七路长时实测。
