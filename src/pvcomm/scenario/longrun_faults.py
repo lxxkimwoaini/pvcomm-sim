@@ -31,6 +31,8 @@ class LongRunFaultController:
         self.offset = 0
         self.latest: dict[tuple[str, int], int] = {}
         self.connections: dict[str, str] = {}
+        self.pending_commands: dict[str, str] = {}
+        self.ambiguous_commands: set[str] = set()
         self.results: dict[str, dict[str, Any]] = {}
 
     def _read_recovery(self) -> None:
@@ -51,8 +53,34 @@ class LongRunFaultController:
                 station = row.get("station_id")
                 if row["event_type"] == "master_connection_state":
                     self.connections[station] = row["state"]
-                elif row["event_type"] == "master_observed_point" and row.get("quality_valid"):
-                    self.latest[station, int(row["ioa"])] = int(row["ts_mono_ns"])
+                    if row["state"] not in ("OPEN", "OPEN_MUTED"):
+                        self.latest = {
+                            key: stamp for key, stamp in self.latest.items() if key[0] != station
+                        }
+                        self.pending_commands.pop(station, None)
+                        self.ambiguous_commands.discard(station)
+                elif row["event_type"] == "master_observed_point":
+                    key = (station, int(row["ioa"]))
+                    if row.get("quality_valid"):
+                        self.latest[key] = int(row["ts_mono_ns"])
+                    else:
+                        self.latest.pop(key, None)
+                elif row["event_type"] == "master_command_sent":
+                    if station in self.pending_commands:
+                        self.ambiguous_commands.add(station)
+                    self.pending_commands[station] = row["task_id"]
+                elif row["event_type"] == "master_command_confirmation":
+                    if row.get("matched") is True and self.pending_commands.get(station) == row.get(
+                        "task_id"
+                    ):
+                        self.pending_commands.pop(station, None)
+                    elif station in self.pending_commands:
+                        self.ambiguous_commands.add(station)
+                elif (
+                    row["event_type"] == "master_command_response"
+                    and row.get("outcome") == "ambiguous_confirmation"
+                ):
+                    self.ambiguous_commands.add(station)
 
     def _recovered(self) -> bool:
         previous = self.previous
@@ -63,6 +91,8 @@ class LongRunFaultController:
         for station in previous.config.target_stations():
             if self.connections.get(station) not in ("OPEN", "OPEN_MUTED"):
                 return False
+            if station in self.pending_commands or station in self.ambiguous_commands:
+                return False
             for ioa in (1001, 1006):
                 stamp = self.latest.get((station, ioa), 0)
                 period = next(
@@ -72,7 +102,11 @@ class LongRunFaultController:
                 )
                 if (
                     stamp <= previous.finished_mono_ns
-                    or time.monotonic_ns() - stamp > (2 * period + 1) * 10**9
+                    # IOA1006 is spontaneous/GI feedback, not periodic. Once
+                    # post-restore feedback arrived, elapsed quiet time does
+                    # not undo recovery. IOA1001 still needs fresh telemetry.
+                    or ioa == 1001
+                    and time.monotonic_ns() - stamp > (2 * period + 1) * 10**9
                 ):
                     return False
         return True

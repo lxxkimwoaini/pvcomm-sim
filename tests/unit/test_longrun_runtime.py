@@ -139,10 +139,14 @@ def test_repeated_terminal_faults_have_independent_control_and_restore_state(
 
 
 @pytest.mark.parametrize("recovered", [True, False])
+@pytest.mark.parametrize("old_setpoint_feedback", [True, False])
+@pytest.mark.parametrize("unresolved_command", [True, False])
 def test_next_fault_is_skipped_without_actual_business_recovery(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     recovered: bool,
+    old_setpoint_feedback: bool,
+    unresolved_command: bool,
 ) -> None:
     config = plan("A01")
     now = [99 * 10**9 + 1]
@@ -184,14 +188,17 @@ def test_next_fault_is_skipped_without_actual_business_recovery(
                 station_id="PV01",
                 ioa=ioa,
                 quality_valid=True,
-                ts_mono_ns=898 * 10**9,
+                ts_mono_ns=(210 if old_setpoint_feedback and ioa == 1006 else 898) * 10**9,
             )
             for ioa in (1001, 1006)
         )
+    if unresolved_command:
+        rows.append(dict(event_type="master_command_sent", station_id="PV01", task_id="pending"))
     evidence.write_text("".join(json.dumps(row) + "\n" for row in rows))
     now[0] = 899 * 10**9 + 1
     supervisor.step()
-    assert supervisor.results["repeat1"]["admitted"] is recovered
-    assert len(supervisor.controllers) == (2 if recovered else 1)
+    allowed = recovered and not unresolved_command
+    assert supervisor.results["repeat1"]["admitted"] is allowed
+    assert len(supervisor.controllers) == (2 if allowed else 1)
     supervisor.close()
     assert (tmp_path / "truth/longrun/execution.json").exists()

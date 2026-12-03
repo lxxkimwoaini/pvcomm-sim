@@ -106,7 +106,8 @@ def evaluate(root: Path) -> dict[str, Any]:
     terminal = list(iter_jsonl(sorted((root / "truth").glob("terminal_events*.jsonl"))))
     events = {}
     for event_id, admission in execution["events"].items():
-        journal = list(iter_jsonl([root / "truth/longrun/events" / event_id / "events.jsonl"]))
+        journal_path = root / "truth/longrun/events" / event_id / "events.jsonl"
+        journal = list(iter_jsonl([journal_path])) if journal_path.exists() else []
         own = [r for r in terminal if r.get("fault_event_id") == event_id]
         lifecycle = {
             kind: sum(r["event_type"] == kind for r in own)
@@ -120,7 +121,12 @@ def evaluate(root: Path) -> dict[str, Any]:
                 for kind in ("fault_active", "fault_finished", "restore_verified")
             )
         )
-        events[event_id] = dict(passed=bool(good), admission=admission, terminal_counts=lifecycle)
+        events[event_id] = dict(
+            passed=bool(good),
+            admission=admission,
+            terminal_counts=lifecycle,
+            journal_present=journal_path.exists(),
+        )
     checks = dict(
         completed_clean=manifest["status"] == "completed" and not manifest["cleanup_errors"],
         independent_parser_equal=signatures_equal,
@@ -151,13 +157,26 @@ def evaluate(root: Path) -> dict[str, Any]:
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--review-run", type=Path)
+    parser.add_argument("--plan", type=Path)
+    parser.add_argument("--weather-dir", type=Path)
+    parser.add_argument("--run-id")
+    args = parser.parse_args()
+    if args.review_run is not None:
+        if any(v is not None for v in (args.plan, args.weather_dir, args.run_id)):
+            parser.error("review does not accept run creation options")
+        report = evaluate(args.review_run)
+        report["manifest_sha256"] = file_sha256(args.review_run / "manifest.json")
+        with args.output.open("x", encoding="utf-8") as stream:
+            stream.write(json.dumps(report, indent=2) + "\n")
+        print(json.dumps(report, indent=2))
+        return 0 if report["passed"] else 1
+    if any(v is None for v in (args.plan, args.weather_dir, args.run_id)):
+        parser.error("new run requires --plan, --weather-dir and --run-id")
     if os.environ.get("PVCOMM_ALLOW_LAB") != "1":
         raise RuntimeError("authorized isolated server lab is required")
-    parser = argparse.ArgumentParser(description=__doc__)
-    for name in ("plan", "output", "weather-dir"):
-        parser.add_argument("--" + name, type=Path, required=True)
-    parser.add_argument("--run-id", required=True)
-    args = parser.parse_args()
     plan = build_plan(args.weather_dir, args.run_id)
     args.plan.mkdir(parents=True, exist_ok=False)
     source = args.plan / "longrun.json"
