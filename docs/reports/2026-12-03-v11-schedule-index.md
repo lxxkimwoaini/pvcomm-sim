@@ -27,6 +27,9 @@ decode仍返回原始哈希行，不更改available_at。维护的下一窗口�
 合成历史仅为代码测试，不进入数据集，不替代真实协议、168h等效压力或七路资源验收。
 
 完整轻量机器报告`v11-schedule-equivalence-20261203.json` SHA256为
-`be434bce0961bf43d3869372ea9a8b81251966ca8a01b8789fafbdbd01765f89`。
+`9d5bcebf096b7eb8ab19bc11041c6980717cc4f56c7d7b19f552a3829fab8aec`。
 服务器完整结果及time-v位于`/home/zy/pvcomm-tools/longrun/schedule-{A01,normal}-45f6f6b.*`。
 阶段一继续，A/B及完整工程门禁尚未完成。
+
+交付字节更正：汇总JSON统一为LF，以上哈希按Git实际保存字节计算。此前文档引用了
+Windows本地CRLF哈希；JSON内容、服务器原件、来源哈希及全部失败结论均未改变。
