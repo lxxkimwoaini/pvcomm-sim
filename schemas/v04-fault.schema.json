@@ -1017,7 +1017,7 @@
           "type": "number"
         },
         "duration_s": {
-          "maximum": 86400,
+          "maximum": 608400,
           "minimum": 5,
           "title": "Duration S",
           "type": "integer"
@@ -1245,7 +1245,7 @@
               }
             ]
           },
-          "maxItems": 120,
+          "maxItems": 2048,
           "title": "Business Schedule",
           "type": "array"
         },
@@ -1254,7 +1254,7 @@
           "items": {
             "$ref": "#/$defs/MaintenanceWindow"
           },
-          "maxItems": 120,
+          "maxItems": 256,
           "title": "Maintenance Windows",
           "type": "array"
         },
@@ -1295,7 +1295,8 @@
         "schema_version": {
           "enum": [
             "0.4-scenario.1",
-            "0.4-scenario.2"
+            "0.4-scenario.2",
+            "0.4-scenario.3"
           ],
           "title": "Schema Version",
           "type": "string"
@@ -1913,7 +1914,10 @@
           "type": "string"
         },
         "source_id": {
-          "const": "NASA_POWER_Hourly_huixian_20240601_30",
+          "enum": [
+            "NASA_POWER_Hourly_huixian_20240601_30",
+            "NASA_POWER_Hourly_huixian_20240701_31"
+          ],
           "title": "Source Id",
           "type": "string"
         },

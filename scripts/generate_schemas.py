@@ -9,6 +9,7 @@ from pvcomm.config.batch import BatchConfig
 from pvcomm.config.dataset import DatasetPolicy
 from pvcomm.config.faults import FaultScenarioConfig
 from pvcomm.config.lab import V01Config
+from pvcomm.config.longrun import LongRunConfig
 from pvcomm.config.multisite import V03Config
 from pvcomm.config.pairs import PairConfig
 from pvcomm.config.power import V02Config
@@ -32,6 +33,7 @@ def main() -> int:
         "foundation.schema.json": FoundationConfig.model_json_schema(),
         "v05-dataset.schema.json": DatasetPolicy.model_json_schema(),
         "v01-lab.schema.json": V01Config.model_json_schema(),
+        "v11-longrun.schema.json": LongRunConfig.model_json_schema(),
         "v02-power.schema.json": V02Config.model_json_schema(),
         "v03-multisite.schema.json": V03Config.model_json_schema(),
         "v04-scenario.schema.json": ScenarioConfig.model_json_schema(),

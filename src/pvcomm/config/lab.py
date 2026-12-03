@@ -71,7 +71,8 @@ class V01Config(V01Contract):
     capture_filter: str = "tcp"
     topology: Literal["loopback", "isolated"] = "loopback"
     interruption: InterruptionConfig | None = None
-    duration_s: Annotated[int, Field(strict=True, ge=5, le=86_400)]
+    # Seven effective days plus at most one hour of separately recorded startup/teardown.
+    duration_s: Annotated[int, Field(strict=True, ge=5, le=608_400)]
     warmup_s: Annotated[int, Field(strict=True, ge=1)]
     command_after_s: Annotated[int, Field(strict=True, ge=1)]
     release_after_s: Annotated[int, Field(strict=True, ge=2)]

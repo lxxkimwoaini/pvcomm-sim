@@ -14,7 +14,13 @@ from pydantic import Field, SerializerFunctionWrapHandler, model_serializer, mod
 from pvcomm.config.lab import Identifier, V01Contract
 from pvcomm.config.maintenance import MaintenanceWindow, StationMaintenance, legacy_maintenance
 from pvcomm.config.multisite import V03Config
-from pvcomm.config.service import MAX_CONFIG_BYTES, UniqueKeyLoader, check_yaml_tree
+from pvcomm.config.service import (
+    MAX_CONFIG_BYTES,
+    MAX_LONGRUN_CONFIG_BYTES,
+    MAX_LONGRUN_CONFIG_NODES,
+    UniqueKeyLoader,
+    check_yaml_tree,
+)
 
 
 class ScheduledTask(V01Contract):
@@ -52,15 +58,15 @@ def canonical_hash(value: object) -> str:
 
 
 class ScenarioConfig(V01Contract):
-    schema_version: Literal["0.4-scenario.1", "0.4-scenario.2"]
+    schema_version: Literal["0.4-scenario.1", "0.4-scenario.2", "0.4-scenario.3"]
     purpose: Literal["normal_scenario_development"]
     source_group_id: Identifier
     pair_id: Identifier | None = None
     normal_scene: Literal["N01", "N02", "N03", "N04", "N05", "N06", "N07", "N08", "N09", "N10"]
     simulation: V03Config
     # Required even when empty: no implicit legacy control commands.
-    business_schedule: Annotated[tuple[BusinessTask, ...], Field(max_length=120)]
-    maintenance_windows: Annotated[tuple[MaintenanceWindow, ...], Field(max_length=120)] = ()
+    business_schedule: Annotated[tuple[BusinessTask, ...], Field(max_length=2048)]
+    maintenance_windows: Annotated[tuple[MaintenanceWindow, ...], Field(max_length=256)] = ()
 
     @model_serializer(mode="wrap")
     def serialize_compatible(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
@@ -95,24 +101,27 @@ class ScenarioConfig(V01Contract):
         if config.protocol.interruption is not None and not config.protocol.interruption.planned:
             raise ValueError("normal scene cannot authorize unplanned interruption")
         stations = {s.station_id: s for s in config.protocol.stations}
-        if self.maintenance_windows and self.schema_version != "0.4-scenario.2":
-            raise ValueError("group maintenance requires scenario contract 0.4-scenario.2")
+        if self.schema_version != "0.4-scenario.3" and (
+            len(self.business_schedule) > 120 or len(self.maintenance_windows) > 120
+        ):
+            raise ValueError("long schedules require scenario contract 0.4-scenario.3")
+        if self.maintenance_windows and self.schema_version == "0.4-scenario.1":
+            raise ValueError("group maintenance requires scenario contract 0.4-scenario.2 or newer")
         if self.maintenance_windows and config.protocol.interruption is not None:
             raise ValueError("explicit and legacy maintenance cannot be combined")
         if len({m.maintenance_id for m in self.maintenance_windows}) != len(
             self.maintenance_windows
         ):
             raise ValueError("maintenance IDs must be unique")
-        maintained: set[str] = set()
+        maintenance_intervals: dict[str, list[tuple[int, int]]] = {s: [] for s in stations}
         for maintenance in self.maintenance_windows:
             selected = set(maintenance.station_ids)
-            if (
-                len(selected) != len(maintenance.station_ids)
-                or not selected.issubset(stations)
-                or selected & maintained
-            ):
-                raise ValueError("unknown, duplicate or repeated maintenance station")
-            maintained.update(selected)
+            if len(selected) != len(maintenance.station_ids) or not selected.issubset(stations):
+                raise ValueError("unknown or duplicate maintenance station")
+            for station in selected:
+                maintenance_intervals[station].append(
+                    (maintenance.start_s, maintenance.start_s + maintenance.duration_s + 15)
+                )
             if maintenance.scope == "region":
                 members = {
                     s for s, site in stations.items() if site.region_id == maintenance.region_id
@@ -128,6 +137,13 @@ class ScenarioConfig(V01Contract):
                 or maintenance.start_s + maintenance.duration_s + 15 >= config.protocol.duration_s
             ):
                 raise ValueError("maintenance requires warmup and complete recovery observation")
+        for intervals in maintenance_intervals.values():
+            ordered_maintenance = sorted(intervals)
+            if any(
+                a[1] > b[0]
+                for a, b in zip(ordered_maintenance, ordered_maintenance[1:], strict=False)
+            ):
+                raise ValueError("same-station maintenance/recovery intervals overlap")
         if len({t.schedule_id for t in self.business_schedule}) != len(self.business_schedule):
             raise ValueError("schedule IDs must be unique")
         windows: dict[str, list[tuple[float, float]]] = {s: [] for s in stations}
@@ -165,12 +181,16 @@ class ScenarioConfig(V01Contract):
 
 
 def load_scenario(path: Path) -> ScenarioConfig:
-    content = path.read_bytes()
-    if len(content) > MAX_CONFIG_BYTES:
+    with path.open("rb") as stream:
+        content = stream.read(MAX_LONGRUN_CONFIG_BYTES + 1)
+    if len(content) > MAX_LONGRUN_CONFIG_BYTES:
         raise ValueError("scenario exceeds maximum size")
     try:
         raw = yaml.load(content.decode("utf-8"), Loader=UniqueKeyLoader)
-        check_yaml_tree(raw)
+        longrun = isinstance(raw, dict) and raw.get("schema_version") == "0.4-scenario.3"
+        if not longrun and len(content) > MAX_CONFIG_BYTES:
+            raise ValueError("legacy scenario exceeds maximum size")
+        check_yaml_tree(raw, budget=[MAX_LONGRUN_CONFIG_NODES] if longrun else None)
         return ScenarioConfig.model_validate(raw)
     except (UnicodeError, yaml.YAMLError, TypeError, ValueError) as exc:
         raise ValueError(f"invalid scenario {path}: {exc}") from exc

@@ -1,6 +1,5 @@
 """Additional Oracle-only Arrow tables; V0.1 six-table contract stays intact."""
 
-import hashlib
 import importlib
 import json
 import tempfile
@@ -8,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from pvcomm.domain.power import POWER_STATE_SOURCES
+from pvcomm.storage.hashing import file_sha256
 from pvcomm.storage.parquet import read_jsonl
 
 VERSION = "parquet-v02-power-v2"
@@ -112,10 +112,7 @@ def export_power_parquet(root: Path) -> dict[str, Any]:
         "version": VERSION,
         "scope": "Oracle",
         "tables": {},
-        "sources": {
-            p.relative_to(root).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
-            for p in sources
-        },
+        "sources": {p.relative_to(root).as_posix(): file_sha256(p) for p in sources},
     }
     destination.parent.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".power-arrow-", dir=destination.parent) as temporary:
@@ -131,7 +128,7 @@ def export_power_parquet(root: Path) -> dict[str, Any]:
                 raise ValueError("power Arrow schema roundtrip mismatch")
             manifest["tables"][name] = {
                 "rows": table.num_rows,
-                "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+                "sha256": file_sha256(path),
             }
         (stage / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
         stage.rename(destination)
@@ -149,7 +146,7 @@ def verify_power_parquet(root: Path) -> bool:
         path = root / relative
         if not path.resolve().is_relative_to(root.resolve()):
             raise ValueError("power source escapes run directory")
-        if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+        if file_sha256(path) != digest:
             return False
     rows = source_rows(root)
     for name, fields in TABLES.items():
@@ -161,7 +158,7 @@ def verify_power_parquet(root: Path) -> bool:
             or table.num_rows != record["rows"]
             or table.num_rows == 0
             or any(table[c].null_count for c in fields)
-            or hashlib.sha256(path.read_bytes()).hexdigest() != record["sha256"]
+            or file_sha256(path) != record["sha256"]
             or not table.equals(
                 pa.Table.from_pylist(rows[name], schema=schema(fields)), check_metadata=True
             )

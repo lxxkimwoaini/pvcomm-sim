@@ -29,6 +29,10 @@ class StationMaintenance:
     def ready_file(self) -> str:
         return f"master.maintenance-{self.maintenance_id}-{self.station_id}.closed"
 
+    @property
+    def resumed_file(self) -> str:
+        return f"terminal.maintenance-{self.maintenance_id}-{self.station_id}.resumed"
+
 
 def legacy_maintenance(config: V01Config) -> tuple[StationMaintenance, ...]:
     event = config.interruption

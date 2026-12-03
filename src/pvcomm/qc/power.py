@@ -18,6 +18,7 @@ from pvcomm.power.spatial_station import SpatialStationSolarModel
 from pvcomm.qc.electrical import classify_feeder
 from pvcomm.qc.performance import records
 from pvcomm.qc.v01 import evaluate_run
+from pvcomm.storage.hashing import file_sha256
 from pvcomm.storage.parquet import read_jsonl
 from pvcomm.storage.power_parquet import verify_power_parquet
 from pvcomm.weather import HistoricalWeather, station_weather
@@ -69,7 +70,7 @@ def evaluate_power(root: Path, *, require_normal_business: bool = True) -> dict[
         )
     source = json.loads((root / "truth/weather/source.json").read_text())
     source_valid = all(
-        hashlib.sha256((root / "truth/weather" / name).read_bytes()).hexdigest() == record["sha256"]
+        file_sha256(root / "truth/weather" / name) == record["sha256"]
         for name, record in source["files"].items()
     )
     check(
@@ -96,7 +97,7 @@ def evaluate_power(root: Path, *, require_normal_business: bool = True) -> dict[
         weather = HistoricalWeather(weather_root / "weather.json", weather_config)
         station_source = json.loads((weather_root / "source.json").read_text())
         if station_source["canonical_sha256"] != weather_config.sha256 or not all(
-            hashlib.sha256((weather_root / name).read_bytes()).hexdigest() == record["sha256"]
+            file_sha256(weather_root / name) == record["sha256"]
             for name, record in station_source["files"].items()
         ):
             raise ValueError("station weather provenance mismatch")

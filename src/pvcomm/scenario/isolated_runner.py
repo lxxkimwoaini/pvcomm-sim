@@ -35,6 +35,7 @@ from pvcomm.network.isolated import IsolatedNetwork
 from pvcomm.network.regional import RegionalNetwork
 from pvcomm.scenario.resources import ResourceSampler
 from pvcomm.storage.events import RunRecorder
+from pvcomm.storage.hashing import file_sha256
 
 
 def run_isolated(
@@ -139,9 +140,7 @@ def run_isolated(
     if scenario is not None:
         manifest["scenario_contract"] = {
             "version": scenario.schema_version,
-            "source_sha256": hashlib.sha256(
-                (root / "truth/scenario/source.yaml").read_bytes()
-            ).hexdigest(),
+            "source_sha256": file_sha256(root / "truth/scenario/source.yaml"),
             "effective_sha256": canonical_hash(scenario.model_dump(mode="json")),
             "plan_sha256": canonical_hash(plan),
             "scope": "Oracle",
@@ -150,7 +149,7 @@ def run_isolated(
         manifest["fault_contract"] = {
             "version": fault.schema_version,
             "scope": "Oracle",
-            "source_sha256": hashlib.sha256(source.read_bytes()).hexdigest(),
+            "source_sha256": file_sha256(source),
             "effective_sha256": canonical_hash(fault.model_dump(mode="json")),
         }
 
@@ -294,8 +293,8 @@ def run_isolated(
         maintenance_events = (
             scenario.expanded_maintenance() if scenario is not None else legacy_maintenance(config)
         )
-        interrupted: set[str] = set()
-        resumed: set[str] = set()
+        interrupted: set[tuple[str, str]] = set()
+        resumed: set[tuple[str, str]] = set()
         while master.poll() is None:
             if fault_controller is not None:
                 fault_controller.step()
@@ -332,6 +331,7 @@ def run_isolated(
                 save_manifest()
             ready = root / "master.ready"
             for event in maintenance_events if ready.exists() else ():
+                maintenance_key = (event.maintenance_id, event.station_id)
                 elapsed = time.monotonic() - float(ready.read_text(encoding="ascii"))
                 index = next(
                     i for i, s in enumerate(config.stations) if s.station_id == event.station_id
@@ -344,9 +344,17 @@ def run_isolated(
                 )
                 if (
                     elapsed >= event.start_s
-                    and event.station_id not in interrupted
+                    and maintenance_key not in interrupted
                     and maintenance_ready
                 ):
+                    stage = root / f"rtu{index + 1}.maintenance.tmp"
+                    stage.write_text(
+                        json.dumps(
+                            {"maintenance_id": event.maintenance_id, "station_id": event.station_id}
+                        ),
+                        encoding="utf-8",
+                    )
+                    stage.replace(root / f"rtu{index + 1}.maintenance.json")
                     worker.send_signal(signal.SIGUSR1)
                     controller.record_event(
                         "terminal_interruption_requested",
@@ -356,18 +364,18 @@ def run_isolated(
                             "maintenance_id": event.maintenance_id,
                         },
                     )
-                    interrupted.add(event.station_id)
+                    interrupted.add(maintenance_key)
                 if (
                     elapsed >= event.start_s + event.duration_s
-                    and event.station_id in interrupted
-                    and event.station_id not in resumed
+                    and maintenance_key in interrupted
+                    and maintenance_key not in resumed
                 ):
                     worker.send_signal(signal.SIGUSR2)
                     controller.record_event(
                         "terminal_recovery_requested",
                         {"station_id": event.station_id, "maintenance_id": event.maintenance_id},
                     )
-                    resumed.add(event.station_id)
+                    resumed.add(maintenance_key)
             time.sleep(0.1)
         if master.returncode:
             raise RuntimeError(f"master returned {master.returncode}; see master.stderr.log")
@@ -383,9 +391,9 @@ def run_isolated(
         if fault_controller is not None:
             try:
                 fault_controller.close()
-                manifest["fault_contract"]["events_sha256"] = hashlib.sha256(
-                    (root / "truth/fault/events.jsonl").read_bytes()
-                ).hexdigest()
+                manifest["fault_contract"]["events_sha256"] = file_sha256(
+                    root / "truth/fault/events.jsonl"
+                )
             except Exception as exc:
                 failures.append(f"fault restoration: {exc}")
         for process in reversed(processes):
@@ -413,7 +421,7 @@ def run_isolated(
                         "path": str(capture.output_path.relative_to(root)),
                         "exit_code": result,
                         "statistics": capture.stats,
-                        "sha256": hashlib.sha256(capture.output_path.read_bytes()).hexdigest()
+                        "sha256": file_sha256(capture.output_path)
                         if capture.output_path.exists()
                         else None,
                     }

@@ -224,7 +224,7 @@ class C104StationEndpoint:
                 self._reporting_mask -= {ioa}
             self._reporting_mask = frozenset(selected)
             if restored:
-                self._install_callbacks()
+                self._install_callbacks(restored_ioas=frozenset(restored))
                 # Publish the current accepted target after recovery; otherwise a
                 # short A06 hold could leave IOA1006 absent until an unrelated GI.
                 self._recovery_feedback.update(restored & {1001, 1006})
@@ -319,7 +319,7 @@ class C104StationEndpoint:
                         while self._next_report_s <= elapsed:
                             self._next_report_s += self.config.telemetry_period_s
 
-    def _install_callbacks(self) -> None:
+    def _install_callbacks(self, *, restored_ioas: frozenset[int] | None = None) -> None:
         c104 = self._c104
 
         def on_command(point: Any, previous_info: Any, message: Any) -> Any:
@@ -377,7 +377,8 @@ class C104StationEndpoint:
                 "return": c104.ResponseState,
             },
         )
-        self.command_point.on_receive(on_command)
+        if restored_ioas is None:
+            self.command_point.on_receive(on_command)
 
         def on_before_power_transmit(point: Any) -> None:
             now = time.monotonic()
@@ -402,8 +403,9 @@ class C104StationEndpoint:
             )
 
         _set_callback_annotations(on_before_power_transmit, {"point": c104.Point, "return": None})
-        self.power_point.on_before_auto_transmit(on_before_power_transmit)
-        self.power_point.on_before_read(on_before_power_transmit)
+        if restored_ioas is None or 1001 in restored_ioas:
+            self.power_point.on_before_auto_transmit(on_before_power_transmit)
+            self.power_point.on_before_read(on_before_power_transmit)
 
         def on_before_status_transmit(point: Any) -> None:
             with self._lock:
@@ -416,8 +418,12 @@ class C104StationEndpoint:
             self.status_point,
             *self.extra_points.values(),
         ):
-            point.on_before_auto_transmit(on_before_status_transmit)
-            point.on_before_read(on_before_status_transmit)
+            if restored_ioas is None or point.io_address in restored_ioas:
+                point.on_before_auto_transmit(on_before_status_transmit)
+                point.on_before_read(on_before_status_transmit)
+
+        if restored_ioas is not None:
+            return
 
         def on_server_send(server: Any, data: bytes) -> None:
             self._record_raw("rtu_send", self.config.station_id, data)
@@ -465,6 +471,7 @@ class C104Master:
         record_raw: RecordRaw,
         station_hosts: dict[str, str] | None = None,
         managed_lifecycle: bool = False,
+        resolve_late_confirmations: bool = False,
     ) -> None:
         c104 = importlib.import_module("c104")
         self._c104 = c104
@@ -485,7 +492,7 @@ class C104Master:
         self._observations: dict[tuple[str, int], tuple[float, float]] = {}
         self._invalid_observations: set[tuple[str, int]] = set()
         self._observation_lock = threading.Lock()
-        self._confirmations = ConfirmationTracker()
+        self._confirmations = ConfirmationTracker(resolve_late=resolve_late_confirmations)
 
     def _install_connection_callbacks(
         self, station_config: V01StationConfig, connection: Any

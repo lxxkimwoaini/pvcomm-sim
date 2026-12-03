@@ -6,7 +6,6 @@ Checks report failures; they do not relabel or delete difficult observations.
 
 from __future__ import annotations
 
-import hashlib
 import json
 import math
 import tempfile
@@ -21,6 +20,7 @@ from pvcomm.domain.power import POWER_STATE_SOURCES
 from pvcomm.pipeline.iec104_parser import PARSER_VERSION
 from pvcomm.qc.commands import audit_commands
 from pvcomm.qc.pcap import read_apdus
+from pvcomm.storage.hashing import file_sha256
 from pvcomm.storage.parquet import read_jsonl, verify_parquet
 
 QC_VERSION = "v01-evidence-v5"
@@ -97,7 +97,7 @@ def evaluate_run(run_dir: Path) -> dict[str, Any]:
     independent: dict[str, dict[str, Any]] = {}
     for capture in captures:
         path = run_dir / capture["path"]
-        actual = hashlib.sha256(path.read_bytes()).hexdigest()
+        actual = file_sha256(path)
         hashes_valid &= actual == capture["sha256"]
         independent[path.stem] = read_apdus(path)
     check("raw_integrity", hashes_valid, {c["path"]: c["sha256"] for c in captures})

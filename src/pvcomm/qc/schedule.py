@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 import subprocess
 import tempfile
@@ -23,13 +22,17 @@ from pvcomm.domain.power import POWER_STATE_SOURCES
 from pvcomm.pipeline.iec104_parser import PARSER_VERSION
 from pvcomm.qc.experiment import evaluate_experiment
 from pvcomm.qc.maintenance import audit_maintenance
+from pvcomm.storage.hashing import file_sha256
 from pvcomm.storage.parquet import read_jsonl
 
 VERSION = "v04-normal-schedule-v2"
 GROUP_VERSION = "v04-normal-schedule-v3"
+LONGRUN_VERSION = "v11-normal-schedule-v1"
 
 
 def version_for(scenario: ScenarioConfig) -> str:
+    if scenario.schema_version == "0.4-scenario.3":
+        return LONGRUN_VERSION
     return GROUP_VERSION if scenario.maintenance_windows else VERSION
 
 
@@ -280,8 +283,7 @@ def qc_schedule(root: Path) -> dict[str, Any]:
     integrity = (
         instantiate_scenario(load_scenario(folder / "source.yaml"), manifest["run_id"]) == scenario
         and canonical_hash(scenario.model_dump(mode="json")) == metadata["effective_sha256"]
-        and hashlib.sha256((folder / "source.yaml").read_bytes()).hexdigest()
-        == metadata["source_sha256"]
+        and file_sha256(folder / "source.yaml") == metadata["source_sha256"]
         and plan == [t.model_dump(mode="json") for t in scenario.expanded_schedule()]
         and canonical_hash(plan) == metadata["plan_sha256"]
         and scenario.simulation.model_dump(mode="json")

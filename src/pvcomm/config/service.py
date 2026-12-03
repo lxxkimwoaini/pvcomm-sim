@@ -13,6 +13,8 @@ from yaml.nodes import MappingNode
 from pvcomm.config.models import FoundationConfig
 
 MAX_CONFIG_BYTES = 128 * 1024
+MAX_LONGRUN_CONFIG_BYTES = 2 * 1024 * 1024
+MAX_LONGRUN_CONFIG_NODES = 131072
 
 
 class ConfigError(ValueError):

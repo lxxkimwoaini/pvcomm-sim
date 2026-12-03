@@ -67,15 +67,20 @@ class Pending:
     deadline_ns: int
     epoch: int
     responses: list[bool]
+    late_responses: int = 0
+    ambiguous: bool = False
 
 
 class ConfirmationTracker:
-    def __init__(self) -> None:
+    def __init__(self, *, resolve_late: bool = False) -> None:
         self.condition = threading.Condition()
         self.epochs: dict[str, int] = {}
         self.connected: dict[str, bool] = {}
         self.quarantined: set[str] = set()
         self.pending: dict[str, Pending] = {}
+        self.expired: dict[str, Pending] = {}
+        self.resolve_late = resolve_late
+        self.consumed: dict[str, set[str]] = {}
 
     def state(self, station: str, state: str) -> None:
         with self.condition:
@@ -85,6 +90,8 @@ class ConfirmationTracker:
                 self.epochs[station] = self.epochs.get(station, 0) + 1
                 self.connected[station] = True
                 self.quarantined.discard(station)
+                self.expired.pop(station, None)
+                self.consumed.pop(station, None)
             self.condition.notify_all()
 
     def begin(
@@ -105,6 +112,8 @@ class ConfirmationTracker:
     def observe(self, station: str, item: Confirmation, now_ns: int) -> str | None:
         with self.condition:
             pending = self.pending.get(station)
+            if pending is None and self.resolve_late:
+                pending = self.expired.get(station)
             if (
                 pending is None
                 or not self.connected.get(station)
@@ -112,9 +121,33 @@ class ConfirmationTracker:
                 or item.common_address != pending.ca
                 or item.ioa != 3001
                 or abs(item.target_kw - pending.target_kw) > 0.1
-                or not pending.start_ns <= now_ns < pending.deadline_ns
+                or now_ns < pending.start_ns
             ):
                 return None
+            if self.resolve_late:
+                consumed = self.consumed.setdefault(station, set())
+                if item.data_hex in consumed or len(consumed) >= 4096:
+                    # A repeated byte-identical response cannot establish a new
+                    # command's identity, including APCI sequence reuse after wrap.
+                    pending.ambiguous = True
+                    self.quarantined.add(station)
+                    self.condition.notify_all()
+                    return None
+                consumed.add(item.data_hex)
+            if now_ns >= pending.deadline_ns:
+                if (
+                    not self.resolve_late
+                    or pending.responses
+                    or pending.late_responses
+                    or pending.ambiguous
+                ):
+                    return None
+                # Only the sole outstanding old transaction can own this reply.
+                # It stays a timeout; receipt merely resolves session quarantine.
+                pending.late_responses += 1
+                self.expired.pop(station, None)
+                self.quarantined.discard(station)
+                return pending.task_id
             pending.responses.append(item.positive)
             self.condition.notify_all()
             return pending.task_id
@@ -126,20 +159,26 @@ class ConfirmationTracker:
             self.condition.wait_for(
                 lambda: (
                     bool(pending.responses)
+                    or pending.ambiguous
                     or not self.connected.get(station)
                     or self.epochs[station] != pending.epoch
                 ),
                 timeout=remaining,
             )
             del self.pending[station]
-            if len(pending.responses) == 1:
+            if len(pending.responses) == 1 and not pending.ambiguous:
                 positive = pending.responses[0]
                 return ("accepted" if positive else "negative_confirmation"), positive
             self.quarantined.add(station)
-            if pending.responses:
+            if pending.responses or pending.ambiguous:
                 return "ambiguous_confirmation", None
             if not self.connected.get(station) or self.epochs[station] != pending.epoch:
                 return "connection_lost", None
+            if self.resolve_late:
+                if pending.late_responses == 1:
+                    self.quarantined.discard(station)
+                else:
+                    self.expired[station] = pending
             # A close after send does not establish delivery/rejection. The
             # sent transaction remains without an effective confirmation.
             return "confirmation_timeout", None

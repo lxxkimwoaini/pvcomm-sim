@@ -1,6 +1,5 @@
 """Independent A02 readback, actual P0/P1 delay and recovery verification."""
 
-import hashlib
 import json
 import statistics
 import subprocess
@@ -20,6 +19,7 @@ from pvcomm.pipeline.iec104_parser import PARSER_VERSION
 from pvcomm.qc.experiment import evaluate_experiment
 from pvcomm.qc.pcap import read_apdus
 from pvcomm.qc.schedule import audit_schedule, normal_transport_quality
+from pvcomm.storage.hashing import file_sha256
 from pvcomm.storage.parquet import read_jsonl
 
 VERSION = "v04-a02-mechanism-v2"
@@ -364,7 +364,7 @@ def evaluate_delay(root: Path) -> dict[str, Any]:
         and contract["scope"] == "Oracle"
         and contract["version"] == config.schema_version
         and all(
-            hashlib.sha256((root / f"truth/fault/{name}").read_bytes()).hexdigest() == contract[key]
+            file_sha256(root / f"truth/fault/{name}") == contract[key]
             for name, key in (("source.yaml", "source_sha256"), ("events.jsonl", "events_sha256"))
         )
         and json.loads((root / "truth/scenario/effective.json").read_bytes())

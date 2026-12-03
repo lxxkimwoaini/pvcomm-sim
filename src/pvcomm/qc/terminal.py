@@ -1,6 +1,5 @@
 """Independent RTU mechanism evidence; injection is not a business label."""
 
-import hashlib
 import json
 import subprocess
 from pathlib import Path
@@ -19,6 +18,7 @@ from pvcomm.qc.experiment import evaluate_experiment
 from pvcomm.qc.maintenance import audit_maintenance
 from pvcomm.qc.pcap import read_apdus
 from pvcomm.qc.schedule import audit_schedule, normal_transport_quality
+from pvcomm.storage.hashing import file_sha256
 from pvcomm.storage.parquet import read_jsonl
 
 VERSION = "v04-terminal-mechanism-v2"
@@ -242,7 +242,7 @@ def evaluate_terminal(root: Path) -> dict[str, Any]:
         and contract["scope"] == "Oracle"
         and contract["version"] == config.schema_version
         and all(
-            hashlib.sha256((root / f"truth/fault/{name}").read_bytes()).hexdigest() == contract[key]
+            file_sha256(root / f"truth/fault/{name}") == contract[key]
             for name, key in (("source.yaml", "source_sha256"), ("events.jsonl", "events_sha256"))
         )
         and json.loads((root / "truth/scenario/effective.json").read_bytes())

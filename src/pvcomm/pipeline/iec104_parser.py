@@ -6,17 +6,19 @@ TShark performs TCP reassembly. XML protocol trees retain multiple APDUs per pac
 
 from __future__ import annotations
 
-import hashlib
 import json
 import math
+import sqlite3
 import subprocess
 import tempfile
 import xml.etree.ElementTree as ET
+from contextlib import closing
 from decimal import Decimal
 from pathlib import Path
-from typing import Any, TextIO
+from typing import IO, Any, TextIO
 
 from pvcomm.config.lab import load_v01_config
+from pvcomm.storage.hashing import file_sha256
 
 PARSER_VERSION = "tshark-pdml-v2"
 
@@ -47,16 +49,22 @@ def _write(stream: TextIO, value: dict[str, Any]) -> None:
     stream.write(json.dumps(value, allow_nan=False) + "\n")
 
 
-def extract_pdml(source: Path, output: Path, run_id: str) -> dict[str, int]:
+def extract_pdml(source: Path | IO[bytes], output: Path, run_id: str) -> dict[str, int]:
     """Extract unfiltered packets and scoped protocol trees into a new directory."""
     output.mkdir(exist_ok=False)
     counts = {"packet_count": 0, "apdu_count": 0, "object_count": 0, "incomplete_apdu_count": 0}
-    capture_times: dict[int, int] = {}
+    # Disk-backed frame references preserve arbitrarily old reassembly dependencies;
+    # evicting a timestamp would make available_at silently non-causal.
+    database = output / ".frame-times.sqlite"
     with (
+        closing(sqlite3.connect(database)) as capture_times,
         (output / "packets.jsonl").open("x", encoding="utf-8") as packets,
         (output / "iec104_apdu.jsonl").open("x", encoding="utf-8") as apdus,
         (output / "iec104_objects.jsonl").open("x", encoding="utf-8") as objects,
     ):
+        capture_times.execute("PRAGMA journal_mode=OFF")
+        capture_times.execute("PRAGMA cache_size=-2048")
+        capture_times.execute("CREATE TABLE frames(frame INTEGER PRIMARY KEY, ts INTEGER NOT NULL)")
         context = ET.iterparse(source, events=("start", "end"))
         _, root = next(context)
         for event, packet in context:
@@ -66,7 +74,8 @@ def extract_pdml(source: Path, output: Path, run_id: str) -> dict[str, int]:
             timestamp = _field(packet, "frame.time_epoch")
             if index is None or timestamp is None:
                 raise ValueError("PDML packet is missing capture identity or time")
-            capture_times[index] = epoch_ns(timestamp)
+            captured_at = epoch_ns(timestamp)
+            capture_times.execute("INSERT INTO frames VALUES (?,?)", (index, captured_at))
             refs = sorted(
                 {
                     index,
@@ -76,13 +85,19 @@ def extract_pdml(source: Path, output: Path, run_id: str) -> dict[str, int]:
                     ),
                 }
             )
-            if any(ref not in capture_times for ref in refs):
-                raise ValueError("reassembly references an unavailable source frame")
+            source_times = []
+            for ref in refs:
+                found = capture_times.execute(
+                    "SELECT ts FROM frames WHERE frame=?", (ref,)
+                ).fetchone()
+                if found is None:
+                    raise ValueError("reassembly references an unavailable source frame")
+                source_times.append(int(found[0]))
             record = {
                 "run_id": run_id,
                 "capture_id": "primary",
                 "packet_index": index,
-                "ts_capture_utc_ns": capture_times[index],
+                "ts_capture_utc_ns": captured_at,
                 "src_ip": _field(packet, "ip.src"),
                 "dst_ip": _field(packet, "ip.dst"),
                 "src_port": _integer(packet, "tcp.srcport"),
@@ -115,7 +130,7 @@ def extract_pdml(source: Path, output: Path, run_id: str) -> dict[str, int]:
                     "recv_seq": _integer(protocol, "iec60870_104.rx"),
                     "u_function": _integer(protocol, "iec60870_104.utype"),
                     "source_frame_refs": refs,
-                    "available_at": max(capture_times[ref] for ref in refs),
+                    "available_at": max(source_times),
                     "parse_status": status,
                     "type_id": _integer(asdu, "iec60870_asdu.typeid") if asdu is not None else None,
                     "cot": _integer(asdu, "iec60870_asdu.causetx") if asdu is not None else None,
@@ -163,6 +178,7 @@ def extract_pdml(source: Path, output: Path, run_id: str) -> dict[str, int]:
                     raise ValueError("TShark object structure does not match ASDU object count")
             packet.clear()
             root.clear()
+    database.unlink()
     return counts
 
 
@@ -195,15 +211,33 @@ def parse_run(run_dir: Path) -> dict[str, Any]:
     )
     with tempfile.TemporaryDirectory(prefix=".parse-", dir=destination.parent) as temp:
         work = Path(temp)
-        with (work / "capture.pdml").open("wb") as stream:
-            result = subprocess.run(command, stdout=stream, stderr=subprocess.PIPE, check=False)
-        if result.returncode:
-            raise RuntimeError(f"TShark failed: {result.stderr.decode(errors='replace')[-2000:]}")
+        # Stderr is a bounded-memory file sink, preventing a blocked pipe while
+        # stdout is consumed incrementally. Never materialize the full PDML XML.
+        with (work / "tshark.stderr.log").open("w+b") as errors:
+            process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=errors)
+            try:
+                assert process.stdout is not None
+                counts = extract_pdml(process.stdout, work / "tables", config.run_id)
+                process.stdout.close()
+                result = process.wait()
+                if result:
+                    errors.seek(max(0, errors.seek(0, 2) - 2000))
+                    raise RuntimeError(f"TShark failed: {errors.read().decode(errors='replace')}")
+            finally:
+                if process.stdout is not None:
+                    process.stdout.close()
+                if process.poll() is None:
+                    process.terminate()
+                    try:
+                        process.wait(timeout=5)
+                    except subprocess.TimeoutExpired:
+                        process.kill()
+                        process.wait(timeout=5)
         summary = {
             "run_id": config.run_id,
             "parser_version": PARSER_VERSION,
-            "pcap_sha256": hashlib.sha256(pcap.read_bytes()).hexdigest(),
-            **extract_pdml(work / "capture.pdml", work / "tables", config.run_id),
+            "pcap_sha256": file_sha256(pcap),
+            **counts,
         }
         (work / "tables/summary.json").write_text(
             json.dumps(summary, indent=2) + "\n", encoding="utf-8"

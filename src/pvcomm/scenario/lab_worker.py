@@ -121,6 +121,7 @@ def main() -> None:
             endpoint.start()
             (root / f"{args.role}.ready").touch(exist_ok=False)
             active = True
+            active_maintenance: dict[str, str] = {}
             next_tick = time.monotonic()
             while not stop.wait(0.05):
                 if terminal_fault is not None:
@@ -130,19 +131,39 @@ def main() -> None:
                     while next_tick <= time.monotonic():
                         next_tick += power.electrical_step_s
                 if paused.is_set() and active:
+                    control = root / f"{args.role}.maintenance.json"
+                    active_maintenance = (
+                        json.loads(control.read_bytes()) if control.exists() else {}
+                    )
+                    if active_maintenance and (
+                        set(active_maintenance) != {"maintenance_id", "station_id"}
+                        or active_maintenance["station_id"] != config.stations[index].station_id
+                    ):
+                        raise ValueError("cross-station maintenance handshake")
                     endpoint.stop()
                     active = False
                     recorder.record_event(
-                        "terminal_suspended", {"station_id": config.stations[index].station_id}
+                        "terminal_suspended",
+                        {"station_id": config.stations[index].station_id, **active_maintenance},
                     )
-                    (root / f"{args.role}.suspended").touch(exist_ok=False)
+                    (root / f"{args.role}.suspended").touch(exist_ok=True)
                 elif not paused.is_set() and not active:
                     endpoint.start()
                     active = True
                     recorder.record_event(
-                        "terminal_resumed", {"station_id": config.stations[index].station_id}
+                        "terminal_resumed",
+                        {"station_id": config.stations[index].station_id, **active_maintenance},
                     )
-                    (root / f"{args.role}.resumed").touch(exist_ok=False)
+                    if active_maintenance:
+                        resumed_file = (
+                            "terminal.maintenance-"
+                            + active_maintenance["maintenance_id"]
+                            + "-"
+                            + active_maintenance["station_id"]
+                            + ".resumed"
+                        )
+                        (root / resumed_file).touch(exist_ok=False)
+                    (root / f"{args.role}.resumed").touch(exist_ok=True)
         else:
             scenario = None
             if explicit_scenario:
@@ -170,6 +191,9 @@ def main() -> None:
                     )
                 ),
                 managed_lifecycle=isinstance(power, V03Config),
+                resolve_late_confirmations=(
+                    scenario is not None and scenario.schema_version == "0.4-scenario.3"
+                ),
             )
             endpoint.start()
             endpoint.wait_until_open()
@@ -229,12 +253,7 @@ def main() -> None:
                         wait_until(maintenance_event.start_s + maintenance_event.duration_s)
                         # Laboratory process lifecycle ordering, like initial rtu.ready.
                         # No electrical state or future response is read into observations.
-                        index = next(
-                            i
-                            for i, site in enumerate(config.stations, 1)
-                            if site.station_id == maintenance_event.station_id
-                        )
-                        resumed = root / f"rtu{index}.resumed"
+                        resumed = root / maintenance_event.resumed_file
                         resume_deadline = (
                             start + maintenance_event.start_s + maintenance_event.duration_s + 15
                         )

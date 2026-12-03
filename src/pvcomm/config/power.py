@@ -24,7 +24,10 @@ class CloudShadow(V01Contract):
 
 
 class WeatherConfig(V01Contract):
-    source_id: Literal["NASA_POWER_Hourly_huixian_20240601_30"]
+    source_id: Literal[
+        "NASA_POWER_Hourly_huixian_20240601_30",
+        "NASA_POWER_Hourly_huixian_20240701_31",
+    ]
     directory: str
     sha256: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
     source_start: datetime

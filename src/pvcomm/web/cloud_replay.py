@@ -16,6 +16,7 @@ from pvcomm.config.power import CloudShadow
 from pvcomm.config.spatial import CloudField, ComponentArray
 from pvcomm.domain.power import POWER_STATE_SOURCES
 from pvcomm.power.array import module_layout
+from pvcomm.storage.hashing import file_sha256
 from pvcomm.storage.parquet import iter_jsonl
 from pvcomm.web.observation_index import ObservationIndex
 from pvcomm.web.runs import Nanoseconds, RunSnapshot
@@ -292,7 +293,7 @@ def cloud_replay(root: Path, snapshot: RunSnapshot) -> CloudReplay:
                 history=_display_history(visible),
             )
         )
-    hashes["power_config.json"] = hashlib.sha256(safe("power_config.json").read_bytes()).hexdigest()
+    hashes["power_config.json"] = file_sha256(safe("power_config.json"))
     return CloudReplay(
         run_key=snapshot.run_key,
         cursor_utc_ns=snapshot.cursor_utc_ns,

@@ -428,7 +428,7 @@
           "type": "number"
         },
         "duration_s": {
-          "maximum": 86400,
+          "maximum": 608400,
           "minimum": 5,
           "title": "Duration S",
           "type": "integer"
@@ -643,7 +643,10 @@
           "type": "string"
         },
         "source_id": {
-          "const": "NASA_POWER_Hourly_huixian_20240601_30",
+          "enum": [
+            "NASA_POWER_Hourly_huixian_20240601_30",
+            "NASA_POWER_Hourly_huixian_20240701_31"
+          ],
           "title": "Source Id",
           "type": "string"
         },

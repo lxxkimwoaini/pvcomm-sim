@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import shutil
 import time
 from dataclasses import asdict
@@ -30,6 +31,13 @@ def append_snapshot(path: Path, value: dict[str, Any]) -> None:
     encoded = json.dumps(value, allow_nan=False) + "\n"
     if len(encoded.encode("utf-8")) > MAX_SNAPSHOT_BYTES:
         raise ValueError("IPC snapshot exceeds maximum size")
+    if os.name == "posix":
+        # Each station/feeder owns one IPC path. Immutable full physical evidence
+        # is separately recorded by RunRecorder; this file is only the latest state.
+        stage = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+        stage.write_text(encoded, encoding="utf-8")
+        stage.replace(path)
+        return
     with path.open("a", encoding="utf-8") as stream:
         stream.write(encoded)
         stream.flush()

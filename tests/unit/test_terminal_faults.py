@@ -282,7 +282,7 @@ def test_partial_registration_failure_can_be_restored(monkeypatch: pytest.Monkey
         ("status_point", 2001),
     ):
         setattr(endpoint, attr, points[ioa])
-    monkeypatch.setattr(endpoint, "_install_callbacks", lambda: None)
+    monkeypatch.setattr(endpoint, "_install_callbacks", lambda **_: None)
     with pytest.raises(RuntimeError, match="suspend"):
         endpoint.set_reporting_mask(frozenset((1001, 1002)))
     assert endpoint._reporting_mask == {1001}

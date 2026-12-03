@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 import subprocess
 import tempfile
@@ -17,6 +16,7 @@ from pvcomm.qc.experiment import evaluate_experiment
 from pvcomm.qc.fault_fragments import account_control_gaps
 from pvcomm.qc.pcap import read_apdus
 from pvcomm.qc.socket_audit import account_socket_quality, audit_unobserved_tests
+from pvcomm.storage.hashing import file_sha256
 from pvcomm.storage.parquet import read_jsonl
 
 VERSION = "v04-a01-mechanism-v5"
@@ -277,10 +277,8 @@ def evaluate_fault(root: Path) -> dict[str, Any]:
         and contract["version"] == config.schema_version
         and contract["scope"] == "Oracle"
         and canonical_hash(config.model_dump(mode="json")) == contract["effective_sha256"]
-        and hashlib.sha256((root / "truth/fault/source.yaml").read_bytes()).hexdigest()
-        == contract["source_sha256"]
-        and hashlib.sha256((root / "truth/fault/events.jsonl").read_bytes()).hexdigest()
-        == contract["events_sha256"]
+        and file_sha256(root / "truth/fault/source.yaml") == contract["source_sha256"]
+        and file_sha256(root / "truth/fault/events.jsonl") == contract["events_sha256"]
         and json.loads((root / "truth/scenario/effective.json").read_bytes())
         == config.background.model_dump(mode="json")
         and json.loads((root / "power_config.json").read_bytes())

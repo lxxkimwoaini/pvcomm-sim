@@ -16,6 +16,7 @@ def audit_maintenance(
 ) -> dict[str, Any]:
     start = manifest["scene_clock"]["start_utc_ns"]
     result = {}
+    multiple = scenario.schema_version == "0.4-scenario.3"
     stations = {s.station_id: s for s in scenario.simulation.protocol.stations}
     for event in scenario.expanded_maintenance():
         if not event.planned:
@@ -23,25 +24,53 @@ def audit_maintenance(
         begin = start + event.start_s * 10**9
         end = begin + event.duration_s * 10**9
         deadline = end + 15 * 10**9
-        own = [r for r in master if r.get("station_id") == event.station_id]
-        plans = [r for r in own if r["event_type"] == "master_maintenance_plan"]
+        next_begin = min(
+            (
+                start + other.start_s * 10**9
+                for other in scenario.expanded_maintenance()
+                if other.station_id == event.station_id and other.start_s > event.start_s
+            ),
+            default=2**63 - 1,
+        )
+        own = [
+            r
+            for r in master
+            if r.get("station_id") == event.station_id
+            and (not multiple or r["available_at"] < next_begin)
+        ]
+        plans = [
+            r
+            for r in own
+            if r["event_type"] == "master_maintenance_plan"
+            and (not multiple or r.get("maintenance_id") == event.maintenance_id)
+        ]
         suspended = [
             r
             for r in terminal
-            if r.get("station_id") == event.station_id and r["event_type"] == "terminal_suspended"
+            if r.get("station_id") == event.station_id
+            and r["event_type"] == "terminal_suspended"
+            and (not multiple or r.get("maintenance_id") == event.maintenance_id)
         ]
         resumed = [
             r
             for r in terminal
-            if r.get("station_id") == event.station_id and r["event_type"] == "terminal_resumed"
+            if r.get("station_id") == event.station_id
+            and r["event_type"] == "terminal_resumed"
+            and (not multiple or r.get("maintenance_id") == event.maintenance_id)
         ]
-        closed = [r for r in own if r["event_type"] == "master_maintenance_connection_closed"]
+        closed = [
+            r
+            for r in own
+            if r["event_type"] == "master_maintenance_connection_closed"
+            and (not multiple or begin <= r["available_at"] < end)
+        ]
         opened = [
             r
             for r in own
             if r["event_type"] == "master_connection_state"
             and r["state"] == "OPEN"
             and r["available_at"] >= end
+            and (not multiple or r["available_at"] < next_begin)
         ]
         valid_plan = bool(
             len(plans) == 1
@@ -67,6 +96,7 @@ def audit_maintenance(
             and not r.get("negative_confirm")
             and not r.get("test_flag")
             and r["available_at"] >= end
+            and (not multiple or r["available_at"] < next_begin)
         ]
         observations = {}
         for ioa in (1001, 1006):
@@ -101,7 +131,8 @@ def audit_maintenance(
             for cot in (7, 10)
             if any(r["cot"] == cot for r in gi)
         }
-        result[event.station_id] = dict(
+        identity = f"{event.maintenance_id}:{event.station_id}" if multiple else event.station_id
+        result[identity] = dict(
             passed=valid_plan
             and lifecycle
             and physics
@@ -109,6 +140,7 @@ def audit_maintenance(
             authorized_plan_valid=valid_plan,
             lifecycle_valid=lifecycle,
             maintenance_id=event.maintenance_id,
+            station_id=event.station_id,
             planned_interval_utc_ns=[begin, end],
             recovery_deadline_utc_ns=deadline,
             connection_recovered_utc_ns=opened[0]["available_at"] if opened else None,
@@ -126,8 +158,22 @@ def audit_maintenance(
             protocol_apdu_refs=[r["apdu_id"] for r in gi],
             business_event_refs=[r["event_id"] for r in observations.values() if r],
         )
+    by_station = {}
+    for station_id in stations:
+        entries = [r for r in result.values() if r["station_id"] == station_id]
+        if len(entries) == 1:
+            by_station[station_id] = entries[0]
+        elif entries:
+            by_station[station_id] = dict(
+                passed=all(r["passed"] for r in entries),
+                business_recovered_within_deadline=all(
+                    r["business_recovered_within_deadline"] for r in entries
+                ),
+                event_keys=[k for k, r in result.items() if r["station_id"] == station_id],
+            )
     return dict(
         passed=all(r["passed"] for r in result.values()),
-        stations=result,
+        stations=by_station,
+        **({"events": result} if multiple else {}),
         scope="authorized_plan_and_recovery_evidence_not_service_labels",
     )
