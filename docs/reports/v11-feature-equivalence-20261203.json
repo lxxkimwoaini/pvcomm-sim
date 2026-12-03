@@ -1,0 +1,16 @@
+{
+  "passed": true,
+  "checked_station_cursors": 855,
+  "differences": [],
+  "timings": {
+    "reference_s": 0.17190507025225088,
+    "indexed_s": 0.1915299670654349
+  },
+  "reference_code": "70964d6a639dd55c50524efffa211881e8e26db2",
+  "run_manifest_sha256": "85e16f9473032e0d2b625247258c340eb1eebc8162985d09272fb0d83d936866",
+  "feature_contract_changed": false,
+  "real_protocol_rerun": false,
+  "stress_168h": false,
+  "code_version": "76f8bacdebe910964c33aadb59066b50e0b3d348",
+  "code_dirty": false
+}

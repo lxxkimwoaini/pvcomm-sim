@@ -1,9 +1,9 @@
 """Fail-closed resolution of pre-write TESTFR attempts, never wire events or labels."""
 
-import hashlib
 import json
 import re
 from collections import defaultdict, deque
+from collections.abc import Iterator
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -11,6 +11,7 @@ from typing import Any
 from pvcomm.capture.socket_audit import VERSION
 from pvcomm.qc.pcap import read_capture_apdus
 from pvcomm.qc.v01 import _raw_messages
+from pvcomm.storage.hashing import file_sha256
 from pvcomm.storage.parquet import read_jsonl
 
 TESTFR_ACT = "680443000000"
@@ -19,7 +20,13 @@ SEND = re.compile(r'^, "((?:\\x[0-9a-f]{2})+)", (\d+), [^,]+, NULL, 0\) = (-?\d+
 RETURN = re.compile(r"^\)?(?:, SHUT_RDWR\))? = (-?\d+)(?: (\w+).*)?$")
 
 
-def read_socket_calls(root: Path, manifest: dict[str, Any]) -> list[dict[str, Any]]:
+def iter_socket_calls(root: Path, manifest: dict[str, Any]) -> Iterator[dict[str, Any]]:
+    """Validate every owned file; keep at most one bounded syscall line in memory.
+
+    The iterator must be exhausted before accepting any result, including when
+    only a short event interval is retained. A bad tail/hash outside that event
+    still invalidates the audit.
+    """
     contract = manifest["socket_audit"]
     expected = {"master", *(f"rtu{i}" for i in range(1, len(manifest["network"]["rtus"]) + 1))}
     if not (
@@ -31,7 +38,7 @@ def read_socket_calls(root: Path, manifest: dict[str, Any]) -> list[dict[str, An
     ):
         raise ValueError("socket audit contract or worker identities disagree")
     paths = []
-    calls = []
+    sends: set[str] = set()
     for item in contract["files"]:
         path = root / item["path"]
         role = item["role"]
@@ -42,17 +49,12 @@ def read_socket_calls(root: Path, manifest: dict[str, Any]) -> list[dict[str, An
             or path.is_symlink()
         ):
             raise ValueError("socket audit path is outside its owned worker evidence")
-        content = path.read_bytes()
-        lines = content.decode("utf-8").splitlines()
-        if (
-            hashlib.sha256(content).hexdigest() != item["sha256"]
-            or not lines
-            or "+++ exited with 0 +++" not in lines[-1]
-            or item["trace_exit_code"] != 0
-        ):
+        if file_sha256(path) != item["sha256"] or item["trace_exit_code"] != 0:
             raise ValueError("socket audit hash or completion disagrees")
         paths.append(path.resolve())
-        for index, line in enumerate(lines, 1):
+        last = ""
+        for index, line in enumerate(_socket_lines(path), 1):
+            last = line
             match = PREFIX.fullmatch(line)
             if match is None:
                 if "sendto(" in line or "<... sendto resumed>" in line:
@@ -80,16 +82,52 @@ def read_socket_calls(root: Path, manifest: dict[str, Any]) -> list[dict[str, An
             else:
                 returned, error = result.groups()
             row.update(returned=int(returned), error=error)
-            calls.append(row)
+            if operation == "sendto":
+                sends.add(role)
+            yield row
+        if "+++ exited with 0 +++" not in last:
+            raise ValueError("socket audit hash or completion disagrees")
     actual = {p.resolve() for p in (root / "truth/socket_audit").glob("*") if p.is_file()}
     if len(paths) != len(set(paths)) or set(paths) != actual:
         raise ValueError("socket audit file inventory disagrees")
     for role, worker in contract["workers"].items():
         if (root / f"truth/socket_audit/{role}.{worker['worker_pid']}").resolve() not in actual:
             raise ValueError("socket audit omits an owned main worker")
-        if not any(c["role"] == role and c["operation"] == "sendto" for c in calls):
+        if role not in sends:
             raise ValueError("socket audit omits owned worker TCP sends")
-    return sorted(calls, key=lambda r: (r["ts_utc_ns"], r["evidence_ref"]))
+
+
+def _socket_lines(path: Path) -> Iterator[str]:
+    # -s 65535 with -xx is < 1 MiB including syscall metadata. Do not permit
+    # corrupt evidence to allocate an unbounded line before rejecting it.
+    maximum = 1024 * 1024
+    with path.open("rb") as stream:
+        while line := stream.readline(maximum + 1):
+            if len(line) > maximum:
+                raise ValueError("socket audit line exceeds the evidence bound")
+            yield line.decode("utf-8").rstrip("\r\n")
+
+
+def read_socket_calls(root: Path, manifest: dict[str, Any]) -> list[dict[str, Any]]:
+    """Retained short-evidence interface; event QC uses socket_call_window."""
+    return sorted(
+        iter_socket_calls(root, manifest), key=lambda r: (r["ts_utc_ns"], r["evidence_ref"])
+    )
+
+
+def socket_call_window(
+    root: Path, manifest: dict[str, Any], start: int, end: int
+) -> tuple[list[dict[str, Any]], int]:
+    if start >= end:
+        raise ValueError("invalid socket evidence interval")
+    calls = []
+    count = 0
+    for row in iter_socket_calls(root, manifest):
+        count += 1
+        if start <= row["ts_utc_ns"] < end:
+            calls.append(row)
+    calls.sort(key=lambda r: (r["ts_utc_ns"], r["evidence_ref"]))
+    return calls, count
 
 
 def account_socket_quality(experiment: dict[str, Any], socket_evidence: dict[str, Any]) -> None:
@@ -182,8 +220,10 @@ def audit_unobserved_tests(
     root: Path, events: list[dict[str, Any]], targets: tuple[str, ...]
 ) -> dict[str, Any]:
     manifest = json.loads((root / "manifest.json").read_bytes())
+    start = next(r["ts_event_utc_ns"] for r in events if r["event_type"] == "fault_active")
+    end = min(r["ts_event_utc_ns"] for r in events if r["event_type"] == "restore_requested")
     try:
-        calls = read_socket_calls(root, manifest)
+        calls, call_count = socket_call_window(root, manifest, start, end)
     except (OSError, KeyError, ValueError, TypeError) as exc:
         return {"passed": False, "error": str(exc)}
     queues: dict[tuple[str, str, str], deque[dict[str, Any]]] = defaultdict(deque)
@@ -204,8 +244,6 @@ def audit_unobserved_tests(
         if queue:
             queue.popleft()
     extras = [r for queue in queues.values() for r in queue]
-    start = next(r["ts_event_utc_ns"] for r in events if r["event_type"] == "fault_active")
-    end = min(r["ts_event_utc_ns"] for r in events if r["event_type"] == "restore_requested")
     result = resolve_test_attempts(
         extras,
         calls,
@@ -215,6 +253,6 @@ def audit_unobserved_tests(
     )
     return {
         **result,
-        "syscall_count": len(calls),
+        "syscall_count": call_count,
         "scope": "A01_TESTFR_only_not_application_or_received_frames",
     }

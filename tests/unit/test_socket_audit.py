@@ -7,7 +7,12 @@ from typing import Any
 import pytest
 
 from pvcomm.capture.socket_audit import VERSION, SocketAudit
-from pvcomm.qc.socket_audit import account_socket_quality, read_socket_calls, resolve_test_attempts
+from pvcomm.qc.socket_audit import (
+    account_socket_quality,
+    read_socket_calls,
+    resolve_test_attempts,
+    socket_call_window,
+)
 
 
 def fixture() -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
@@ -157,6 +162,39 @@ def test_parser_checks_hash_paths_inventory_and_completion(tmp_path: Path) -> No
     manifest["socket_audit"]["files"][0]["path"] = "../outside.100"
     with pytest.raises(ValueError, match="outside"):
         read_socket_calls(tmp_path, manifest)
+
+
+def test_event_window_streams_all_files_and_retains_half_open_interval(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    manifest = manifest_fixture(tmp_path)
+    expected = read_socket_calls(tmp_path, manifest)
+
+    def no_full_read(_path: Path) -> bytes:
+        raise AssertionError("socket evidence must not use read_bytes")
+
+    monkeypatch.setattr(Path, "read_bytes", no_full_read)
+    selected, total = socket_call_window(tmp_path, manifest, 13_000_000_000, 13_010_000_000)
+    assert total == 3 and selected == expected[1:2]
+    assert socket_call_window(tmp_path, manifest, 1, 2) == ([], 3)
+
+
+def test_bad_tail_outside_selected_event_is_not_ignored(tmp_path: Path) -> None:
+    manifest = manifest_fixture(tmp_path)
+    path = tmp_path / manifest["socket_audit"]["files"][0]["path"]
+    path.write_text(path.read_text().replace("exited with 0", "killed by SIGTERM"))
+    manifest["socket_audit"]["files"][0]["sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
+    with pytest.raises(ValueError, match="completion"):
+        socket_call_window(tmp_path, manifest, 1, 2)
+
+
+def test_corrupt_unbounded_socket_line_is_rejected(tmp_path: Path) -> None:
+    manifest = manifest_fixture(tmp_path)
+    path = tmp_path / manifest["socket_audit"]["files"][0]["path"]
+    path.write_bytes(b"x" * (1024 * 1024 + 1))
+    manifest["socket_audit"]["files"][0]["sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
+    with pytest.raises(ValueError, match="bound"):
+        socket_call_window(tmp_path, manifest, 1, 2)
 
 
 def test_unlisted_file_and_missing_main_worker_fail_closed(tmp_path: Path) -> None:
