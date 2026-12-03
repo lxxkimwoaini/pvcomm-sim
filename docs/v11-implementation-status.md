@@ -4,7 +4,9 @@
 
 新多事件特征开发入口：纯观测窗口与标签后关联，业务/observable/输入有效性分开，
 四模式13/22/39/30列共用样本ID；512行Arrow及完整投影/因果索引读回，全部正式eligible=false。
-保留旧sample_windows兼容包装，fixed58acf3a真实完整窗口等价及新原件导出待执行。
+保留旧sample_windows兼容包装，fixed58acf3a训练A01三尺度完整窗口等价通过；
+重复A04三尺度和A02 r1 W30四模式实际导出/读回通过，旧时钟不足使全部eligible=false，
+详见reports/2026-12-03-v11-longrun-features.md，不替代168h预算或正式发布。
 普通788项，后续新增游标边界并完成11项专项，双平台mypy302文件和Ruff/schema通过。
 
 时钟/掩码切片：逐原文件时钟覆盖、局部漂移包络及不能定位的全运行隔离；
