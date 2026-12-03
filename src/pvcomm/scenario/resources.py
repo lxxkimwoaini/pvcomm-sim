@@ -6,7 +6,7 @@ import time
 from pathlib import Path
 
 from pvcomm.clock import ClockOrigin
-from pvcomm.power.runtime import append_snapshot
+from pvcomm.storage.jsonl import append_record
 
 
 class ResourceSampler:
@@ -46,7 +46,7 @@ class ResourceSampler:
         )
         anchor = ClockOrigin.capture()
         mono = anchor.ts_mono_ns
-        append_snapshot(
+        append_record(
             self.root / "resources.jsonl",
             {
                 "ts_mono_ns": mono,

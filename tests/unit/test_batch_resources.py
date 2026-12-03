@@ -71,7 +71,51 @@ def test_sampler_reads_compact_projection_instead_of_large_manifest(
     sampler.sampler = cast(ResourceSampler, SimpleNamespace(sample=lambda _pids: None))
     sampler.samples, sampler.peak = 0, {}
     monkeypatch.setattr("pvcomm.scenario.batch_resources.descendants", lambda _pid: [])
+    stamps = iter([100, 200])
+    monkeypatch.setattr(
+        "pvcomm.scenario.batch_resources.time",
+        SimpleNamespace(monotonic_ns=lambda: next(stamps), time_ns=lambda: 1000),
+    )
     sampler.sample()
     assert sampler.samples == 1
     record = json.loads((measurement / "storage.jsonl").read_bytes())
     assert record["active_bytes"] == 0 and record["free_bytes"] > 0
+    sampler.sample()
+    records = [
+        json.loads(line) for line in (measurement / "storage.jsonl").read_bytes().splitlines()
+    ]
+    assert sampler.samples == 2 and len(records) == 2
+    assert records[0] == record
+    assert records[1]["ts_mono_ns"] > records[0]["ts_mono_ns"]
+
+
+def test_resource_sampler_retains_prior_samples_and_clock_anchors(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import json
+    from types import SimpleNamespace
+
+    from pvcomm.clock import ClockOrigin
+    from pvcomm.qc.clock import audit_clock_records
+    from pvcomm.scenario import resources
+
+    # Synthetic /proc bookkeeping only; the real Linux sampler is checked separately.
+    monkeypatch.setattr(resources, "sys", SimpleNamespace(platform="linux"))
+    monkeypatch.setattr(resources, "os", SimpleNamespace(getpid=lambda: -1))
+    clock = iter([10.0, 10.5, 11.0, 12.0])
+    monkeypatch.setattr(resources, "time", SimpleNamespace(monotonic=lambda: next(clock)))
+    origin = ClockOrigin(100_000_000_000, 0, 1)
+    anchors = iter(
+        ClockOrigin(100_000_000_000 + i * 1_000_000_000, i * 1_000_000_000, 1) for i in (10, 11, 12)
+    )
+    monkeypatch.setattr(resources, "ClockOrigin", SimpleNamespace(capture=lambda: next(anchors)))
+    sampler = resources.ResourceSampler(tmp_path, origin)
+    for _ in range(4):
+        sampler.sample([])
+    records = [
+        json.loads(line) for line in (tmp_path / "resources.jsonl").read_bytes().splitlines()
+    ]
+    assert len(records) == 3
+    assert records[0]["cpu_percent_one_core"] is None
+    assert records[-1]["cpu_percent_one_core"] == 0.0
+    assert audit_clock_records(records, origin)["piecewise_alignment_valid"]

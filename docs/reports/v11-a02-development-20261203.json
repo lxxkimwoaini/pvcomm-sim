@@ -1,0 +1,540 @@
+{
+  "passed": false,
+  "checks": {
+    "completed_clean": true,
+    "three_prebuilt_segments": true,
+    "operations": true,
+    "measured_delay": true,
+    "command_inside_actual_activation": true,
+    "actual_physical_preconditions": true,
+    "actual_command_outcomes": true,
+    "clocks": false,
+    "captures": true
+  },
+  "operations": {
+    "passed": true,
+    "identity_and_time": true,
+    "capture_boundaries_valid": true,
+    "phases_valid": true,
+    "baseline_and_restoration": true,
+    "queue_drain": true,
+    "ports": [
+      {
+        "namespace": "pvcl-00ef850bb4-delay2",
+        "interface": "left",
+        "passed": true,
+        "event_refs": [
+          "fault-000000001",
+          "fault-000000002",
+          "fault-000000004",
+          "fault-000000005"
+        ]
+      }
+    ]
+  },
+  "measured": {
+    "passed": true,
+    "windows_utc_ns": {
+      "baseline": [
+        1796278966179060381,
+        1796279115221744012
+      ],
+      "active": [
+        1796279121221744012,
+        1796279142260513963
+      ],
+      "recovered": [
+        1796279151986269433,
+        1796279408179060381
+      ]
+    },
+    "directions": [
+      {
+        "station_id": "PV01",
+        "direction": "master_to_rtu",
+        "targeted": false,
+        "passed": true,
+        "distributions": {
+          "baseline": {
+            "count": 93,
+            "median_ms": 7.285,
+            "minimum_ms": 5.086,
+            "maximum_ms": 8.994
+          },
+          "active": {
+            "count": 14,
+            "median_ms": 6.901,
+            "minimum_ms": 5.015,
+            "maximum_ms": 8.596
+          },
+          "recovered": {
+            "count": 161,
+            "median_ms": 6.856,
+            "minimum_ms": 5.041,
+            "maximum_ms": 9.0
+          }
+        },
+        "ambiguous": [],
+        "unmatched": []
+      },
+      {
+        "station_id": "PV01",
+        "direction": "rtu_to_master",
+        "targeted": false,
+        "passed": true,
+        "distributions": {
+          "baseline": {
+            "count": 750,
+            "median_ms": 11.241,
+            "minimum_ms": 7.298,
+            "maximum_ms": 12.883
+          },
+          "active": {
+            "count": 110,
+            "median_ms": 11.5475,
+            "minimum_ms": 7.116,
+            "maximum_ms": 12.74
+          },
+          "recovered": {
+            "count": 1284,
+            "median_ms": 11.3725,
+            "minimum_ms": 7.303,
+            "maximum_ms": 12.92
+          }
+        },
+        "ambiguous": [],
+        "unmatched": []
+      },
+      {
+        "station_id": "PV02",
+        "direction": "master_to_rtu",
+        "targeted": false,
+        "passed": true,
+        "distributions": {
+          "baseline": {
+            "count": 45,
+            "median_ms": 37.276,
+            "minimum_ms": 30.068,
+            "maximum_ms": 43.854
+          },
+          "active": {
+            "count": 7,
+            "median_ms": 37.043,
+            "minimum_ms": 31.965,
+            "maximum_ms": 42.629
+          },
+          "recovered": {
+            "count": 73,
+            "median_ms": 36.008,
+            "minimum_ms": 30.067,
+            "maximum_ms": 43.993
+          }
+        },
+        "ambiguous": [],
+        "unmatched": []
+      },
+      {
+        "station_id": "PV02",
+        "direction": "rtu_to_master",
+        "targeted": true,
+        "passed": true,
+        "distributions": {
+          "baseline": {
+            "count": 344,
+            "median_ms": 44.897,
+            "minimum_ms": 33.411,
+            "maximum_ms": 47.761
+          },
+          "active": {
+            "count": 60,
+            "median_ms": 3045.876,
+            "minimum_ms": 3038.359,
+            "maximum_ms": 3047.094
+          },
+          "recovered": {
+            "count": 568,
+            "median_ms": 44.9885,
+            "minimum_ms": 32.755,
+            "maximum_ms": 47.822
+          }
+        },
+        "ambiguous": [],
+        "unmatched": []
+      },
+      {
+        "station_id": "PV03",
+        "direction": "master_to_rtu",
+        "targeted": false,
+        "passed": true,
+        "distributions": {
+          "baseline": {
+            "count": 20,
+            "median_ms": 93.9545,
+            "minimum_ms": 78.977,
+            "maximum_ms": 115.694
+          },
+          "active": {
+            "count": 3,
+            "median_ms": 99.592,
+            "minimum_ms": 80.813,
+            "maximum_ms": 108.916
+          },
+          "recovered": {
+            "count": 43,
+            "median_ms": 94.684,
+            "minimum_ms": 78.3,
+            "maximum_ms": 112.974
+          }
+        },
+        "ambiguous": [],
+        "unmatched": []
+      },
+      {
+        "station_id": "PV03",
+        "direction": "rtu_to_master",
+        "targeted": false,
+        "passed": true,
+        "distributions": {
+          "baseline": {
+            "count": 150,
+            "median_ms": 112.012,
+            "minimum_ms": 81.795,
+            "maximum_ms": 119.295
+          },
+          "active": {
+            "count": 20,
+            "median_ms": 111.846,
+            "minimum_ms": 95.324,
+            "maximum_ms": 117.847
+          },
+          "recovered": {
+            "count": 314,
+            "median_ms": 111.993,
+            "minimum_ms": 81.864,
+            "maximum_ms": 119.209
+          }
+        },
+        "ambiguous": [],
+        "unmatched": []
+      }
+    ],
+    "meaning": "complete_APDU_causal_delivery_delay_including_TCP_head_of_line_wait",
+    "retransmissions": "deduplicated_by_TCP_sequence_in_each_capture; not independent samples",
+    "scope": "Oracle_diagnostic_facts_not_service_labels"
+  },
+  "physics": {
+    "passed": true,
+    "state_event": "_rtu2-electrical-000000627",
+    "p_avail_kw": 50.466236686462125,
+    "p_actual_kw": 50.466236686462125,
+    "target_kw": 20.0,
+    "execution_deadline_ms": 14047
+  },
+  "commands": [
+    {
+      "task_id": "PV02-000000001-scheduled",
+      "passed": true,
+      "outcome": "accepted_complete",
+      "transaction_evidence_valid": true,
+      "command_event": "_master-master-000000442",
+      "accept_event": "_rtu2-terminal-000000101",
+      "response_event": "_master-master-000000446",
+      "wire_apdu": "primary-447-5",
+      "wire_ack_apdu": "primary-449-5",
+      "negative_response_event": null,
+      "rejection_event": null,
+      "negative_ack_apdu": null,
+      "setpoint_feedback_event": "_master-master-000000449",
+      "power_feedback_event": "_master-master-000000557",
+      "confirmation_ms": 91.241795,
+      "deadline_ms": 3000,
+      "execution_end_mono_ns_exclusive": 256709250072141,
+      "confirmation_deadline_mono_ns": 256699123072141,
+      "execution_deadline_mono_ns": 256709250072141,
+      "evidence_observed_until_mono_ns": 257118504668082,
+      "method": "serialized_station_ioa_unique_evidence_half_open_intervals"
+    },
+    {
+      "task_id": "PV02-000000002-scheduled",
+      "passed": true,
+      "outcome": "accepted_complete",
+      "transaction_evidence_valid": true,
+      "command_event": "_master-master-000001621",
+      "accept_event": "_rtu2-terminal-000000357",
+      "response_event": "_master-master-000001626",
+      "wire_apdu": "primary-1689-5",
+      "wire_ack_apdu": "primary-1693-6",
+      "negative_response_event": null,
+      "rejection_event": null,
+      "negative_ack_apdu": null,
+      "setpoint_feedback_event": "_master-master-000001624",
+      "power_feedback_event": "_master-master-000001715",
+      "confirmation_ms": 93.690543,
+      "deadline_ms": 3000,
+      "execution_end_mono_ns_exclusive": 256780122728304,
+      "confirmation_deadline_mono_ns": 256764122728304,
+      "execution_deadline_mono_ns": 256780122728304,
+      "evidence_observed_until_mono_ns": 257118504668082,
+      "method": "serialized_station_ioa_unique_evidence_half_open_intervals"
+    },
+    {
+      "task_id": "PV02-000000003-scheduled",
+      "passed": false,
+      "outcome": "confirmation_timeout",
+      "transaction_evidence_valid": true,
+      "command_event": "_master-master-000002885",
+      "accept_event": "_rtu2-terminal-000000644",
+      "response_event": null,
+      "wire_apdu": "primary-3019-5",
+      "wire_ack_apdu": null,
+      "negative_response_event": null,
+      "rejection_event": null,
+      "negative_ack_apdu": null,
+      "setpoint_feedback_event": "_master-master-000002971",
+      "power_feedback_event": null,
+      "confirmation_ms": null,
+      "deadline_ms": 3000,
+      "execution_end_mono_ns_exclusive": 256847169688522,
+      "confirmation_deadline_mono_ns": 256836122688522,
+      "execution_deadline_mono_ns": 256847169688522,
+      "evidence_observed_until_mono_ns": 257118504668082,
+      "method": "serialized_station_ioa_unique_evidence_half_open_intervals"
+    },
+    {
+      "task_id": "PV02-000000004-scheduled",
+      "passed": true,
+      "outcome": "accepted_complete",
+      "transaction_evidence_valid": true,
+      "command_event": "_master-master-000005269",
+      "accept_event": "_rtu2-terminal-000001145",
+      "response_event": "_master-master-000005274",
+      "wire_apdu": "primary-5514-5",
+      "wire_ack_apdu": "primary-5517-6",
+      "negative_response_event": null,
+      "rejection_event": null,
+      "negative_ack_apdu": null,
+      "setpoint_feedback_event": "_master-master-000005272",
+      "power_feedback_event": "_master-master-000005448",
+      "confirmation_ms": 93.807376,
+      "deadline_ms": 3000,
+      "execution_end_mono_ns_exclusive": 256985122634249,
+      "confirmation_deadline_mono_ns": 256969122634249,
+      "execution_deadline_mono_ns": 256985122634249,
+      "evidence_observed_until_mono_ns": 257118504668082,
+      "method": "serialized_station_ioa_unique_evidence_half_open_intervals"
+    },
+    {
+      "task_id": "PV02-000000005-scheduled",
+      "passed": true,
+      "outcome": "accepted_complete",
+      "transaction_evidence_valid": true,
+      "command_event": "_master-master-000006449",
+      "accept_event": "_rtu2-terminal-000001401",
+      "response_event": "_master-master-000006453",
+      "wire_apdu": "primary-6741-5",
+      "wire_ack_apdu": "primary-6743-5",
+      "negative_response_event": null,
+      "rejection_event": null,
+      "negative_ack_apdu": null,
+      "setpoint_feedback_event": "_master-master-000006456",
+      "power_feedback_event": "_master-master-000006543",
+      "confirmation_ms": 93.190201,
+      "deadline_ms": 3000,
+      "execution_end_mono_ns_exclusive": 257045180141179,
+      "confirmation_deadline_mono_ns": 257034123141179,
+      "execution_deadline_mono_ns": 257045180141179,
+      "evidence_observed_until_mono_ns": 257118504668082,
+      "method": "serialized_station_ioa_unique_evidence_half_open_intervals"
+    }
+  ],
+  "clocks": {
+    "resources.jsonl": {
+      "anchors": 1,
+      "unbracketed": 0,
+      "segments": 0,
+      "unmapped_segments": 0,
+      "anchor_coverage_valid": false,
+      "origin_alignment_valid": false,
+      "piecewise_alignment_valid": false,
+      "tolerance_ns": 100000000,
+      "max_absolute_offset_ns": 162,
+      "max_adjacent_offset_change_ns": 0,
+      "first_mono_ns": 257117990084594,
+      "last_mono_ns": 257117990084594,
+      "unknown_intervals": [],
+      "raw_times_rewritten": false,
+      "extrapolation_allowed": false,
+      "formal_release_eligible": false
+    },
+    "observed/master_events_master.jsonl": {
+      "anchors": 3861,
+      "unbracketed": 0,
+      "segments": 3860,
+      "unmapped_segments": 0,
+      "anchor_coverage_valid": true,
+      "origin_alignment_valid": true,
+      "piecewise_alignment_valid": true,
+      "tolerance_ns": 100000000,
+      "max_absolute_offset_ns": 1971,
+      "max_adjacent_offset_change_ns": 905,
+      "first_mono_ns": 256674339290702,
+      "last_mono_ns": 257118505224989,
+      "unknown_intervals": [],
+      "raw_times_rewritten": false,
+      "extrapolation_allowed": false,
+      "formal_release_eligible": false
+    },
+    "observed/master_apdu_events_master.jsonl": {
+      "anchors": 4255,
+      "unbracketed": 0,
+      "segments": 4254,
+      "unmapped_segments": 0,
+      "anchor_coverage_valid": true,
+      "origin_alignment_valid": true,
+      "piecewise_alignment_valid": true,
+      "tolerance_ns": 100000000,
+      "max_absolute_offset_ns": 1184,
+      "max_adjacent_offset_change_ns": 540,
+      "first_mono_ns": 256674400507414,
+      "last_mono_ns": 257118294185773,
+      "unknown_intervals": [],
+      "raw_times_rewritten": false,
+      "extrapolation_allowed": false,
+      "formal_release_eligible": false
+    },
+    "truth/terminal_events_controller.jsonl": {
+      "anchors": 546,
+      "unbracketed": 0,
+      "segments": 545,
+      "unmapped_segments": 0,
+      "anchor_coverage_valid": true,
+      "origin_alignment_valid": true,
+      "piecewise_alignment_valid": true,
+      "tolerance_ns": 100000000,
+      "max_absolute_offset_ns": 1040,
+      "max_adjacent_offset_change_ns": 539,
+      "first_mono_ns": 256673254370570,
+      "last_mono_ns": 257117288745417,
+      "unknown_intervals": [],
+      "raw_times_rewritten": false,
+      "extrapolation_allowed": false,
+      "formal_release_eligible": false
+    },
+    "truth/terminal_events_rtu1.jsonl": {
+      "anchors": 226,
+      "unbracketed": 0,
+      "segments": 225,
+      "unmapped_segments": 0,
+      "anchor_coverage_valid": true,
+      "origin_alignment_valid": true,
+      "piecewise_alignment_valid": true,
+      "tolerance_ns": 100000000,
+      "max_absolute_offset_ns": 539,
+      "max_adjacent_offset_change_ns": 278,
+      "first_mono_ns": 256674148173012,
+      "last_mono_ns": 257118843668787,
+      "unknown_intervals": [],
+      "raw_times_rewritten": false,
+      "extrapolation_allowed": false,
+      "formal_release_eligible": false
+    },
+    "truth/terminal_events_rtu2.jsonl": {
+      "anchors": 114,
+      "unbracketed": 0,
+      "segments": 113,
+      "unmapped_segments": 0,
+      "anchor_coverage_valid": true,
+      "origin_alignment_valid": true,
+      "piecewise_alignment_valid": true,
+      "tolerance_ns": 100000000,
+      "max_absolute_offset_ns": 420,
+      "max_adjacent_offset_change_ns": 212,
+      "first_mono_ns": 256674179947590,
+      "last_mono_ns": 257118725946462,
+      "unknown_intervals": [],
+      "raw_times_rewritten": false,
+      "extrapolation_allowed": false,
+      "formal_release_eligible": false
+    },
+    "truth/terminal_events_rtu3.jsonl": {
+      "anchors": 54,
+      "unbracketed": 0,
+      "segments": 53,
+      "unmapped_segments": 0,
+      "anchor_coverage_valid": true,
+      "origin_alignment_valid": true,
+      "piecewise_alignment_valid": true,
+      "tolerance_ns": 100000000,
+      "max_absolute_offset_ns": 293,
+      "max_adjacent_offset_change_ns": 150,
+      "first_mono_ns": 256674181269742,
+      "last_mono_ns": 257118621102570,
+      "unknown_intervals": [],
+      "raw_times_rewritten": false,
+      "extrapolation_allowed": false,
+      "formal_release_eligible": false
+    },
+    "truth/electrical_state_rtu1.jsonl": {
+      "anchors": 448,
+      "unbracketed": 0,
+      "segments": 447,
+      "unmapped_segments": 0,
+      "anchor_coverage_valid": true,
+      "origin_alignment_valid": true,
+      "piecewise_alignment_valid": true,
+      "tolerance_ns": 100000000,
+      "max_absolute_offset_ns": 1575,
+      "max_adjacent_offset_change_ns": 608,
+      "first_mono_ns": 256673140186166,
+      "last_mono_ns": 257117189825149,
+      "unknown_intervals": [],
+      "raw_times_rewritten": false,
+      "extrapolation_allowed": false,
+      "formal_release_eligible": false
+    },
+    "truth/electrical_state_rtu2.jsonl": {
+      "anchors": 458,
+      "unbracketed": 0,
+      "segments": 457,
+      "unmapped_segments": 0,
+      "anchor_coverage_valid": true,
+      "origin_alignment_valid": true,
+      "piecewise_alignment_valid": true,
+      "tolerance_ns": 100000000,
+      "max_absolute_offset_ns": 1260,
+      "max_adjacent_offset_change_ns": 514,
+      "first_mono_ns": 256673172020415,
+      "last_mono_ns": 257117228667948,
+      "unknown_intervals": [],
+      "raw_times_rewritten": false,
+      "extrapolation_allowed": false,
+      "formal_release_eligible": false
+    },
+    "truth/electrical_state_rtu3.jsonl": {
+      "anchors": 448,
+      "unbracketed": 0,
+      "segments": 447,
+      "unmapped_segments": 0,
+      "anchor_coverage_valid": true,
+      "origin_alignment_valid": true,
+      "piecewise_alignment_valid": true,
+      "tolerance_ns": 100000000,
+      "max_absolute_offset_ns": 1509,
+      "max_adjacent_offset_change_ns": 597,
+      "first_mono_ns": 256673173515135,
+      "last_mono_ns": 257117199728151,
+      "unknown_intervals": [],
+      "raw_times_rewritten": false,
+      "extrapolation_allowed": false,
+      "formal_release_eligible": false
+    }
+  },
+  "manifest_sha256": "d9ab99cb27065d3168ac5a7f65c9c1b88f706ee28c9e1adbf5b8318980fb55a9",
+  "code_version": "61fa4acd883c9ccd21f2a6c0db267da4a1954a0b",
+  "run_id": "v11_a02_61fa4ac_r1",
+  "engineering_gate_complete": false,
+  "formal_A_started": false,
+  "formal_B_started": false,
+  "formal_labels_published": false,
+  "plan_sha256": "20cd6f9b49c0ed538ce83c8c53a6f9abda9810a566ac6b2ec086d79ea51cad7d"
+}

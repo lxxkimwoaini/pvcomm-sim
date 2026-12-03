@@ -1,10 +1,20 @@
-"""Bounded reads of single-writer append-only IPC (not an evidence exporter)."""
+"""Single-writer JSONL history and bounded reads of latest IPC snapshots."""
 
 import json
 from pathlib import Path
 from typing import Any
 
 MAX_SNAPSHOT_BYTES = 65_536
+
+
+def append_record(path: Path, value: dict[str, Any]) -> None:
+    """Keep diagnostic history on every platform; never replace earlier samples."""
+    encoded = (json.dumps(value, allow_nan=False) + "\n").encode("utf-8")
+    if len(encoded) > MAX_SNAPSHOT_BYTES:
+        raise ValueError("JSONL history record exceeds maximum size")
+    with path.open("ab") as stream:
+        stream.write(encoded)
+        stream.flush()
 
 
 def last_complete_record(path: Path) -> dict[str, Any] | None:

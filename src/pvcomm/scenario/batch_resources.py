@@ -9,8 +9,8 @@ from pathlib import Path
 from typing import Any
 
 from pvcomm.clock import ClockOrigin
-from pvcomm.power.runtime import append_snapshot
 from pvcomm.scenario.resources import ResourceSampler
+from pvcomm.storage.jsonl import append_record
 
 
 def descendants(pid: int, proc: Path = Path("/proc")) -> list[int]:
@@ -93,7 +93,7 @@ class BatchResources:
         for field, value in storage.items():
             if field != "free_bytes":
                 self.peak[field] = max(self.peak.get(field, 0), value)
-        append_snapshot(
+        append_record(
             self.measurement / "storage.jsonl",
             {
                 "ts_mono_ns": time.monotonic_ns(),
