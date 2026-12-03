@@ -20,8 +20,11 @@ class TerminalFaultRuntime:
         period_s: int,
         record: Callable[[str, dict[str, object]], None],
         stop: threading.Event,
+        *,
+        evidence_directory: Path | None = None,
     ) -> None:
         self.root, self.station_id, self.fault = root, station_id, fault
+        self.evidence_directory = evidence_directory or root / "truth/fault"
         self.period_s, self.record, self.stop = period_s, record, stop
         self.clock = SceneClock(root / "scene.json")
         self.active = self.finished = self.triggered = False
@@ -34,6 +37,11 @@ class TerminalFaultRuntime:
         self._measurement_ioas: frozenset[int] = frozenset()
         self._pending_lock = threading.Lock()
         self._pending: tuple[int, int, Callable[[], None]] | None = None
+
+    @property
+    def settled(self) -> bool:
+        with self._pending_lock:
+            return self.finished and self._pending is None
 
     def bind(self, mask: Callable[[frozenset[int]], list[int]]) -> None:
         self._mask = mask
@@ -57,7 +65,7 @@ class TerminalFaultRuntime:
             **details,
         )
         self.record("terminal_fault_" + phase, self._state)
-        path = self.root / f"truth/fault/{self.station_id}.state.json"
+        path = self.evidence_directory / f"{self.station_id}.state.json"
         stage = path.with_suffix(".tmp")
         stage.write_text(json.dumps(self._state) + "\n", encoding="utf-8")
         stage.replace(path)
@@ -66,7 +74,7 @@ class TerminalFaultRuntime:
         if self.finished:
             self._finish_pending(time.monotonic_ns(), cancel=self.stop.is_set() or self._force)
             return
-        control = self.root / "truth/fault/control.json"
+        control = self.evidence_directory / "control.json"
         if control.exists():
             stamp = control.stat().st_mtime_ns
             if stamp != self._control_stamp:

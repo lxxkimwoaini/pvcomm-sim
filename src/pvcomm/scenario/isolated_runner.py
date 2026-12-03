@@ -27,6 +27,7 @@ from pvcomm.config.faults import (
     load_fault_scenario,
 )
 from pvcomm.config.lab import V01Config, v01_config_sha256
+from pvcomm.config.longrun import LongRunConfig, load_longrun
 from pvcomm.config.maintenance import legacy_maintenance
 from pvcomm.config.multisite import V03Config
 from pvcomm.config.power import V02Config
@@ -46,7 +47,13 @@ def run_isolated(
     power: V02Config | V03Config | None = None,
     scenario: ScenarioConfig | None = None,
     fault: FaultScenarioConfig | None = None,
+    longrun: LongRunConfig | None = None,
 ) -> Path:
+    if longrun is not None:
+        if fault is not None or longrun.background != scenario or load_longrun(source) != longrun:
+            raise ValueError("long-run source, compiled background and fault entry disagree")
+        if longrun.purpose != "longrun_development":
+            raise ValueError("formal long-run admission requires the completed frozen gates")
     if len(config.stations) > 10:
         raise ValueError(
             "research scope permits at most 10 stations; historical runs are read-only"
@@ -57,10 +64,11 @@ def run_isolated(
         if shutil.which(name) is None:
             raise RuntimeError(f"lab tool is unavailable: {name}")
     dependencies = {name: version(name) for name in ("c104", "pydantic", "PyYAML")}
-    if fault is not None:
+    if fault is not None or longrun is not None:
         for name in ("bridge", "strace"):
             if shutil.which(name) is None:
                 raise RuntimeError(f"lab tool is unavailable: {name}")
+    if fault is not None:
         if fault.background != scenario or not isinstance(power, V03Config):
             raise ValueError("fault and compiled scenario disagree")
         if instantiate_fault(load_fault_scenario(source), config.run_id) != fault:
@@ -69,7 +77,11 @@ def run_isolated(
         if scenario.simulation != power or scenario.simulation.protocol != config:
             raise ValueError("scenario and compiled simulation disagree")
         template = (
-            load_scenario(source) if fault is None else load_fault_scenario(source).background
+            longrun.background
+            if longrun is not None
+            else (
+                load_scenario(source) if fault is None else load_fault_scenario(source).background
+            )
         )
         if instantiate_scenario(template, config.run_id) != scenario:
             raise ValueError("scenario source and effective document disagree")
@@ -81,7 +93,9 @@ def run_isolated(
         diagnostic = root / "truth/scenario"
         diagnostic.mkdir(parents=True)
         (diagnostic / "source.yaml").write_bytes(
-            source.read_bytes() if fault is None else template.model_dump_json(indent=2).encode()
+            source.read_bytes()
+            if fault is None and longrun is None
+            else template.model_dump_json(indent=2).encode()
         )
         (diagnostic / "effective.json").write_text(
             scenario.model_dump_json(indent=2), encoding="utf-8"
@@ -98,6 +112,13 @@ def run_isolated(
         (diagnostic / "effective.json").write_text(
             fault.model_dump_json(indent=2), encoding="utf-8"
         )
+    if longrun is not None:
+        diagnostic = root / "truth/longrun"
+        diagnostic.mkdir(parents=True)
+        (diagnostic / "source.yaml").write_bytes(source.read_bytes())
+        (diagnostic / "effective.json").write_text(
+            longrun.model_dump_json(indent=2), encoding="utf-8"
+        )
     (root / "effective_config.json").write_text(config.model_dump_json(indent=2), encoding="utf-8")
     network = (
         RegionalNetwork(
@@ -105,6 +126,7 @@ def run_isolated(
             delay_fault=fault.fault
             if fault is not None and isinstance(fault.fault, LinkDelay)
             else None,
+            prebuild_station_delays=longrun is not None,
         )
         if isinstance(power, V03Config)
         else IsolatedNetwork()
@@ -151,6 +173,13 @@ def run_isolated(
             "scope": "Oracle",
             "source_sha256": file_sha256(source),
             "effective_sha256": canonical_hash(fault.model_dump(mode="json")),
+        }
+    if longrun is not None:
+        manifest["longrun_contract"] = {
+            "version": longrun.schema_version,
+            "scope": "Oracle",
+            "source_sha256": file_sha256(source),
+            "effective_sha256": canonical_hash(longrun.model_dump(mode="json")),
         }
 
     def save_manifest() -> None:
@@ -213,7 +242,7 @@ def run_isolated(
         return process
 
     try:
-        if fault is not None:
+        if fault is not None or longrun is not None:
             from pvcomm.capture.socket_audit import SocketAudit
 
             socket_audit = SocketAudit(root)
@@ -231,6 +260,11 @@ def run_isolated(
                 power.model_dump_json().encode()
             ).hexdigest()
         network.create()
+        if longrun is not None:
+            from pvcomm.scenario.longrun_faults import LongRunFaultController
+
+            assert isinstance(network, RegionalNetwork)
+            fault_controller = LongRunFaultController(root, longrun, network, origin)
         if fault is not None and isinstance(network, RegionalNetwork):
             from pvcomm.scenario.delay_fault import DelayFaultController
             from pvcomm.scenario.link_fault import LinkFaultController
@@ -391,9 +425,14 @@ def run_isolated(
         if fault_controller is not None:
             try:
                 fault_controller.close()
-                manifest["fault_contract"]["events_sha256"] = file_sha256(
-                    root / "truth/fault/events.jsonl"
-                )
+                if longrun is None:
+                    manifest["fault_contract"]["events_sha256"] = file_sha256(
+                        root / "truth/fault/events.jsonl"
+                    )
+                else:
+                    manifest["longrun_contract"]["execution_sha256"] = file_sha256(
+                        root / "truth/longrun/execution.json"
+                    )
             except Exception as exc:
                 failures.append(f"fault restoration: {exc}")
         for process in reversed(processes):

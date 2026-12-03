@@ -101,6 +101,10 @@ class LabelInputs:
 def load_label_inputs(root: Path, *, indexed: bool = True) -> LabelInputs:
     """Caller owns the temporary index; use a with block or explicit close()."""
     manifest = json.loads((root / "manifest.json").read_bytes())
+    if "longrun_contract" in manifest:
+        raise ValueError(
+            "long-run evidence requires event-scoped QC and labels; legacy path refused"
+        )
     fault = root / "truth/fault/effective.json"
     if fault.exists():
         config = FaultScenarioConfig.model_validate_json(fault.read_bytes())

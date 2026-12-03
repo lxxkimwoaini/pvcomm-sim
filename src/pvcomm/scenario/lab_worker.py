@@ -12,6 +12,8 @@ from pvcomm.clock import ClockOrigin, SceneClock
 from pvcomm.config.lab import load_v01_config
 from pvcomm.config.maintenance import StationMaintenance, legacy_maintenance
 from pvcomm.protocol.c104_runtime import C104Master, C104StationEndpoint
+from pvcomm.protocol.terminal_fault_sequence import TerminalFaultSequence
+from pvcomm.protocol.terminal_faults import TerminalFaultRuntime
 from pvcomm.storage.events import RunRecorder
 
 
@@ -70,13 +72,12 @@ def main() -> None:
     endpoint: C104StationEndpoint | C104Master | None = None
     maintenance: list[threading.Thread] = []
     maintenance_errors: list[Exception] = []
-    terminal_fault = None
+    terminal_fault: TerminalFaultRuntime | TerminalFaultSequence | None = None
     try:
         if args.role.startswith("rtu"):
             index = int(args.role[3:]) - 1
             if "fault_contract" in scenario_metadata:
                 from pvcomm.config.faults import FaultScenarioConfig, TerminalFault
-                from pvcomm.protocol.terminal_faults import TerminalFaultRuntime
 
                 fault_config = FaultScenarioConfig.model_validate_json(
                     (root / "truth/fault/effective.json").read_bytes()
@@ -93,6 +94,26 @@ def main() -> None:
                         recorder.record_event,
                         stop,
                     )
+            elif "longrun_contract" in scenario_metadata:
+                from pvcomm.config.longrun import LongRunConfig
+                from pvcomm.config.scenes import canonical_hash
+
+                longrun = LongRunConfig.model_validate_json(
+                    (root / "truth/longrun/effective.json").read_bytes()
+                )
+                if (
+                    canonical_hash(longrun.model_dump(mode="json"))
+                    != scenario_metadata["longrun_contract"]["effective_sha256"]
+                ):
+                    raise ValueError("long-run terminal contract mismatch")
+                terminal_fault = TerminalFaultSequence(
+                    root,
+                    config.stations[index].station_id,
+                    longrun,
+                    config.stations[index].telemetry_period_s,
+                    recorder.record_event,
+                    stop,
+                )
             physical = None
             if power is not None:
                 from pvcomm.power.runtime import PhysicalStationState, read_snapshot

@@ -10,7 +10,13 @@ from pvcomm.network.isolated import IsolatedNetwork
 
 
 class RegionalNetwork(IsolatedNetwork):
-    def __init__(self, config: V03Config, *, delay_fault: LinkDelay | None = None) -> None:
+    def __init__(
+        self,
+        config: V03Config,
+        *,
+        delay_fault: LinkDelay | None = None,
+        prebuild_station_delays: bool = False,
+    ) -> None:
         super().__init__()
         self.config = config
         prefix = self.master.removesuffix("-master")
@@ -19,6 +25,9 @@ class RegionalNetwork(IsolatedNetwork):
         self.addresses = tuple(s.address for s in config.protocol.stations)
         self.shaped: list[tuple[str, str, NormalLink, bool]] = []
         self.delay_fault = delay_fault
+        self.prebuild_station_delays = prebuild_station_delays
+        if delay_fault is not None and prebuild_station_delays:
+            raise ValueError("choose a legacy selected segment or the three-station topology")
         self.delay_segments: list[dict[str, Any]] = []
         self._relocated: set[tuple[str, str]] = set()
 
@@ -58,7 +67,7 @@ class RegionalNetwork(IsolatedNetwork):
         identity: str,
     ) -> None:
         fault = self.delay_fault
-        selected = False
+        selected = self.prebuild_station_delays and kind == "station"
         if fault is not None:
             scope = fault.scope
             selected = (
@@ -292,6 +301,20 @@ class RegionalNetwork(IsolatedNetwork):
         if direction not in ("master_to_rtu", "rtu_to_master"):
             raise ValueError("unknown delay direction")
         reverse = direction == "rtu_to_master"
+        if self.prebuild_station_delays:
+            if not isinstance(scope, StationScope):
+                raise ValueError("long-run delay segments require station scope")
+            selected = [
+                segment
+                for segment in self.delay_segments
+                if segment["kind"] == "station" and segment["identity"] in scope.station_ids
+            ]
+            if len(selected) != len(scope.station_ids):
+                raise RuntimeError("a requested station has no owned interior delay segment")
+            return tuple(
+                (s["namespace"], s["reverse_interface" if reverse else "forward_interface"])
+                for s in selected
+            )
         if self.delay_fault is not None:
             if scope != self.delay_fault.scope or direction != self.delay_fault.direction:
                 raise ValueError("delay scope/direction differs from owned segment configuration")

@@ -12,11 +12,17 @@ from pvcomm.scenario.link_fault import LinkFaultController
 
 class DelayFaultController(LinkFaultController):
     def __init__(
-        self, root: Path, config: FaultScenarioConfig, network: RegionalNetwork, origin: ClockOrigin
+        self,
+        root: Path,
+        config: FaultScenarioConfig,
+        network: RegionalNetwork,
+        origin: ClockOrigin,
+        *,
+        evidence_directory: Path | None = None,
     ) -> None:
         if not isinstance(config.fault, LinkDelay):
             raise ValueError("delay controller requires A02")
-        super().__init__(root, config, network, origin)
+        super().__init__(root, config, network, origin, evidence_directory=evidence_directory)
         self.delay = config.fault
         self.ports = network.delay_ports(self.delay.scope, self.delay.direction)
         self.baselines: dict[tuple[str, str], dict[str, Any]] = {}

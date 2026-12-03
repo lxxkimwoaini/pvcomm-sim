@@ -95,7 +95,12 @@ def main(argv: list[str] | None = None) -> int:
     for name in ("features", "benchmark"):
         processing = commands.add_parser(name, help="offline causal dataset processing")
         processing.add_argument("--dataset-dir", type=Path, required=True)
-        processing.add_argument("--mode", choices=("M0", "M1", "M2"), default="M2")
+        modes = (
+            ("M0", "M1", "M2", "M2-without-rule-proxies")
+            if name == "features"
+            else ("M0", "M1", "M2")
+        )
+        processing.add_argument("--mode", choices=modes, default="M2")
         processing.add_argument("--scale", choices=("W10", "W30", "W60"))
         if name == "benchmark":
             processing.add_argument("--ablation", choices=("without-rule-proxies", "without-peer"))
@@ -119,7 +124,12 @@ def main(argv: list[str] | None = None) -> int:
             elif args.command == "features":
                 from pvcomm.pipeline.features import build_features
 
-                dataset_result = build_features(args.dataset_dir, args.mode, args.scale)
+                if args.mode == "M2-without-rule-proxies":
+                    from pvcomm.pipeline.feature_projection import project_without_rule_proxies
+
+                    dataset_result = project_without_rule_proxies(args.dataset_dir, args.scale)
+                else:
+                    dataset_result = build_features(args.dataset_dir, args.mode, args.scale)
             elif args.command == "qc-dataset":
                 from pvcomm.qc.dataset import qc_dataset
 

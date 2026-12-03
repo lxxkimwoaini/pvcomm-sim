@@ -20,6 +20,7 @@ from typing import Any, Protocol
 from pvcomm.config.lab import V01StationConfig
 from pvcomm.domain.command import CommandResult, ObservationUnavailable
 from pvcomm.protocol.confirmation import ConfirmationTracker, confirmations
+from pvcomm.protocol.terminal_fault_sequence import TerminalFaultSequence
 from pvcomm.protocol.terminal_faults import TerminalFaultRuntime
 
 RecordEvent = Callable[[str, dict[str, object]], None]
@@ -83,7 +84,7 @@ class C104StationEndpoint:
         record_raw: RecordRaw,
         state: StationModel | None = None,
         logical_elapsed: Callable[[float], float] | None = None,
-        fault: TerminalFaultRuntime | None = None,
+        fault: TerminalFaultRuntime | TerminalFaultSequence | None = None,
     ) -> None:
         c104 = importlib.import_module("c104")
         self._c104 = c104

@@ -12,9 +12,15 @@ from pvcomm.scenario.link_fault import LinkFaultController
 
 class TerminalFaultController(LinkFaultController):
     def __init__(
-        self, root: Path, config: FaultScenarioConfig, network: RegionalNetwork, origin: ClockOrigin
+        self,
+        root: Path,
+        config: FaultScenarioConfig,
+        network: RegionalNetwork,
+        origin: ClockOrigin,
+        *,
+        evidence_directory: Path | None = None,
     ) -> None:
-        super().__init__(root, config, network, origin)
+        super().__init__(root, config, network, origin, evidence_directory=evidence_directory)
         self.root = root
         self.applied: set[str] = set()
         self.restored: set[str] = set()
@@ -22,7 +28,7 @@ class TerminalFaultController(LinkFaultController):
 
     def step(self) -> None:
         for station in self.config.target_stations():
-            path = self.root / f"truth/fault/{station}.state.json"
+            path = self.evidence_directory / f"{station}.state.json"
             if not path.exists():
                 continue
             state = json.loads(path.read_bytes())
@@ -55,7 +61,7 @@ class TerminalFaultController(LinkFaultController):
             return
         self._finalizing = True
         self.step()
-        path = self.root / "truth/fault/control.json"
+        path = self.evidence_directory / "control.json"
         stage = path.with_suffix(".tmp")
         stage.write_text(
             json.dumps({"restore": True, "fault_event_id": self.config.fault.event_id}),

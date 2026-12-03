@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from pvcomm.config.dataset import DatasetPolicy
+from pvcomm.domain.feature_contract import RULE_PROXIES
 from pvcomm.domain.labels import EventLabel
 from pvcomm.pipeline.dataset import code_record, read_json, write_json
 from pvcomm.pipeline.features import FEATURES
@@ -213,17 +214,6 @@ def temporal_scores(values: Any, indices: list[dict[str, Any]]) -> Any:
     return scores
 
 
-RULE_PROXIES = (
-    "power_age_budget_ratio",
-    "confirmation_wait_s",
-    "execution_wait_s",
-    "fresh_point_coverage",
-    "known_maintenance_active",
-    "maintenance_recovery_remaining_s",
-    "power_age_s",
-    "available_age_s",
-    "command_age_s",
-)
 PEER_FEATURES = ("peer_fresh_power_coverage", "peer_mean_power_kw", "peer_mean_power_age_s")
 
 

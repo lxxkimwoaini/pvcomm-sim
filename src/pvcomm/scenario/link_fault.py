@@ -12,21 +12,35 @@ from pvcomm.network.regional import RegionalNetwork
 
 class LinkFaultController:
     def __init__(
-        self, root: Path, config: FaultScenarioConfig, network: RegionalNetwork, origin: ClockOrigin
+        self,
+        root: Path,
+        config: FaultScenarioConfig,
+        network: RegionalNetwork,
+        origin: ClockOrigin,
+        *,
+        evidence_directory: Path | None = None,
     ) -> None:
         self.config = config
         self.network = network
         self.origin = origin
         self.clock = SceneClock(root / "scene.json")
+        self.evidence_directory = evidence_directory or root / "truth/fault"
         self.ports = network.interruption_ports(config.fault.scope)
         self._touched: list[tuple[str, str]] = []
         self._active_ns: int | None = None
         self._finished = False
+        self.finished_mono_ns: int | None = None
         self._sequence = 0
-        self._stream = (root / "truth/fault/events.jsonl").open("x", encoding="utf-8")
+        self._stream = (self.evidence_directory / "events.jsonl").open("x", encoding="utf-8")
+
+    @property
+    def finished(self) -> bool:
+        return self._finished
 
     def _record(self, event: str, **payload: Any) -> None:
         mono = time.monotonic_ns()
+        if event == "fault_finished":
+            self.finished_mono_ns = mono
         self._sequence += 1
         row = {
             **payload,
