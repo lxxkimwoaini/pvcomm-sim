@@ -1,5 +1,6 @@
 """Classify an evidenced A01 TCP gap without inventing deliverable APDUs."""
 
+from collections.abc import Iterable
 from typing import Any
 
 
@@ -10,7 +11,7 @@ def s_control(hex_data: str) -> bool:
 
 def resolve_control_gap(
     fragment: dict[str, Any],
-    p0: list[dict[str, Any]],
+    p0: Iterable[dict[str, Any]],
     start: int,
     end: int,
 ) -> dict[str, Any]:
@@ -20,9 +21,15 @@ def resolve_control_gap(
     partial packets, unselected streams or unproven losses are exempted.
     """
     connection = ("src_ip", "dst_ip", "src_port", "dst_port", "connection_generation")
-    same = [r for r in p0 if all(r[k] == fragment[k] for k in connection)]
-    before = [r for r in same if r["tcp_start_seq"] == fragment["next_expected_tcp_seq"]]
-    after = [r for r in same if r["tcp_start_seq"] == fragment.get("pending_tcp_seq")]
+    before: list[dict[str, Any]] = []
+    after: list[dict[str, Any]] = []
+    for row in p0:
+        if not all(row[key] == fragment[key] for key in connection):
+            continue
+        if row["tcp_start_seq"] == fragment["next_expected_tcp_seq"] and len(before) < 2:
+            before.append(row)
+        if row["tcp_start_seq"] == fragment.get("pending_tcp_seq") and len(after) < 2:
+            after.append(row)
     supported = (
         fragment["assembled_bytes"] == 0
         and fragment["pending_bytes"] == fragment.get("gap_bytes") == 6

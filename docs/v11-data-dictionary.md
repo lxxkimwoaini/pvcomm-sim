@@ -2,6 +2,15 @@
 
 V2.0已发布字段及产物保持原件不变。本页只说明长时运行新增字段；正式A/B尚未发布。
 
+联合QC的A01窄范围证明新增`actual_windows`（实际生效至实际恢复请求、目标站与事件ID），
+每条`resolved`/缺口候选保留唯一`fault_event_id`。该字段只供Oracle审计，不进入业务判据或特征。
+全轴同字节回调按单调时间及原顺序在磁盘FIFO消费；窗口外/非TESTFR/错站/歧义/重复使用syscall
+不能被豁免。新路径还核对send、ENOTCONN及close的完整socket端点，防止FD复用混入其他连接。
+`strict_normal_comparison`保留原严格失败，`incomplete_bytes_still_retained=true`只核算既有S帧缺口，
+不补写任何完整APDU。其他健康端点回调不一致继续失败，站点与P1按配置顺序关联。
+`v11_a01_window_review.py`仅允许≤3600s旧真实A01原件，对照固定fe857c2单事件窄判据，
+不能把该等价复核当成真实多事件验收或168h预算证明。
+
 `parquet-v02-power-v2`字段、顺序、单位及Oracle元数据不变；storage/power_parquet使用512行
 写入和逐批完整值比对，核对全部来源库存与哈希，不再全历史加载。缺失派生manifest/表/来源
 核验为false，不能当作QC通过；失败导出保留`.power-arrow-incomplete-*`及error.json。

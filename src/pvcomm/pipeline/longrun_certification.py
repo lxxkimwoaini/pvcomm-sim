@@ -14,6 +14,7 @@ from pvcomm.domain.validity import JointValidityReview, ValidityMask
 from pvcomm.pipeline.longrun_layers import evaluate_longrun_layers
 from pvcomm.pipeline.longrun_validity import review_longrun_validity, validity_summaries
 from pvcomm.qc.experiment import classify_quality
+from pvcomm.qc.longrun_a01 import account_a01_quality
 from pvcomm.qc.longrun_certification import audit_event_qualification
 from pvcomm.qc.power import export_streamed_power
 from pvcomm.storage.hashing import file_sha256
@@ -301,6 +302,7 @@ def export_joint_validity(root: Path, rules: Path, destination: Path) -> dict[st
         protocol = physical["checks"]["independent_protocol_evidence"]["evidence"]
         quality = classify_quality(protocol, physical)
         layers = evaluate_longrun_layers(root, rules)
+        account_a01_quality(root, layers, quality)
         base = review_longrun_validity(root, layers)
         if not (
             physical["manifest_sha256"] == base["manifest_sha256"] == manifest_hash
