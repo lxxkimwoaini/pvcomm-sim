@@ -4,15 +4,23 @@ from typing import Any
 
 from pvcomm.config.scenes import ScenarioConfig
 from pvcomm.domain.power import POWER_STATE_SOURCES
+from pvcomm.qc.schedule_index import (
+    Rows,
+    event_rows,
+    physical_rows,
+    protocol_rows,
+    station_rows,
+    window_rows,
+)
 
 
 def audit_maintenance(
     scenario: ScenarioConfig,
     manifest: dict[str, Any],
-    master: list[dict[str, Any]],
-    terminal: list[dict[str, Any]],
-    objects: list[dict[str, Any]],
-    states: list[dict[str, Any]],
+    master: Rows,
+    terminal: Rows,
+    objects: Rows,
+    states: Rows,
 ) -> dict[str, Any]:
     start = manifest["scene_clock"]["start_utc_ns"]
     result = {}
@@ -32,41 +40,37 @@ def audit_maintenance(
             ),
             default=2**63 - 1,
         )
-        own = [
-            r
-            for r in master
-            if r.get("station_id") == event.station_id
-            and (not multiple or r["available_at"] < next_begin)
-        ]
+        own = station_rows(master, event.station_id)
         plans = [
             r
-            for r in own
-            if r["event_type"] == "master_maintenance_plan"
+            for r in event_rows(own, "master_maintenance_plan")
+            if (not multiple or r["available_at"] < next_begin)
             and (not multiple or r.get("maintenance_id") == event.maintenance_id)
         ]
         suspended = [
             r
-            for r in terminal
+            for r in event_rows(terminal, "terminal_suspended")
             if r.get("station_id") == event.station_id
             and r["event_type"] == "terminal_suspended"
             and (not multiple or r.get("maintenance_id") == event.maintenance_id)
         ]
         resumed = [
             r
-            for r in terminal
+            for r in event_rows(terminal, "terminal_resumed")
             if r.get("station_id") == event.station_id
             and r["event_type"] == "terminal_resumed"
             and (not multiple or r.get("maintenance_id") == event.maintenance_id)
         ]
         closed = [
             r
-            for r in own
+            for r in event_rows(own, "master_maintenance_connection_closed")
             if r["event_type"] == "master_maintenance_connection_closed"
+            and (not multiple or r["available_at"] < next_begin)
             and (not multiple or begin <= r["available_at"] < end)
         ]
         opened = [
             r
-            for r in own
+            for r in event_rows(own, "master_connection_state")
             if r["event_type"] == "master_connection_state"
             and r["state"] == "OPEN"
             and r["available_at"] >= end
@@ -89,7 +93,7 @@ def audit_maintenance(
         # Wire GI confirms a live protocol session; measurements prove business recovery.
         gi = [
             r
-            for r in objects
+            for r in protocol_rows(objects, 100)
             if r["src_ip"] == site.address
             and r["type_id"] == 100
             and r["cot"] in (7, 10)
@@ -100,16 +104,21 @@ def audit_maintenance(
         ]
         observations = {}
         for ioa in (1001, 1006):
-            seen = [
+            seen = (
                 r
-                for r in own
+                for r in window_rows(
+                    event_rows(own, "master_observed_point"),
+                    end,
+                    next_begin if multiple else 2**63 - 1,
+                )
                 if r["event_type"] == "master_observed_point"
                 and r.get("ioa") == ioa
                 and r.get("quality_valid") is not False
                 and r.get("value") is not None
                 and r["available_at"] >= end
-            ]
-            observations[ioa] = min(seen, key=lambda r: r["available_at"]) if seen else None
+                and (not multiple or r["available_at"] < next_begin)
+            )
+            observations[ioa] = min(seen, key=lambda r: r["available_at"], default=None)
         business_at = (
             max(r["available_at"] for r in observations.values() if r)
             if all(observations.values())
@@ -117,7 +126,7 @@ def audit_maintenance(
         )
         times = sorted(
             r["ts_event_utc_ns"]
-            for r in states
+            for r in physical_rows(states, event.station_id, begin, end)
             if r.get("station_id") == event.station_id
             and r.get("source") in POWER_STATE_SOURCES
             and begin <= r["ts_event_utc_ns"] < end

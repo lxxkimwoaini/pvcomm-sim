@@ -18,12 +18,17 @@ from pvcomm.config.scenes import (
     instantiate_scenario,
     load_scenario,
 )
-from pvcomm.domain.power import POWER_STATE_SOURCES
-from pvcomm.pipeline.iec104_parser import PARSER_VERSION
 from pvcomm.qc.experiment import evaluate_experiment
 from pvcomm.qc.maintenance import audit_maintenance
+from pvcomm.qc.schedule_index import (
+    Rows,
+    ScheduleEvidence,
+    event_rows,
+    prior_state,
+    protocol_rows,
+    window_rows,
+)
 from pvcomm.storage.hashing import file_sha256
-from pvcomm.storage.parquet import read_jsonl
 
 VERSION = "v04-normal-schedule-v2"
 GROUP_VERSION = "v04-normal-schedule-v3"
@@ -47,18 +52,18 @@ def normal_transport_quality(experiment: dict[str, Any]) -> dict[str, Any]:
 
 def audit_schedule(
     scenario: ScenarioConfig,
-    master: list[dict[str, Any]],
-    terminal: list[dict[str, Any]],
-    objects: list[dict[str, Any]],
+    master: Rows,
+    terminal: Rows,
+    objects: Rows,
     assessments: dict[str, list[dict[str, Any]]],
-    states: list[dict[str, Any]],
+    states: Rows,
 ) -> dict[str, Any]:
     """Compare intent to independent protocol/terminal evidence, fail on omissions."""
     tasks = scenario.expanded_schedule()
-    started = [r for r in master if r["event_type"] == "master_schedule_started"]
-    finished = [r for r in master if r["event_type"] == "master_schedule_finished"]
-    commands = [r for r in master if r["event_type"] == "master_command_sent"]
-    not_sent = [r for r in master if r["event_type"] == "master_command_not_sent"]
+    started = list(event_rows(master, "master_schedule_started"))
+    finished = list(event_rows(master, "master_schedule_finished"))
+    commands = list(event_rows(master, "master_command_sent"))
+    not_sent = list(event_rows(master, "master_command_not_sent"))
     expected_commands = {
         (task.schedule_id, station)
         for task in tasks
@@ -66,7 +71,7 @@ def audit_schedule(
         for station in task.station_ids
     }
     actual_commands = [(r.get("dispatch_id"), r["station_id"]) for r in commands]
-    wire_commands = [r for r in objects if r["type_id"] == 50 and r["cot"] == 6]
+    wire_commands = [r for r in protocol_rows(objects, 50) if r["cot"] == 6]
     plan_valid = (
         len(actual_commands) == len(expected_commands)
         and set(actual_commands) == expected_commands
@@ -102,29 +107,26 @@ def audit_schedule(
             for station_id in task.station_ids:
                 requests = [
                     r
-                    for r in master
-                    if r["event_type"] == "master_interrogation_requested"
-                    and r["station_id"] == station_id
-                    and r["dispatch_id"] == task.schedule_id
+                    for r in event_rows(master, "master_interrogation_requested")
+                    if r["station_id"] == station_id and r["dispatch_id"] == task.schedule_id
                 ]
                 results = [
                     r
-                    for r in master
-                    if r["event_type"] == "master_interrogation_result"
-                    and r["station_id"] == station_id
-                    and r["dispatch_id"] == task.schedule_id
+                    for r in event_rows(master, "master_interrogation_result")
+                    if r["station_id"] == station_id and r["dispatch_id"] == task.schedule_id
                 ]
                 address = stations[station_id].address
-                own = [
-                    r
-                    for r in objects
-                    if r["ca"] == stations[station_id].common_address
-                    and requests
-                    and results
-                    and requests[0]["available_at"]
-                    <= r["available_at"]
-                    < results[0]["available_at"]
-                ]
+                own = (
+                    [
+                        r
+                        for r in window_rows(
+                            objects, requests[0]["available_at"], results[0]["available_at"]
+                        )
+                        if r["ca"] == stations[station_id].common_address
+                    ]
+                    if requests and results
+                    else []
+                )
                 wire = [
                     r
                     for r in own
@@ -181,16 +183,7 @@ def audit_schedule(
                     rejection = [
                         r for r in terminal if r["event_id"] == assessment["rejection_event"]
                     ]
-                    preceding = sorted(
-                        (
-                            r
-                            for r in states
-                            if r["station_id"] == command["station_id"]
-                            and r.get("model_mono_ns", 0) <= command["ts_mono_ns"]
-                        ),
-                        key=lambda r: r.get("model_mono_ns", 0),
-                    )
-                    previous = preceding[-1] if preceding else None
+                    previous = prior_state(states, command["station_id"], command["ts_mono_ns"])
                     command_ok &= bool(
                         previous
                         and rejection
@@ -203,9 +196,8 @@ def audit_schedule(
             if isinstance(task, AllocationTask):
                 allocations = [
                     r
-                    for r in master
-                    if r["event_type"] == "master_dispatch_allocated"
-                    and r["dispatch_id"] == task.schedule_id
+                    for r in event_rows(master, "master_dispatch_allocated")
+                    if r["dispatch_id"] == task.schedule_id
                 ]
                 ok &= bool(
                     len(allocations) == 1
@@ -227,7 +219,13 @@ def audit_schedule(
                             for station_id, value in inputs.items():
                                 observations = [
                                     r
-                                    for r in master
+                                    for r in window_rows(
+                                        event_rows(master, "master_observed_point"),
+                                        allocation["available_at"]
+                                        - (stations[station_id].telemetry_period_s * 2 + 1) * 10**9
+                                        + 1,
+                                        allocation["available_at"] + 1,
+                                    )
                                     if r["event_type"] == "master_observed_point"
                                     and r.get("station_id") == station_id
                                     and r.get("ioa") == 1008
@@ -270,6 +268,48 @@ def audit_schedule(
     }
 
 
+def audit_normal_evidence(
+    scenario: ScenarioConfig,
+    manifest: dict[str, Any],
+    assessments: dict[str, list[dict[str, Any]]],
+    master: Rows,
+    terminal: Rows,
+    objects: Rows,
+    states: Rows,
+) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
+    business = audit_schedule(scenario, master, terminal, objects, assessments, states)
+    maintenance: dict[str, Any] = (
+        audit_maintenance(scenario, manifest, master, terminal, objects, states)
+        if scenario.maintenance_windows
+        else {"passed": True, "stations": {}}
+    )
+    stations = scenario.simulation.protocol.stations
+    seen: dict[str, set[int]] = {s.station_id: set() for s in stations}
+    cots: dict[int, set[int]] = {s.common_address: set() for s in stations}
+    for row in event_rows(master, "master_observed_point"):
+        station = row.get("station_id")
+        if (
+            station in seen
+            and row.get("quality_valid") is not False
+            and row["value"] is not None
+            and row["sim_elapsed_ms"] >= 0
+        ):
+            seen[station].add(row["ioa"])
+    for row in protocol_rows(objects, 100):
+        if row["ca"] in cots:
+            cots[row["ca"]].add(row["cot"])
+    telemetry = {
+        s.station_id: dict(
+            passed={1001, 1002, 1003, 1006, 2001}.issubset(seen[s.station_id])
+            and {6, 7, 10}.issubset(cots[s.common_address]),
+            seen_ioas=sorted(seen[s.station_id]),
+            gi_cots=sorted(cots[s.common_address]),
+        )
+        for s in stations
+    }
+    return business, maintenance, telemetry
+
+
 def qc_schedule(root: Path) -> dict[str, Any]:
     folder = root / "truth/scenario"
     scenario = ScenarioConfig.model_validate_json((folder / "effective.json").read_bytes())
@@ -298,42 +338,16 @@ def qc_schedule(root: Path) -> dict[str, Any]:
     evaluator_dirty = bool(
         subprocess.check_output(["git", "-C", str(repository), "status", "--porcelain"], text=True)
     )
-    master = read_jsonl(list((root / "observed").glob("master_events*.jsonl")))
-    terminal = read_jsonl(list((root / "truth").glob("terminal_events*.jsonl")))
-    objects = read_jsonl([root / "parsed" / PARSER_VERSION / "iec104_objects.jsonl"])
-    states = [
-        r
-        for r in read_jsonl(list((root / "truth").glob("electrical_state*.jsonl")))
-        if r.get("source") in POWER_STATE_SOURCES
-    ]
-    business = audit_schedule(
-        scenario, master, terminal, objects, experiment["command_assessments"], states
-    )
-    maintenance: dict[str, Any] = (
-        audit_maintenance(scenario, manifest, master, terminal, objects, states)
-        if scenario.maintenance_windows
-        else {"passed": True, "stations": {}}
-    )
-    telemetry = {}
-    for station in scenario.simulation.protocol.stations:
-        seen = {
-            r["ioa"]
-            for r in master
-            if r["event_type"] == "master_observed_point"
-            and r.get("station_id") == station.station_id
-            and r.get("quality_valid") is not False
-            and r["value"] is not None
-            and r["sim_elapsed_ms"] >= 0
-        }
-        gi_cots = {
-            r["cot"] for r in objects if r["type_id"] == 100 and r["ca"] == station.common_address
-        }
-        telemetry[station.station_id] = {
-            "passed": {1001, 1002, 1003, 1006, 2001}.issubset(seen)
-            and {6, 7, 10}.issubset(gi_cots),
-            "seen_ioas": sorted(seen),
-            "gi_cots": sorted(gi_cots),
-        }
+    with ScheduleEvidence(root) as evidence:
+        business, maintenance, telemetry = audit_normal_evidence(
+            scenario,
+            manifest,
+            experiment["command_assessments"],
+            evidence.rows(0),
+            evidence.rows(1),
+            evidence.rows(2),
+            evidence.rows(3),
+        )
     # Retain independent normal grid/status/maintenance checks, even when the
     # legacy fixed command counts intentionally do not apply to an explicit plan.
     normal = experiment["normal_regression"]["checks"]
