@@ -931,6 +931,27 @@
       "title": "LinkInterruption",
       "type": "object"
     },
+    "LongRunCapture": {
+      "additionalProperties": false,
+      "properties": {
+        "rotation_size_mb": {
+          "default": 32,
+          "maximum": 1000,
+          "minimum": 1,
+          "title": "Rotation Size Mb",
+          "type": "integer"
+        },
+        "statistics_interval_s": {
+          "default": 60,
+          "maximum": 300,
+          "minimum": 5,
+          "title": "Statistics Interval S",
+          "type": "integer"
+        }
+      },
+      "title": "LongRunCapture",
+      "type": "object"
+    },
     "LongRunEvent": {
       "additionalProperties": false,
       "properties": {
@@ -2023,6 +2044,9 @@
   "properties": {
     "background": {
       "$ref": "#/$defs/ScenarioConfig"
+    },
+    "capture": {
+      "$ref": "#/$defs/LongRunCapture"
     },
     "dataset": {
       "enum": [

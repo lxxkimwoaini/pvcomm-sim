@@ -11,12 +11,14 @@ import math
 import sqlite3
 import subprocess
 import tempfile
+import threading
 import xml.etree.ElementTree as ET
 from contextlib import closing
 from decimal import Decimal
 from pathlib import Path
 from typing import IO, Any, TextIO
 
+from pvcomm.capture.pcap_stream import stream_pcap_shards
 from pvcomm.config.lab import load_v01_config
 from pvcomm.storage.hashing import file_sha256
 
@@ -196,7 +198,25 @@ def parse_run(run_dir: Path) -> dict[str, Any]:
     if destination.exists():
         raise FileExistsError(f"parser output already exists: {destination}")
     destination.parent.mkdir(parents=True, exist_ok=True)
-    command = ["tshark", "-n", "-r", str(pcap)]
+    capture = next(
+        (
+            c
+            for c in manifest.get("captures", [])
+            if c["path"] == str(pcap.relative_to(run_dir).as_posix())
+        ),
+        None,
+    )
+    shards: list[Path] = []
+    if capture is not None and "shards" in capture:
+        for entry in capture["shards"]:
+            path = run_dir / entry["path"]
+            path.resolve().relative_to(run_dir.resolve())
+            if path.is_symlink() or file_sha256(path) != entry["sha256"]:
+                raise ValueError("retained capture shard integrity failed")
+            shards.append(path)
+        if not shards:
+            raise ValueError("rotating capture has no retained shards")
+    command = ["tshark", "-n", "-r", "-" if shards else str(pcap)]
     for station in config.stations:
         command.extend(("-d", f"tcp.port=={station.port},iec60870_104"))
     command.extend(
@@ -214,7 +234,31 @@ def parse_run(run_dir: Path) -> dict[str, Any]:
         # Stderr is a bounded-memory file sink, preventing a blocked pipe while
         # stdout is consumed incrementally. Never materialize the full PDML XML.
         with (work / "tshark.stderr.log").open("w+b") as errors:
-            process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=errors)
+            process = subprocess.Popen(
+                command,
+                stdin=subprocess.PIPE if shards else subprocess.DEVNULL,
+                stdout=subprocess.PIPE,
+                stderr=errors,
+            )
+            boundaries: list[dict[str, int | str]] = []
+            feed_errors: list[BaseException] = []
+            feeder: threading.Thread | None = None
+            if shards:
+
+                def feed_shards() -> None:
+                    assert process.stdin is not None
+                    try:
+                        boundaries.extend(stream_pcap_shards(shards, process.stdin))
+                    except BaseException as exc:
+                        feed_errors.append(exc)
+                    finally:
+                        try:
+                            process.stdin.close()
+                        except BrokenPipeError as exc:
+                            feed_errors.append(exc)
+
+                feeder = threading.Thread(target=feed_shards, daemon=True)
+                feeder.start()
             try:
                 assert process.stdout is not None
                 counts = extract_pdml(process.stdout, work / "tables", config.run_id)
@@ -233,10 +277,21 @@ def parse_run(run_dir: Path) -> dict[str, Any]:
                     except subprocess.TimeoutExpired:
                         process.kill()
                         process.wait(timeout=5)
+                if feeder is not None:
+                    feeder.join(timeout=5)
+                    if feeder.is_alive():
+                        raise RuntimeError("capture shard feeder did not stop")
+            if feed_errors:
+                raise RuntimeError(f"capture shard feed failed: {feed_errors[0]}")
         summary = {
             "run_id": config.run_id,
             "parser_version": PARSER_VERSION,
-            "pcap_sha256": file_sha256(pcap),
+            "pcap_sha256": file_sha256(pcap) if not shards else None,
+            **(
+                {"pcap_shards": capture["shards"], "shard_boundaries": boundaries}
+                if shards and capture is not None
+                else {}
+            ),
             **counts,
         }
         (work / "tables/summary.json").write_text(

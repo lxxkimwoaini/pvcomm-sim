@@ -299,6 +299,11 @@ def run_isolated(
                 native_spool=isinstance(power, V03Config),
                 immediate_mode=not isinstance(power, V03Config),
                 drain_on_stop=isinstance(power, V03Config),
+                spool_directory=root / "raw/pcap/.spools" if longrun is not None else None,
+                rotation_size_mb=longrun.capture.rotation_size_mb if longrun is not None else None,
+                statistics_interval_s=(
+                    longrun.capture.statistics_interval_s if longrun is not None else None
+                ),
             )
             captures.append(capture)
             capture.start()
@@ -463,6 +468,16 @@ def run_isolated(
                         "sha256": file_sha256(capture.output_path)
                         if capture.output_path.exists()
                         else None,
+                        **(
+                            {
+                                "shards": [
+                                    dict(path=str(p.relative_to(root)), sha256=file_sha256(p))
+                                    for p in capture.shards
+                                ]
+                            }
+                            if longrun is not None
+                            else {}
+                        ),
                     }
                 )
                 if result:

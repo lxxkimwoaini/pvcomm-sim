@@ -35,6 +35,11 @@ class LongRunEvent(V01Contract):
     reserved_end_s: Annotated[int, Field(strict=True, ge=1)]
 
 
+class LongRunCapture(V01Contract):
+    rotation_size_mb: Annotated[int, Field(strict=True, ge=1, le=1000)] = 32
+    statistics_interval_s: Annotated[int, Field(strict=True, ge=5, le=300)] = 60
+
+
 class LongRunConfig(V01Contract):
     schema_version: Literal["1.1-longrun.1"]
     purpose: Literal["longrun_development", "longrun_production"]
@@ -44,6 +49,7 @@ class LongRunConfig(V01Contract):
     background: ScenarioConfig
     events: Annotated[tuple[LongRunEvent, ...], Field(max_length=126)]
     maximum_automatic_retries: Literal[1] = 1
+    capture: LongRunCapture = Field(default_factory=LongRunCapture)
 
     def single_event(self, event: LongRunEvent) -> FaultScenarioConfig:
         """Validated adapter for the existing controllers, never a new run/identity."""
@@ -94,7 +100,7 @@ class LongRunConfig(V01Contract):
             raise ValueError("fault event IDs must be unique")
         tasks = {t.schedule_id: t for t in self.background.expanded_schedule()}
         maintenance = {m.maintenance_id: m for m in self.background.maintenance_windows}
-        previous_end = protocol.warmup_s
+        previous_end = max(protocol.warmup_s, 60)
         associated: set[str] = set()
         for event in self.events:
             fault = event.fault
@@ -106,7 +112,7 @@ class LongRunConfig(V01Contract):
                 event.reserved_start_s < previous_end
                 or event.reserved_start_s > fault.start_s
                 or event.reserved_end_s < fault.start_s + fault.duration_s + 30
-                or event.reserved_end_s + 600 >= protocol.duration_s
+                or event.reserved_end_s + 60 > protocol.duration_s
             ):
                 raise ValueError("invalid trigger/recovery reservation or missing normal tail")
             previous_end = event.reserved_end_s + 600
