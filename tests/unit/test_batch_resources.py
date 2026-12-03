@@ -102,20 +102,23 @@ def test_resource_sampler_retains_prior_samples_and_clock_anchors(
     # Synthetic /proc bookkeeping only; the real Linux sampler is checked separately.
     monkeypatch.setattr(resources, "sys", SimpleNamespace(platform="linux"))
     monkeypatch.setattr(resources, "os", SimpleNamespace(getpid=lambda: -1))
-    clock = iter([10.0, 10.5, 11.0, 12.0])
+    clock = iter([10.0, 10.5, 11.0, 12.0, 12.1])
     monkeypatch.setattr(resources, "time", SimpleNamespace(monotonic=lambda: next(clock)))
     origin = ClockOrigin(100_000_000_000, 0, 1)
     anchors = iter(
-        ClockOrigin(100_000_000_000 + i * 1_000_000_000, i * 1_000_000_000, 1) for i in (10, 11, 12)
+        ClockOrigin(100_000_000_000 + int(i * 1_000_000_000), int(i * 1_000_000_000), 1)
+        for i in (10, 11, 12, 12.1)
     )
     monkeypatch.setattr(resources, "ClockOrigin", SimpleNamespace(capture=lambda: next(anchors)))
     sampler = resources.ResourceSampler(tmp_path, origin)
     for _ in range(4):
         sampler.sample([])
+    sampler.sample([], force=True)
     records = [
         json.loads(line) for line in (tmp_path / "resources.jsonl").read_bytes().splitlines()
     ]
-    assert len(records) == 3
+    assert len(records) == 4
+    assert records[-1]["ts_mono_ns"] == 12_100_000_000
     assert records[0]["cpu_percent_one_core"] is None
     assert records[-1]["cpu_percent_one_core"] == 0.0
     assert audit_clock_records(records, origin)["piecewise_alignment_valid"]

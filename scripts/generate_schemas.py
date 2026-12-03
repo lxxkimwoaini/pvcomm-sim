@@ -17,6 +17,7 @@ from pvcomm.config.scenes import ScenarioConfig
 from pvcomm.config.similarity import CalibratedSimilarity, SimilarityPolicy
 from pvcomm.config.weather import HistoricalInput
 from pvcomm.domain.labels import EventLabel
+from pvcomm.domain.validity import ValidityMask, ValidityReview
 from pvcomm.storage.parquet import APDU_FIELDS, EVENT_FIELDS, OBJECT_FIELDS, PACKET_FIELDS, REQUIRED
 from pvcomm.storage.power_parquet import TABLES as POWER_TABLES
 from pvcomm.storage.retention import RetentionPolicy
@@ -34,6 +35,8 @@ def main() -> int:
         "v05-dataset.schema.json": DatasetPolicy.model_json_schema(),
         "v01-lab.schema.json": V01Config.model_json_schema(),
         "v11-longrun.schema.json": LongRunConfig.model_json_schema(),
+        "v11-validity-mask.schema.json": ValidityMask.model_json_schema(),
+        "v11-validity-review.schema.json": ValidityReview.model_json_schema(),
         "v11-power-stream.schema.json": {
             "$schema": "https://json-schema.org/draft/2020-12/schema",
             "title": "V1.1 physical QC development report with complete external diagnostics",

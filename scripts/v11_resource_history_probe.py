@@ -24,11 +24,13 @@ def main() -> int:
         if i:
             time.sleep(1.05)
         sampler.sample([])
+    # Final anchor must be retained even inside the regular one-second throttle.
+    sampler.sample([], force=True)
     source = args.output / "resources.jsonl"
     rows = list(iter_jsonl([source]))
     clock = audit_clock_records(rows, origin)
     checks = dict(
-        four_retained_samples=len(rows) == 4,
+        five_retained_samples_including_forced_tail=len(rows) == 5,
         increasing_samples=all(
             a["ts_mono_ns"] < b["ts_mono_ns"] for a, b in zip(rows, rows[1:], strict=False)
         ),

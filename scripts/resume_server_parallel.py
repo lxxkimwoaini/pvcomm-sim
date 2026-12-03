@@ -55,11 +55,11 @@ def install_sampler(plan: Path, driver: dict[str, Any]) -> None:
     from pvcomm.scenario.resources import ResourceSampler
 
     class RecoverySampler(ResourceSampler):
-        def sample(self, pids: list[int]) -> None:
+        def sample(self, pids: list[int], *, force: bool = False) -> None:
             if sys.platform == "win32":
                 raise RuntimeError("coordinator resource sampling requires Linux")
             now = time.monotonic()
-            if now - self.last < 1:
+            if not force and now - self.last < 1:
                 return
             # Workers from the former coordinator were reparented to PID 1.
             # Include them only when their recorded /proc start identity still matches.

@@ -422,6 +422,15 @@ def run_isolated(
             time.sleep(0.1)
         if master.returncode:
             raise RuntimeError(f"master returned {master.returncode}; see master.stderr.log")
+        if resources is not None:
+            # Bracket the complete effective interval, including the last partial
+            # second. A normal 1s throttle would omit its closing clock anchor.
+            resources.sample(
+                [p.pid for p in processes]
+                + [c.process_id for c in captures if c.process_id is not None]
+                + (socket_audit.tracer_pids() if socket_audit is not None else []),
+                force=True,
+            )
         manifest["status"] = "finalizing"
     except KeyboardInterrupt:
         manifest["status"] = "cancelled"

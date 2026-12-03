@@ -100,3 +100,24 @@ SHA256、行数和Oracle范围。所有诊断继续参与原平衡/运行界限�
 失败保留`.power-incomplete-*`及`error.json`，成功原子更名，存在输出即拒绝覆盖。
 报告始终`formal_release_eligible=false/engineering_gate_complete=false`；
 该物理QC不替代时钟、标签、掩码或生产门禁。
+
+`v11-validity-mask`记录不可评价半开区间：`mask_id`、实际受影响`station_ids`、
+纳秒起止、invalid/uncertain/censored、原因、原始证据引用及冻结方案第8节处理依据。
+原掩码保留各自原因，计算排除时长时先取区间并集，避免重复扣时。
+时钟漂移的`raw_clock_envelope`包括相邻实际锚点、启动映射及两者不确定度；
+不能定位的倒退/缺失/未括号锚点采用`requested_effective_interval`全运行隔离。
+同机host时钟问题影响三站；局部业务finding不确定仅影响该站。
+
+`scripts/v11_validity_review.py --run-dir <原件> --layers <既有分层报告> --output <新文件>`
+重新核对manifest及分层报告原件哈希，输出`v11-validity-review-v1`，不改写原finding。
+逐原文件检查时间顺序、括号不确定度及既有100ms对齐预算；有效时段要求资源锚点实际覆盖，
+不跨未映射段外推，不声称已经给旧固定原点消费者应用分段修正。
+inactive端点的空文件单独列出，必需主站/三RTU/物理/资源来源缺失不得作为空白正常时段。
+新运行在业务完成后强制记录一次末尾资源锚点，历史文件不回填。
+
+`station_timeline`只报告本切片的provisional可评价时长及排除时长；总时长始终保持请求值。
+`window_masks`保存W10/W30/W60：对原掩码`[a,b)`，窗口结束整数时刻排除`[a+1,b+W)`，
+并明确初始历史不足、网格锚点和步长。M2必须同时检查同伴站点掩码；超过窗口的合法业务
+上下文依赖也须按实际来源区间核查，不能用固定W延伸替代状态链检查。
+observable unknown不作为独立业务掩码；已知阳性但恢复截尾不自动抹去已观测阳性。
+完整协议/物理及事件阴性认证仍未完成，formal_release及engineering_gate保持false。

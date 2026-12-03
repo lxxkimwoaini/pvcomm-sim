@@ -18,11 +18,11 @@ class ResourceSampler:
         self.previous: tuple[float, float] | None = None
         self.last = 0.0
 
-    def sample(self, pids: list[int]) -> None:
+    def sample(self, pids: list[int], *, force: bool = False) -> None:
         if sys.platform == "win32":
             raise RuntimeError("resource sampler requires Linux /proc")
         now = time.monotonic()
-        if now - self.last < 1:
+        if not force and now - self.last < 1:
             return
         cpu_s, rss_bytes, read_bytes, write_bytes = 0.0, 0, 0, 0
         active = []
