@@ -5,7 +5,7 @@ import sqlite3
 import tempfile
 from collections.abc import Iterator, Mapping, Sequence
 from pathlib import Path
-from typing import Any, overload
+from typing import Any, Literal, overload
 
 
 class EvidenceIndex:
@@ -20,23 +20,45 @@ class EvidenceIndex:
         self.connection.execute(
             "CREATE TABLE records (ordinal INTEGER PRIMARY KEY, identity TEXT UNIQUE NOT NULL, "
             "source_path TEXT NOT NULL, group_id INTEGER NOT NULL, station_id TEXT, "
-            "payload TEXT NOT NULL)"
+            "event_type TEXT, mono_ns INTEGER, payload TEXT NOT NULL)"
         )
+
+    def __enter__(self) -> "EvidenceIndex":
+        return self
+
+    def __exit__(self, *_args: object) -> None:
+        self.close()
 
     def add(
         self, identity: str, path: str, group: int, station: str | None, row: dict[str, Any]
     ) -> None:
         try:
             self.connection.execute(
-                "INSERT INTO records(identity,source_path,group_id,station_id,payload) "
-                "VALUES (?,?,?,?,?)",
-                (identity, path, group, station, json.dumps(row, allow_nan=False)),
+                "INSERT INTO records(identity,source_path,group_id,station_id,"
+                "event_type,mono_ns,payload) "
+                "VALUES (?,?,?,?,?,?,?)",
+                (
+                    identity,
+                    path,
+                    group,
+                    station,
+                    row.get("event_type"),
+                    row.get("solved_mono_ns", row.get("model_mono_ns", row.get("ts_mono_ns"))),
+                    json.dumps(row, allow_nan=False),
+                ),
             )
         except sqlite3.IntegrityError as exc:
             raise ValueError("duplicate source record identity") from exc
 
     def freeze(self) -> None:
         self.connection.execute("CREATE INDEX station_rows ON records(group_id,station_id,ordinal)")
+        self.connection.execute(
+            "CREATE INDEX event_time_rows ON records"
+            "(group_id,event_type,station_id,mono_ns,ordinal)"
+        )
+        self.connection.execute(
+            "CREATE INDEX time_rows ON records(group_id,station_id,mono_ns,ordinal)"
+        )
         self.connection.commit()
         self.connection.execute("PRAGMA query_only=ON")
 
@@ -72,22 +94,70 @@ class EvidenceRecords(Mapping[str, tuple[str, dict[str, Any]]]):
 
 
 class EvidenceRows(Sequence[dict[str, Any]]):
-    def __init__(self, index: EvidenceIndex, group: int, station: str | None = None) -> None:
+    def __init__(
+        self,
+        index: EvidenceIndex,
+        group: int,
+        station: str | None = None,
+        *,
+        event_types: tuple[str, ...] = (),
+        order_by: Literal["ordinal", "mono_ns"] = "ordinal",
+        start_mono_ns: int | None = None,
+        end_mono_ns: int | None = None,
+    ) -> None:
+        if order_by not in ("ordinal", "mono_ns"):
+            raise ValueError("unsupported evidence order")
         self.database, self.group, self.station = index, group, station
+        self.event_types, self.order_by = event_types, order_by
+        self.start_mono_ns, self.end_mono_ns = start_mono_ns, end_mono_ns
 
     def for_station(self, station: str) -> "EvidenceRows":
-        return EvidenceRows(self.database, self.group, station)
+        return EvidenceRows(
+            self.database,
+            self.group,
+            station,
+            event_types=self.event_types,
+            order_by=self.order_by,
+            start_mono_ns=self.start_mono_ns,
+            end_mono_ns=self.end_mono_ns,
+        )
+
+    def for_types(self, *event_types: str) -> "EvidenceRows":
+        return EvidenceRows(
+            self.database,
+            self.group,
+            self.station,
+            event_types=event_types,
+            order_by=self.order_by,
+            start_mono_ns=self.start_mono_ns,
+            end_mono_ns=self.end_mono_ns,
+        )
 
     def selection(self) -> tuple[str, tuple[object, ...]]:
-        if self.station is None:
-            return "group_id=?", (self.group,)
+        conditions = ["group_id=?"]
+        parameters: list[object] = [self.group]
         # Lifecycle/coverage records have no station and apply to every view.
-        return "group_id=? AND (station_id=? OR station_id IS NULL)", (self.group, self.station)
+        if self.station is not None:
+            conditions.append("(station_id=? OR station_id IS NULL)")
+            parameters.append(self.station)
+        if self.event_types:
+            conditions.append(f"event_type IN ({','.join('?' for _ in self.event_types)})")
+            parameters.extend(self.event_types)
+        if self.start_mono_ns is not None:
+            conditions.append("mono_ns>=?")
+            parameters.append(self.start_mono_ns)
+        if self.end_mono_ns is not None:
+            conditions.append("mono_ns<?")
+            parameters.append(self.end_mono_ns)
+        return " AND ".join(conditions), tuple(parameters)
+
+    def ordering(self) -> str:
+        return "ordinal" if self.order_by == "ordinal" else "mono_ns,ordinal"
 
     def __iter__(self) -> Iterator[dict[str, Any]]:
         where, parameters = self.selection()
         cursor = self.database.connection.execute(
-            f"SELECT payload FROM records WHERE {where} ORDER BY ordinal", parameters
+            f"SELECT payload FROM records WHERE {where} ORDER BY {self.ordering()}", parameters
         )
         try:
             for row in cursor:
@@ -117,7 +187,8 @@ class EvidenceRows(Sequence[dict[str, Any]]):
             raise IndexError(key)
         where, parameters = self.selection()
         record = self.database.connection.execute(
-            f"SELECT payload FROM records WHERE {where} ORDER BY ordinal LIMIT 1 OFFSET ?",
+            f"SELECT payload FROM records WHERE {where} "
+            f"ORDER BY {self.ordering()} LIMIT 1 OFFSET ?",
             (*parameters, position),
         ).fetchone()
         if record is None:

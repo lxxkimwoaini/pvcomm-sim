@@ -3,7 +3,9 @@
 import hashlib
 import json
 import tempfile
+from collections.abc import Iterable, Iterator, Sequence
 from datetime import datetime
+from itertools import groupby, islice
 from pathlib import Path
 from typing import Any
 
@@ -11,6 +13,7 @@ from pvcomm.config.multisite import V03Config
 from pvcomm.config.power import power_document
 from pvcomm.domain.power import POWER_STATE_SOURCES
 from pvcomm.power.array import ComponentSolarModel, shaded_station_sample
+from pvcomm.power.batch import MAX_BATCH, calculate_power_batch
 from pvcomm.power.feeder import FeederNetwork
 from pvcomm.power.runtime import weather_directory
 from pvcomm.power.solar import SolarModel
@@ -18,26 +21,114 @@ from pvcomm.power.spatial_station import SpatialStationSolarModel
 from pvcomm.qc.electrical import classify_feeder
 from pvcomm.qc.performance import records
 from pvcomm.qc.v01 import evaluate_run
+from pvcomm.storage.evidence_index import EvidenceIndex, EvidenceRows
 from pvcomm.storage.hashing import file_sha256
-from pvcomm.storage.parquet import read_jsonl
+from pvcomm.storage.parquet import iter_jsonl, read_jsonl
 from pvcomm.storage.power_parquet import verify_power_parquet
-from pvcomm.weather import HistoricalWeather, station_weather
+from pvcomm.weather import HistoricalWeather, WeatherSample, station_weather
 
 VERSION = "v02-power-v7"
 MULTISITE_VERSION = "v03-power-v5"
 TOLERANCE = 1e-6
 
 
-def evaluate_power(root: Path, *, require_normal_business: bool = True) -> dict[str, Any]:
-    config = power_document(root / "power_config.json")
-    manifest = json.loads((root / "manifest.json").read_text())
+def iter_recalculated_power(
+    rows: Iterable[dict[str, Any]],
+    model: SolarModel,
+    weather: HistoricalWeather,
+    scene_start_mono_ns: int,
+    *,
+    vectorized: bool = True,
+) -> Iterator[tuple[dict[str, Any], float, WeatherSample, dict[str, float]]]:
+    """At most 512 pvlib rows; retain the original scalar path for equivalence."""
+    source = iter(rows)
+    while chunk := list(islice(source, MAX_BATCH)):
+        times = [max(0, r["model_mono_ns"] - scene_start_mono_ns) / 1e9 for r in chunk]
+        samples = [weather.sample(t) for t in times]
+        values = (
+            calculate_power_batch(model, samples)
+            if vectorized
+            else [model.calculate(sample) for sample in samples]
+        )
+        for row, elapsed, sample, expected in zip(chunk, times, samples, values, strict=True):
+            if isinstance(model, (ComponentSolarModel, SpatialStationSolarModel)):
+                sample = shaded_station_sample(sample, expected)
+            yield row, elapsed, sample, expected
+
+
+def evaluate_power(
+    root: Path,
+    *,
+    require_normal_business: bool = True,
+    indexed: bool = True,
+    vectorized: bool = True,
+) -> dict[str, Any]:
+    if indexed:
+        with EvidenceIndex(root) as evidence:
+            for group, pattern in enumerate(("electrical_state*.jsonl", "terminal_events*.jsonl")):
+                for path in sorted((root / "truth").glob(pattern)):
+                    for row in iter_jsonl([path]):
+                        if group == 0 and row.get("source") not in POWER_STATE_SOURCES:
+                            continue
+                        evidence.add(
+                            row["event_id"],
+                            path.relative_to(root).as_posix(),
+                            group,
+                            row.get("station_id"),
+                            row,
+                        )
+            evidence.freeze()
+            return _evaluate_power(
+                root,
+                EvidenceRows(evidence, 0),
+                EvidenceRows(evidence, 1, order_by="mono_ns"),
+                require_normal_business=require_normal_business,
+                vectorized=vectorized,
+            )
     rows = [
         r
         for r in read_jsonl(list((root / "truth").glob("electrical_state*.jsonl")))
         if r.get("source") in POWER_STATE_SOURCES
     ]
     terminal = read_jsonl(list((root / "truth").glob("terminal_events*.jsonl")))
-    flow = [r for r in terminal if r["event_type"] == "terminal_powerflow_solved"]
+    return _evaluate_power(
+        root, rows, terminal, require_normal_business=require_normal_business, vectorized=vectorized
+    )
+
+
+def _terminal_rows(rows: Sequence[dict[str, Any]], *types: str) -> Iterable[dict[str, Any]]:
+    return (
+        rows.for_types(*types)
+        if isinstance(rows, EvidenceRows)
+        else (r for r in rows if r["event_type"] in types)
+    )
+
+
+def _flow_groups(flow: Iterable[dict[str, Any]]) -> Iterator[dict[str, Any]]:
+    for _timestamp, records_at_time in groupby(flow, key=lambda r: r["solved_mono_ns"]):
+        group = {}
+        for record in records_at_time:
+            if record["station_id"] in group:
+                raise ValueError("duplicate station in one physical solve")
+            group[record["station_id"]] = record
+        yield group
+
+
+def _evaluate_power(
+    root: Path,
+    rows: Sequence[dict[str, Any]],
+    terminal: Sequence[dict[str, Any]],
+    *,
+    require_normal_business: bool,
+    vectorized: bool,
+) -> dict[str, Any]:
+    config = power_document(root / "power_config.json")
+    manifest = json.loads((root / "manifest.json").read_text())
+    flow = (
+        terminal.for_types("terminal_powerflow_solved")
+        if isinstance(terminal, EvidenceRows)
+        else [r for r in terminal if r["event_type"] == "terminal_powerflow_solved"]
+    )
     checks: dict[str, Any] = {}
 
     def check(name: str, passed: bool, evidence: Any) -> None:
@@ -88,9 +179,13 @@ def evaluate_power(root: Path, *, require_normal_business: bool = True) -> dict[
     q_ramps = True
     device_status_valid = True
     for device in config.devices:
-        own = sorted(
-            (r for r in rows if r["station_id"] == device.station_id),
-            key=lambda r: r["model_mono_ns"],
+        own = (
+            EvidenceRows(rows.database, rows.group, device.station_id, order_by="mono_ns")
+            if isinstance(rows, EvidenceRows)
+            else sorted(
+                (r for r in rows if r["station_id"] == device.station_id),
+                key=lambda r: r["model_mono_ns"],
+            )
         )
         weather_config = station_weather(config, device.station_id)
         weather_root = weather_directory(root, config, device.station_id)
@@ -113,16 +208,24 @@ def evaluate_power(root: Path, *, require_normal_business: bool = True) -> dict[
         local_operations = sorted(
             (
                 e
-                for e in terminal
-                if e["event_type"] == "terminal_local_device_operation"
-                and e["station_id"] == device.station_id
+                for e in _terminal_rows(terminal, "terminal_local_device_operation")
+                if e["station_id"] == device.station_id
             ),
             key=lambda e: e["ts_mono_ns"],
         )
         previous = None
         if not own:
             bounds = ramps = models = causal = False
-        for row in own:
+        scene_start = manifest.get(
+            "scene_clock", {"start_mono_ns": manifest["clock_origin"]["ts_mono_ns"]}
+        )["start_mono_ns"]
+        for row, mapped_elapsed, expected_weather, expected in iter_recalculated_power(
+            own,
+            model,
+            weather,
+            scene_start,
+            vectorized=vectorized,
+        ):
             p, q, avail = row["p_actual_kw"], row["q_actual_kvar"], row["p_avail_kw"]
             bounds &= (
                 0 <= p <= min(avail, device.rated_kw) + TOLERANCE
@@ -152,9 +255,8 @@ def evaluate_power(root: Path, *, require_normal_business: bool = True) -> dict[
                 if row["p_set_accepted_kw"] != previous["p_set_accepted_kw"]:
                     accepts = [
                         e
-                        for e in terminal
-                        if e["event_type"] == "terminal_model_target_accepted"
-                        and e["station_id"] == device.station_id
+                        for e in _terminal_rows(terminal, "terminal_model_target_accepted")
+                        if e["station_id"] == device.station_id
                         and abs(e["target_kw"] - row["p_set_accepted_kw"]) <= 0.1
                         and previous["ts_mono_ns"] <= e["ts_mono_ns"] <= row["ts_mono_ns"]
                     ]
@@ -162,16 +264,6 @@ def evaluate_power(root: Path, *, require_normal_business: bool = True) -> dict[
             elapsed = (
                 datetime.fromisoformat(row["source_weather_ts"]) - weather_config.source_start
             ).total_seconds()
-            mapped_elapsed = (
-                max(
-                    0,
-                    row["model_mono_ns"]
-                    - manifest.get(
-                        "scene_clock", {"start_mono_ns": manifest["clock_origin"]["ts_mono_ns"]}
-                    )["start_mono_ns"],
-                )
-                / 1e9
-            )
             timing &= abs(mapped_elapsed - elapsed) <= 1e-6
             if isinstance(config, V03Config):
                 enabled = device.enabled
@@ -182,10 +274,6 @@ def evaluate_power(root: Path, *, require_normal_business: bool = True) -> dict[
                 device_status_valid &= row["running"] == (
                     enabled and device.connected and not device.faulted
                 )
-            expected_weather = weather.sample(mapped_elapsed)
-            expected = model.calculate(expected_weather)
-            if isinstance(model, (ComponentSolarModel, SpatialStationSolarModel)):
-                expected_weather = shaded_station_sample(expected_weather, expected)
             models &= all(
                 abs(row[field] - getattr(expected_weather, field)) <= TOLERANCE
                 for field in (
@@ -218,8 +306,8 @@ def evaluate_power(root: Path, *, require_normal_business: bool = True) -> dict[
         models and bool(rows),
         {"max_absolute_error": max(errors, default=None)},
     )
-    accepted = [r for r in terminal if r["event_type"] == "terminal_command_accepted"]
-    model_accepts = [r for r in terminal if r["event_type"] == "terminal_model_target_accepted"]
+    accepted = list(_terminal_rows(terminal, "terminal_command_accepted"))
+    model_accepts = list(_terminal_rows(terminal, "terminal_model_target_accepted"))
     causal &= len(accepted) == len(model_accepts)
     if require_normal_business:
         causal &= len(accepted) == (
@@ -254,7 +342,7 @@ def evaluate_power(root: Path, *, require_normal_business: bool = True) -> dict[
     )
     if isinstance(config, V03Config):
         operations = sorted(
-            (e for e in terminal if e["event_type"] == "terminal_local_device_operation"),
+            _terminal_rows(terminal, "terminal_local_device_operation"),
             key=lambda e: (e["station_id"], e["at_s"]),
         )
         expected_ops = sorted(config.device_operations, key=lambda e: (e.station_id, e.at_s))
@@ -300,13 +388,12 @@ def evaluate_power(root: Path, *, require_normal_business: bool = True) -> dict[
             },
         )
     feeder = FeederNetwork(config)
-    groups: dict[int, dict[str, Any]] = {}
-    for row in flow:
-        groups.setdefault(row["solved_mono_ns"], {})[row["station_id"]] = row
-    flow_ok, flow_error = bool(groups), []
+    flow_ok, flow_error = bool(flow), []
+    solves = 0
     diagnostics = []
     temporal_ok = True
-    for group in groups.values():
+    for group in _flow_groups(flow):
+        solves += 1
         calculated = feeder.solve(group)
         for feeder_id, values in feeder.diagnostic_rows.items():
             diagnostics.append(
@@ -325,12 +412,12 @@ def evaluate_power(root: Path, *, require_normal_business: bool = True) -> dict[
             flow_ok &= row["converged"] and error <= TOLERANCE
             flow_ok &= row["injection_mono_ns"] <= row["solved_mono_ns"]
             temporal_ok &= 0 <= row["solved_mono_ns"] - row["injection_mono_ns"] <= 3_000_000_000
-    flow_ok &= not any(r["event_type"] == "terminal_powerflow_failed" for r in terminal)
+    flow_ok &= not any(_terminal_rows(terminal, "terminal_powerflow_failed"))
     check(
         "all_powerflows_converged_recalculated",
         flow_ok,
         {
-            "solves": len(groups),
+            "solves": solves,
             "rows": len(flow),
             "max_absolute_error": max(flow_error, default=None),
         },
@@ -340,7 +427,7 @@ def evaluate_power(root: Path, *, require_normal_business: bool = True) -> dict[
     )
     check(
         "electrical_snapshot_consistency",
-        temporal_ok and bool(groups),
+        temporal_ok and bool(flow),
         {"maximum_age_ms": 3000, "maximum_span_ms": 1500},
     )
     check(
