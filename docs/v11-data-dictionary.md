@@ -185,3 +185,19 @@ M2还检查所有同伴及此前持续业务上下文，早于滑动窗口的未
 完整原observable区间、冻结判据、分层/掩码报告、输入与输出哈希随导出保存。
 该版本全部样本evaluation_eligible=false，等待完整协议、物理、连续性及发布认证；
 不能通过旧数据集入口直接当正式训练样本。失败保留新不完整目录及error.json，原件不修改。
+# 逐站静态调控状态链开发报告
+
+`v11-station-planning-v1`仅用于离线计划审查，不是主站观测、执行日志或标签。
+`control_state_chain`以唯一schedule_id记录每条命令前后状态；`accepted_target_kw`、
+`expected_actual_kw`、`available_kw`、`ramp_remaining_kw/s`、设备可用状态和
+`pending_command`沿整条运行时间轴继承。A05在预计接受时刻前保留旧目标，
+`acceptance_forecast_confirmed`在该时刻按预计设备状态核实；A06仅抑制通信反馈，
+不回滚已接受目标或功率。通信维护不隐含禁用逆变器。
+
+`physical_assessment`使用同一出力/幅度/设备/未决条件检查正常和关联调控，记录原主站
+期限公式及陈旧观测回退预算；A06两者均须不超过50000ms。正常解除限发或重复目标
+仍推进状态链，但不足幅度的任务不计入`eligible_normal_control_count`。
+`feasible_availability_intervals_s`是1秒网格上满足30%出力与设备可用性的半开区间；
+不是任意命令可执行的保证。真实协议结果和运行时前置条件仍须独立审核。
+报告保留输入与来源文件SHA256、源码身份、完整逐命令状态及采样信息，
+`production_freeze_allowed=false`；本切片不证明完整配额、日期隔离、排程容量或正式门禁。
