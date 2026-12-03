@@ -71,37 +71,65 @@ def test_direction_and_scope_resolve_distinct_egresses() -> None:
 
 
 def controller_fixture(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, multi: bool = False
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    multi: bool = False,
+    *,
+    target: str = "PV01",
+    direction: str = "master_to_rtu",
+    prebuilt: bool = False,
 ) -> tuple[DelayFaultController, dict[str, Any], list[int]]:
     config = a02_scenario(
-        StationScope(kind="station", station_ids=("PV01", "PV02") if multi else ("PV01",)),
+        StationScope(kind="station", station_ids=("PV01", "PV02") if multi else (target,)),
         200,
-        "master_to_rtu",
+        direction,
     )
-    network = RegionalNetwork(config.background.simulation)
+    network = RegionalNetwork(config.background.simulation, prebuild_station_delays=prebuilt)
     network._owned.extend((network.master, *network.regions.values(), *network.rtus))
     state: dict[tuple[str, str], dict[str, Any]] = {}
     for i, site in enumerate(network.config.protocol.stations, 1):
         link = site.access_link
         assert link is not None
-        port = (network.regions[site.region_id], f"access{i}")
-        network.shaped.append((*port, link, False))
-        state[port] = {
-            "namespace": port[0],
-            "interface": port[1],
-            "actual": {
-                "kind": "netem",
-                "handle": f"{i}:",
-                "root": True,
-                "drops": 0,
-                "qlen": 0,
-                "options": {
-                    "limit": 10000,
-                    "seed": link.seed,
-                    "delay": {"delay": link.delay_ms / 1000, "jitter": link.jitter_ms / 1000},
+        if prebuilt:
+            namespace = f"{network.master.removesuffix('-master')}-delay{i}"
+            network._owned.append(namespace)
+            network.delay_segments.append(
+                dict(
+                    kind="station",
+                    identity=site.station_id,
+                    namespace=namespace,
+                    forward_original=(network.regions[site.region_id], f"access{i}"),
+                    reverse_original=(network.rtus[i - 1], "p1"),
+                    forward_interface="right",
+                    reverse_interface="left",
+                    bridge="transit",
+                    basis="A02_internal_queue_between_P0_P1",
+                    links=[
+                        dict(ifname=p, master="transit", flags=["UP"]) for p in ("left", "right")
+                    ],
+                )
+            )
+            ports = [((namespace, "right"), False), ((namespace, "left"), True)]
+        else:
+            ports = [((network.regions[site.region_id], f"access{i}"), False)]
+        for port, reverse in ports:
+            network.shaped.append((*port, link, reverse))
+            state[port] = {
+                "namespace": port[0],
+                "interface": port[1],
+                "actual": {
+                    "kind": "netem",
+                    "handle": f"{i}:",
+                    "root": True,
+                    "drops": 0,
+                    "qlen": 0,
+                    "options": {
+                        "limit": 10000,
+                        "seed": link.seed + int(reverse),
+                        "delay": {"delay": link.delay_ms / 1000, "jitter": link.jitter_ms / 1000},
+                    },
                 },
-            },
-        }
+            }
 
     def run(*args: str) -> str:
         ns = args[2]
@@ -123,7 +151,7 @@ def controller_fixture(
     origin = ClockOrigin(10**12, now[0], 0)
     controller = DelayFaultController(tmp_path, config, network, origin)
     initial = copy.deepcopy(list(state.values()))
-    manifest = {
+    manifest: dict[str, Any] = {
         "run_id": config.background.simulation.protocol.run_id,
         "clock_origin": {"ts_utc_ns": origin.ts_utc_ns, "ts_mono_ns": origin.ts_mono_ns},
         "scene_clock": {"start_mono_ns": now[0]},
@@ -135,7 +163,49 @@ def controller_fixture(
             "netem_final": initial,
         },
     }
+    if prebuilt:
+        manifest["longrun_contract"] = {"version": "1.1-longrun.1"}
+        manifest["network"]["delay_segments"] = copy.deepcopy(network.delay_segments)
     return controller, manifest, now
+
+
+@pytest.mark.parametrize("target", ["PV01", "PV02", "PV03"])
+@pytest.mark.parametrize("direction", ["master_to_rtu", "rtu_to_master"])
+def test_prebuilt_three_station_segments_are_audited_per_selected_event(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, target: str, direction: str
+) -> None:
+    controller, manifest, now = controller_fixture(
+        tmp_path, monkeypatch, target=target, direction=direction, prebuilt=True
+    )
+    now[0] += 20 * 10**9
+    controller.step()
+    now[0] += 30 * 10**9
+    controller.step()
+    controller.close()
+    events = [
+        json.loads(r) for r in (tmp_path / "truth/fault/events.jsonl").read_text().splitlines()
+    ]
+    result = audit_delay_operations(controller.config, manifest, events)
+    assert result["passed"] and len(result["ports"]) == 1
+    # All three prebuilt segments remain required, even for an event at one station.
+    for bad in ("missing", "duplicate", "identity", "host_port", "unrelated_baseline"):
+        changed = copy.deepcopy(manifest)
+        segments = changed["network"]["delay_segments"]
+        if bad == "missing":
+            segments.pop()
+        elif bad == "duplicate":
+            segments.append(copy.deepcopy(segments[0]))
+        elif bad == "identity":
+            segments[0]["identity"] = "PV99"
+        elif bad == "host_port":
+            segments[0]["namespace"] = changed["network"]["master"]
+        else:
+            changed["network"]["netem_final"][-1]["actual"]["drops"] = 1
+            # The source fixture aliases initial/final; separate before mutation.
+            changed["network"]["netem_initial"] = copy.deepcopy(
+                manifest["network"]["netem_initial"]
+            )
+        assert not audit_delay_operations(controller.config, changed, events)["passed"]
 
 
 def test_readback_restoration_and_independent_audit(

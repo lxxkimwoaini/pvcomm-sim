@@ -59,11 +59,24 @@ def audit_delay_operations(
         mapped = {}
         original_key = "reverse_original" if reverse else "forward_original"
         interface_key = "reverse_interface" if reverse else "forward_interface"
+        prebuilt = "longrun_contract" in manifest
+        allowed = set(expected)
+        station_ports = {}
+        if prebuilt:
+            for i, site in enumerate(simulation.protocol.stations, 1):
+                forward = (network["regions"][site.region_id], f"access{i}")
+                backward = (network["rtus"][i - 1], "p1")
+                station_ports[backward if reverse else forward] = (site, forward, backward)
+            allowed = set(station_ports)
+            interior_ok &= fault.scope.kind == "station" and len(station_ports) == 3
+        seen = set()
+        namespaces = set()
         for segment in segments:
             original_port = tuple(segment[original_key])
-            if original_port not in expected or original_port in mapped:
+            if original_port not in allowed or original_port in seen:
                 interior_ok = False
                 continue
+            seen.add(original_port)
             links = {r["ifname"]: r for r in segment["links"]}
             interior_ok &= (
                 segment["basis"] == "A02_internal_queue_between_P0_P1"
@@ -73,11 +86,27 @@ def audit_delay_operations(
                     for p in ("left", "right")
                 )
             )
-            mapped[original_port] = (
-                (segment["namespace"], segment[interface_key]),
-                expected[original_port],
-            )
-        interior_ok &= mapped.keys() == expected.keys() and len(segments) == len(expected)
+            if prebuilt:
+                site, forward, backward = station_ports[original_port]
+                interior_ok &= (
+                    segment.get("kind") == "station"
+                    and segment.get("identity") == site.station_id
+                    and tuple(segment["forward_original"]) == forward
+                    and tuple(segment["reverse_original"]) == backward
+                    and segment["forward_interface"] == "right"
+                    and segment["reverse_interface"] == "left"
+                    and segment["namespace"]
+                    not in (network["master"], *network["rtus"], *network["regions"].values())
+                    and segment["namespace"] not in namespaces
+                )
+                namespaces.add(segment["namespace"])
+            if original_port in expected:
+                mapped[original_port] = (
+                    (segment["namespace"], segment[interface_key]),
+                    expected[original_port],
+                )
+        interior_ok &= mapped.keys() == expected.keys() and seen == allowed
+        interior_ok &= len(segments) == len(allowed)
         expected = {port: link for port, link in mapped.values()}
     else:
         # Source-endpoint qdiscs fall outside AF_PACKET's timestamp interval.

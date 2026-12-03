@@ -30,7 +30,16 @@ pvlib重算最大绝对误差0。采用既有require_normal_business=False及cla
 `plans/longrun/development-midnight-c2dfd00/power-equivalence-70964d6.json`及
 `power-diagnostic-70964d6.json`。此次显式采用已有实验口径，没有修改该原件或历史报告。
 
-## 局限
+## Socket审计原件等价
+
+307ab2ba2503b0f3e1ae22c5db36f4dbc877adf6独立clean源码，复用V2.0开发/训练天气的
+item_000（2024-06-07、A01）原件，只读，不动正式发布或测试分区。
+2148条系统调用完整排序输出逐值一致，事件半开区间选择一致；
+一条真实未上接口的TESTFR调用仍由内核接受、ENOTCONN及close证据严格解释，
+完整A01 socket审核dict与原实现相同。机器结果`v11-socket-equivalence-20261203.json`。
+组合墙钟1.31秒、最大RSS50476KiB、退出0；未关闭strace，也未证明168h预算。
+
+## 剩余限制
 
 资源数字为短原件新旧路径合并进程的time -v实测，不能证明168h预算或生产并发。
 其他QC仍存在全历史列表；多事件标签、局部无效掩码、时钟接入和正式清单仍未完成。
