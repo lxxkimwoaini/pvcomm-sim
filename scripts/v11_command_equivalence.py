@@ -28,7 +28,7 @@ def evaluate(root: Path) -> dict[str, Any]:
     reference: dict[str, Any] = {}
     exec(compile(reference_bytes, "retained_reference_commands.py", "exec"), reference)
     old_audit = reference["audit_commands"]
-    config = load_v01_config(root / "effective_config.json")
+    config = load_v01_config(root / "scenario.yaml")
     manifest = json.loads((root / "manifest.json").read_bytes())
     master = read_jsonl(sorted((root / "observed").glob("master_events*.jsonl")))
     terminal = read_jsonl(sorted((root / "truth").glob("terminal_events*.jsonl")))
