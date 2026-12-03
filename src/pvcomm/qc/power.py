@@ -3,7 +3,7 @@
 import hashlib
 import json
 import tempfile
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from datetime import datetime
 from itertools import groupby, islice
 from pathlib import Path
@@ -62,6 +62,7 @@ def evaluate_power(
     require_normal_business: bool = True,
     indexed: bool = True,
     vectorized: bool = True,
+    diagnostic_sink: Callable[[dict[str, Any]], None] | None = None,
 ) -> dict[str, Any]:
     if indexed:
         with EvidenceIndex(root) as evidence:
@@ -85,6 +86,7 @@ def evaluate_power(
                 EvidenceRows(evidence, 1, order_by="mono_ns"),
                 require_normal_business=require_normal_business,
                 vectorized=vectorized,
+                diagnostic_sink=diagnostic_sink,
             )
     rows = [
         r
@@ -93,7 +95,12 @@ def evaluate_power(
     ]
     terminal = read_jsonl(list((root / "truth").glob("terminal_events*.jsonl")))
     return _evaluate_power(
-        root, rows, terminal, require_normal_business=require_normal_business, vectorized=vectorized
+        root,
+        rows,
+        terminal,
+        require_normal_business=require_normal_business,
+        vectorized=vectorized,
+        diagnostic_sink=diagnostic_sink,
     )
 
 
@@ -115,6 +122,34 @@ def _flow_groups(flow: Iterable[dict[str, Any]]) -> Iterator[dict[str, Any]]:
         yield group
 
 
+def status_response_delays(
+    observations: Iterable[dict[str, Any]],
+    operations: list[dict[str, Any]],
+    expected_running: list[bool],
+) -> list[int]:
+    """Exact earliest response per bounded operation; no full IOA2001 history."""
+    if len(operations) != len(expected_running):
+        raise ValueError("status operation expectations must align")
+    if not operations:
+        return []
+    first: list[int | None] = [None] * len(operations)
+    for event in observations:
+        if event["event_type"] != "master_observed_point" or event.get("ioa") != 2001:
+            continue
+        for index, (operation, expected) in enumerate(
+            zip(operations, expected_running, strict=True)
+        ):
+            elapsed = event["ts_mono_ns"] - operation["ts_mono_ns"]
+            if (
+                event["station_id"] == operation["station_id"]
+                and event["value"] == expected
+                and 0 <= elapsed < 3_000_000_000
+                and (first[index] is None or elapsed < first[index])
+            ):
+                first[index] = elapsed
+    return [value for value in first if value is not None]
+
+
 def _evaluate_power(
     root: Path,
     rows: Sequence[dict[str, Any]],
@@ -122,6 +157,7 @@ def _evaluate_power(
     *,
     require_normal_business: bool,
     vectorized: bool,
+    diagnostic_sink: Callable[[dict[str, Any]], None] | None,
 ) -> dict[str, Any]:
     config = power_document(root / "power_config.json")
     manifest = json.loads((root / "manifest.json").read_text())
@@ -176,7 +212,7 @@ def _evaluate_power(
         },
     )
     bounds, ramps, models, causal, timing = True, True, True, True, True
-    errors = []
+    maximum_model_error = None
     q_ramps = True
     device_status_valid = True
     for device in config.devices:
@@ -288,7 +324,9 @@ def _evaluate_power(
                 )
             )
             error = max(abs(row[field] - expected[field]) for field in expected)
-            errors.append(error)
+            maximum_model_error = (
+                error if maximum_model_error is None else max(maximum_model_error, error)
+            )
             models &= error < TOLERANCE
             previous = row
     check(
@@ -305,7 +343,7 @@ def _evaluate_power(
     check(
         "historical_pvlib_recalculation",
         models and bool(rows),
-        {"max_absolute_error": max(errors, default=None)},
+        {"max_absolute_error": maximum_model_error},
     )
     accepted = list(_terminal_rows(terminal, "terminal_command_accepted"))
     model_accepts = list(_terminal_rows(terminal, "terminal_model_target_accepted"))
@@ -358,26 +396,15 @@ def _evaluate_power(
             device_status_valid,
             {"operations": len(operations), "independent_of_communication_and_faults": True},
         )
-        status_observations = [
-            e
-            for e in records((root / "observed").glob("master_events*.jsonl"))
-            if e["event_type"] == "master_observed_point" and e.get("ioa") == 2001
-        ]
-        status_delays = []
+        expected_running = []
         for operation in operations:
             device = next(d for d in config.devices if d.station_id == operation["station_id"])
-            expected_running = operation["enabled"] and device.connected and not device.faulted
-            matches = [
-                e
-                for e in status_observations
-                if e["station_id"] == operation["station_id"]
-                and e["value"] == expected_running
-                and 0 <= e["ts_mono_ns"] - operation["ts_mono_ns"] < 3_000_000_000
-            ]
-            if matches:
-                status_delays.append(
-                    min(e["ts_mono_ns"] for e in matches) - operation["ts_mono_ns"]
-                )
+            expected_running.append(
+                operation["enabled"] and device.connected and not device.faulted
+            )
+        status_delays = status_response_delays(
+            records((root / "observed").glob("master_events*.jsonl")), operations, expected_running
+        )
         check(
             "normal_device_status_received",
             len(status_delays) == len(operations),
@@ -389,27 +416,37 @@ def _evaluate_power(
             },
         )
     feeder = FeederNetwork(config)
-    flow_ok, flow_error = bool(flow), []
+    flow_ok, maximum_flow_error = bool(flow), None
     solves = 0
     diagnostics = []
+    diagnostic_count = 0
+    balance_valid = True
+    operating_limits_valid = True
     temporal_ok = True
     for group in _flow_groups(flow):
         solves += 1
         calculated = feeder.solve(group)
         for feeder_id, values in feeder.diagnostic_rows.items():
-            diagnostics.append(
-                {
-                    "feeder_id": feeder_id,
-                    "solved_mono_ns": next(iter(group.values()))["solved_mono_ns"],
-                    **values,
-                    **classify_feeder(values),
-                }
-            )
+            diagnostic = {
+                "feeder_id": feeder_id,
+                "solved_mono_ns": next(iter(group.values()))["solved_mono_ns"],
+                **values,
+                **classify_feeder(values),
+            }
+            diagnostic_count += 1
+            balance_valid &= diagnostic["calculation_valid"]
+            operating_limits_valid &= not diagnostic["electrical_violations"]
+            if diagnostic_sink is None:
+                diagnostics.append(diagnostic)
+            else:
+                diagnostic_sink(diagnostic)
         stamps = [r["injection_mono_ns"] for r in group.values()]
         temporal_ok &= max(stamps) - min(stamps) <= 1_500_000_000
         for station, row in group.items():
             error = max(abs(row[k] - calculated[station][k]) for k in calculated[station])
-            flow_error.append(error)
+            maximum_flow_error = (
+                error if maximum_flow_error is None else max(maximum_flow_error, error)
+            )
             flow_ok &= row["converged"] and error <= TOLERANCE
             flow_ok &= row["injection_mono_ns"] <= row["solved_mono_ns"]
             temporal_ok &= 0 <= row["solved_mono_ns"] - row["injection_mono_ns"] <= 3_000_000_000
@@ -420,7 +457,7 @@ def _evaluate_power(
         {
             "solves": solves,
             "rows": len(flow),
-            "max_absolute_error": max(flow_error, default=None),
+            "max_absolute_error": maximum_flow_error,
         },
     )
     check(
@@ -433,19 +470,33 @@ def _evaluate_power(
     )
     check(
         "feeder_power_balance",
-        bool(diagnostics) and all(r["calculation_valid"] for r in diagnostics),
-        {"balance_tolerance_kw_kvar": 0.001, "rows": diagnostics},
+        diagnostic_count > 0 and balance_valid,
+        {
+            "balance_tolerance_kw_kvar": 0.001,
+            "rows": diagnostics
+            if diagnostic_sink is None
+            else dict(
+                storage="external_diagnostic_sink",
+                count=diagnostic_count,
+            ),
+        },
     )
     check(
         "electrical_operating_limits",
-        bool(diagnostics) and all(not r["electrical_violations"] for r in diagnostics),
+        diagnostic_count > 0 and operating_limits_valid,
         "Voltage [0.9,1.1]pu, thermal <=100%; engineering development limits. "
         "Failures are electrical, never communication labels; reverse flow is operating context.",
     )
     protocol = evaluate_run(root)
     check("independent_protocol_evidence", protocol["passed"], protocol)
     return {
-        "qc_version": MULTISITE_VERSION if isinstance(config, V03Config) else VERSION,
+        "qc_version": (
+            "v11-power-stream-v1"
+            if diagnostic_sink is not None
+            else MULTISITE_VERSION
+            if isinstance(config, V03Config)
+            else VERSION
+        ),
         "run_id": config.protocol.run_id,
         "checks": checks,
         "passed": all(c["passed"] for c in checks.values()),
@@ -469,3 +520,45 @@ def qc_power(root: Path) -> dict[str, Any]:
         (stage / "report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
         stage.rename(destination)
     return report
+
+
+def export_streamed_power(root: Path, destination: Path) -> dict[str, Any]:
+    """Development profile with complete external diagnostics, no publication authority."""
+    if destination.exists():
+        raise FileExistsError(f"streamed power QC output exists: {destination}")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    stage = Path(tempfile.mkdtemp(prefix=".power-incomplete-", dir=destination.parent))
+    path = stage / "feeder_diagnostics.jsonl"
+    count = 0
+    try:
+        with path.open("x", encoding="utf-8") as stream:
+
+            def retain(row: dict[str, Any]) -> None:
+                nonlocal count
+                stream.write(json.dumps(row, allow_nan=False) + "\n")
+                count += 1
+
+            report = evaluate_power(root, require_normal_business=False, diagnostic_sink=retain)
+        if report["qc_version"] != "v11-power-stream-v1":
+            raise ValueError("streamed physical report has an incompatible contract")
+        artifact = dict(path=path.name, sha256=file_sha256(path), rows=count, scope="Oracle")
+        report["checks"]["feeder_power_balance"]["evidence"]["rows"] = artifact
+        report.update(
+            diagnostics_artifact=artifact,
+            manifest_sha256=file_sha256(root / "manifest.json"),
+            formal_release_eligible=False,
+            engineering_gate_complete=False,
+            scope="physical_qc_development_with_complete_streamed_diagnostics",
+        )
+        (stage / "report.json").write_text(
+            json.dumps(report, indent=2, allow_nan=False) + "\n", encoding="utf-8"
+        )
+        stage.rename(destination)
+        return report
+    except BaseException as exc:
+        # Derived failed evidence remains inspectable; original evidence is untouched.
+        (stage / "error.json").write_text(
+            json.dumps(dict(error_type=type(exc).__name__, error=str(exc))) + "\n",
+            encoding="utf-8",
+        )
+        raise

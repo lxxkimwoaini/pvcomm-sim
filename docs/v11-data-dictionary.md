@@ -89,3 +89,14 @@ P99继续取`ceil(0.99*n)-1`的精确顺序统计，不使用近似桶或降采�
 同模型时刻多个物理状态按原稳定排序最后一条查询，不用求解完成时刻代替模型时间。
 `scripts/v11_protocol_equivalence.py`只读对照固定`93daff3`原完整QC报告；
 短原件等价、临时空间及168h进程/子进程资源仍须分别实测。
+
+`scripts/v11_power_stream_review.py --run-dir <原件> --output-dir <新目录>`使用
+`v11-power-stream-v1`开发契约（schema同名），不覆盖旧版物理QC报告。
+误差只累计精确最大值，IOA2001响应只保留每个合法设备操作的最早实际响应，原判据不变。
+每条馈线诊断完整写入`feeder_diagnostics.jsonl`，不截断或丢弃失败记录；
+`diagnostics_artifact`及`checks.feeder_power_balance.evidence.rows`引用同一相对文件、
+SHA256、行数和Oracle范围。所有诊断继续参与原平衡/运行界限判据。
+旧evaluate_power默认仍可返回内存明细用于兼容与短样本等价，长时入口显式使用流式profile。
+失败保留`.power-incomplete-*`及`error.json`，成功原子更名，存在输出即拒绝覆盖。
+报告始终`formal_release_eligible=false/engineering_gate_complete=false`；
+该物理QC不替代时钟、标签、掩码或生产门禁。
