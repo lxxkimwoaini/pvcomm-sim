@@ -41,6 +41,11 @@ longrun_services/longrun_events/observable共享读取及只读v11_layer_review�
 以生成fixture验证边界和因果读取，再在新干净源码复读595f2ee、f4666b0和A02 r1原件；
 不重启协议、不替代完整时钟/窗口掩码/18组合门禁，A/B保持禁止启动。
 
+后续协议QC有界切片涉及qc/v01与qc/protocol_index，原日志使用位置索引，
+精确报文多重集、FIFO、P99和物理前置状态改磁盘查询；原QC判据与报告契约保持。
+生成fixture验证重复/缺失/相同时间/资源释放及Python历史内存，再用干净源码
+对照固定93daff3完整报告，只读复核午夜及V2训练A01原件；不启动新协议或正式生产。
+
 Windows原生SSH已恢复，主机密钥与历史成功连接指纹一致；凭据仅存储于仓库外专用SSH目录。
 WSL未启动。服务器活动旧源码及Web服务保留，新验证使用独立冻结checkout。
 只读资源检查：可用内存约55GiB，/home物理盘约215GiB可用；该值不代替七路长时实测。
