@@ -102,6 +102,25 @@ def test_tracker_connection_loss_is_not_an_early_confirmation_timeout() -> None:
     assert tracker.finish("PV01") == ("connection_lost", None)
 
 
+@pytest.mark.parametrize("old_response", [False, True])
+def test_old_epoch_completion_cannot_accept_or_quarantine_reopened_session(
+    old_response: bool,
+) -> None:
+    tracker = ConfirmationTracker(resolve_late=True)
+    tracker.state("PV01", "OPEN")
+    now = time.monotonic_ns()
+    tracker.begin("PV01", "old", 1, 20, now, now + 3_000_000_000)
+    if old_response:
+        tracker.observe("PV01", Confirmation(1, 3001, 20, True, "old"), now)
+    tracker.state("PV01", "CLOSED")
+    tracker.state("PV01", "OPEN")
+    assert tracker.finish("PV01") == ("connection_lost", None)
+    assert "PV01" not in tracker.quarantined and "PV01" not in tracker.expired
+    assert tracker.begin("PV01", "new", 1, 20, now, now + 3_000_000_000) is None
+    assert tracker.observe("PV01", Confirmation(1, 3001, 20, True, "new"), now) == "new"
+    assert tracker.finish("PV01") == ("accepted", True)
+
+
 @pytest.mark.parametrize("condition", ["missing", "stale", "invalid", "nan", "future"])
 def test_availability_missing_stale_and_invalid_are_never_zero(condition: str) -> None:
     master = C104Master.__new__(C104Master)

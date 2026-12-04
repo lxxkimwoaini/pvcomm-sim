@@ -166,6 +166,10 @@ class ConfirmationTracker:
                 timeout=remaining,
             )
             del self.pending[station]
+            # A completion belongs to the session in which the command began.
+            # Reconnection has already cleared the new session's quarantine.
+            if self.epochs[station] != pending.epoch:
+                return "connection_lost", None
             if len(pending.responses) == 1 and not pending.ambiguous:
                 positive = pending.responses[0]
                 return ("accepted" if positive else "negative_confirmation"), positive

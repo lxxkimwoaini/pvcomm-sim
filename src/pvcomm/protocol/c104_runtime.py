@@ -712,13 +712,7 @@ class C104Master:
                     "dispatch_id": dispatch_id,
                 },
             )
-            result = bool(
-                self._connections[station_id].interrogation(
-                    common_address=station_config.common_address,
-                    cause=self._c104.Cot.ACTIVATION,
-                    wait_for_response=True,
-                )
-            )
+            result = self._interrogate_open(station_config)
             self._record_event(
                 "master_interrogation_result",
                 {"station_id": station_id, "dispatch_id": dispatch_id, "success": result},
@@ -727,25 +721,52 @@ class C104Master:
                 raise RuntimeError(f"runtime interrogation failed for {station_id}")
             return result
 
-    def recover(self, station_id: str, *, raise_on_failure: bool = True) -> bool:
+    def _interrogate_open(self, station: V01StationConfig) -> bool:
+        """Bound recovery to 15 seconds and three real GI attempts on OPEN sessions."""
+        station_id = station.station_id
         connection = self._connections[station_id]
         deadline = time.monotonic() + 15
-        while connection.state != self._c104.ConnectionState.OPEN:
+        for attempt in range(1, 4):
+            while connection.state != self._c104.ConnectionState.OPEN:
+                if time.monotonic() >= deadline:
+                    self._record_event(
+                        "master_recovery_connection_result",
+                        {
+                            "station_id": station_id,
+                            "outcome": "connection_timeout",
+                            "success": False,
+                        },
+                    )
+                    return False
+                time.sleep(0.05)
             if time.monotonic() >= deadline:
-                self._record_event(
-                    "master_recovery_connection_result",
-                    {"station_id": station_id, "outcome": "connection_timeout", "success": False},
-                )
-                if raise_on_failure:
-                    raise TimeoutError(f"station did not recover: {station_id}")
                 return False
+            error = None
+            try:
+                result = bool(
+                    connection.interrogation(
+                        common_address=station.common_address,
+                        cause=self._c104.Cot.ACTIVATION,
+                        wait_for_response=True,
+                    )
+                )
+            except (RuntimeError, TimeoutError) as exc:
+                result, error = False, str(exc)
+            self._record_event(
+                "master_interrogation_attempt",
+                {"station_id": station_id, "attempt": attempt, "success": result, "error": error},
+            )
+            if result:
+                return True
+            if time.monotonic() >= deadline:
+                break
             time.sleep(0.05)
+        return False
+
+    def recover(self, station_id: str, *, raise_on_failure: bool = True) -> bool:
         station = next(s for s in self._stations if s.station_id == station_id)
-        result = connection.interrogation(
-            common_address=station.common_address,
-            cause=self._c104.Cot.ACTIVATION,
-            wait_for_response=True,
-        )
+        with self._station_locks[station_id]:
+            result = self._interrogate_open(station)
         self._record_event(
             "master_recovery_interrogation",
             {

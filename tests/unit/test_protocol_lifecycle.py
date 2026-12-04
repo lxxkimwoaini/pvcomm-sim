@@ -118,3 +118,50 @@ def test_planned_maintenance_requires_real_stopdt_and_closed_before_resume_reque
         "connect",
         "master_maintenance_connection_requested",
     ]
+
+
+@pytest.mark.parametrize("recover", [False, True])
+@pytest.mark.parametrize("problem", ["transient", "persistent", "never_open"])
+def test_runtime_and_recovery_gi_wait_for_open_and_retry_finitely(
+    monkeypatch: pytest.MonkeyPatch,
+    recover: bool,
+    problem: str,
+) -> None:
+    endpoint = C104Master.__new__(C104Master)
+    station = load_v01_config(Path("configs/v0.1-lab-smoke.yaml")).stations[0]
+    endpoint._stations = (station,)
+    endpoint._station_locks = {"PV01": threading.Lock()}
+    endpoint._c104 = SimpleNamespace(
+        Cot=SimpleNamespace(ACTIVATION=6), ConnectionState=SimpleNamespace(OPEN="OPEN")
+    )  # type: ignore[assignment]
+    connection = SimpleNamespace(state="OPEN_MUTED")
+    clock = [0.0]
+    attempts = []
+    records = []
+
+    def advance(seconds: float) -> None:
+        clock[0] += seconds
+        if problem != "never_open":
+            connection.state = "OPEN"
+
+    def gi(**_: Any) -> bool:
+        assert connection.state == "OPEN"
+        attempts.append(clock[0])
+        if len(attempts) == 1:
+            connection.state = "CLOSED"
+            raise RuntimeError("transient reconnect")
+        return problem == "transient"
+
+    connection.interrogation = gi
+    endpoint._connections = {"PV01": connection}
+    endpoint._record_event = lambda kind, payload: records.append((kind, payload))
+    monkeypatch.setattr("pvcomm.protocol.c104_runtime.time.monotonic", lambda: clock[0])
+    monkeypatch.setattr("pvcomm.protocol.c104_runtime.time.sleep", advance)
+    result = (
+        endpoint.recover("PV01", raise_on_failure=False)
+        if recover
+        else endpoint.interrogate(station, dispatch_id="recovery_gi", raise_on_failure=False)
+    )
+    assert result is (problem == "transient")
+    assert len(attempts) == {"transient": 2, "persistent": 3, "never_open": 0}[problem]
+    assert clock[0] <= 15.1

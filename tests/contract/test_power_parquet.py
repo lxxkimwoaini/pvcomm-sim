@@ -2,6 +2,7 @@
 
 import importlib
 import json
+import shutil
 from pathlib import Path
 from typing import Any
 
@@ -38,6 +39,29 @@ def generated_source(root: Path, count: int = 1041) -> None:
                 }
                 row.update(source=source, event_type=event)
                 stream.write(json.dumps(row) + "\n")
+
+
+def test_missing_fixture_weather_can_resume_power_without_replacing_protocol_outputs(
+    tmp_path: Path,
+) -> None:
+    generated_source(tmp_path, 2)
+    weather_source = tmp_path / "retained-weather"
+    (tmp_path / "truth/weather").rename(weather_source)
+    for station in ("PV01", "PV02", "PV03"):
+        (weather_source / station).mkdir()
+        for name in ("weather.json", "source.json"):
+            (weather_source / station / name).write_text("{}")
+    parsed = tmp_path / "parsed/protocol-retained.arrow"
+    parsed.parent.mkdir()
+    parsed.write_bytes(b"unit fixture: retained protocol export")
+    original = file_sha256(parsed)
+    with pytest.raises(FileNotFoundError, match="weather.json"):
+        export_power_parquet(tmp_path)
+    shutil.copytree(weather_source, tmp_path / "truth/weather")
+    result = export_power_parquet(tmp_path)
+    assert verify_power_parquet(tmp_path)
+    assert len([p for p in result["sources"] if p.startswith("truth/weather/")]) == 8
+    assert file_sha256(parsed) == original
 
 
 @pytest.mark.data

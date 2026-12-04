@@ -1,5 +1,6 @@
 """A01-only, actual-window protocol accounting, never received frames or labels."""
 
+import copy
 import json
 import sqlite3
 import tempfile
@@ -21,7 +22,11 @@ from pvcomm.storage.parquet import iter_jsonl
 
 
 def unmatched_callbacks(
-    root: Path, manifest: dict[str, Any], primary: Sequence[dict[str, Any]]
+    root: Path,
+    manifest: dict[str, Any],
+    primary: Sequence[dict[str, Any]],
+    *,
+    terminal_number: int | None = None,
 ) -> Generator[dict[str, Any], None, None]:
     """Disk FIFO over the complete run, so equal bytes in other events are consumed once."""
     addresses = manifest["network"]["addresses"]
@@ -39,9 +44,12 @@ def unmatched_callbacks(
             "CREATE TABLE callbacks(ordinal INTEGER PRIMARY KEY,key TEXT,mono_ns INTEGER,"
             "utc_ns INTEGER,event_id TEXT)"
         )
-        for row in _iter_raw_messages(
-            iter_jsonl(sorted((root / "observed").glob("master_apdu_events*.jsonl")))
-        ):
+        paths = (
+            sorted((root / "observed").glob("master_apdu_events*.jsonl"))
+            if terminal_number is None
+            else sorted((root / "truth").glob(f"terminal_apdu_events_rtu{terminal_number}.jsonl"))
+        )
+        for row in _iter_raw_messages(iter_jsonl(paths)):
             if row.get("run_id") != manifest["run_id"]:
                 raise ValueError("cross-run A01 callback")
             key = json.dumps((row["station_id"], row["direction"], row["data_hex"]))
@@ -57,15 +65,28 @@ def unmatched_callbacks(
             key = json.dumps(
                 (
                     station,
-                    "master_receive" if row["src_ip"] in by_address else "master_send",
+                    ("master_receive" if row["src_ip"] in by_address else "master_send")
+                    if terminal_number is None
+                    else ("rtu_send" if row["src_ip"] in by_address else "rtu_receive"),
                     row["data_hex"],
                 )
             )
-            db.execute(
-                "DELETE FROM callbacks WHERE ordinal=(SELECT ordinal FROM callbacks "
-                "WHERE key=? ORDER BY mono_ns,ordinal LIMIT 1)",
-                (key,),
-            )
+            if terminal_number is None:
+                db.execute(
+                    "DELETE FROM callbacks WHERE ordinal=(SELECT ordinal FROM callbacks "
+                    "WHERE key=? ORDER BY mono_ns,ordinal LIMIT 1)",
+                    (key,),
+                )
+            else:
+                # Equal U frames recur. Match their actual time, never shift a
+                # lost early attempt onto a later successful transmission.
+                timestamp = row["available_at"]
+                db.execute(
+                    "DELETE FROM callbacks WHERE ordinal=(SELECT ordinal FROM callbacks "
+                    "WHERE key=? AND utc_ns BETWEEN ? AND ? "
+                    "ORDER BY abs(utc_ns-?),ordinal LIMIT 1)",
+                    (key, timestamp - 100_000_000, timestamp + 100_000_000, timestamp),
+                )
         cursor = db.execute("SELECT key,utc_ns,event_id FROM callbacks ORDER BY mono_ns,ordinal")
         try:
             for key, timestamp, identity in cursor:
@@ -124,6 +145,7 @@ def windowed_fragments(
     captures: dict[str, dict[str, Any]],
     windows: list[dict[str, Any]],
     station_order: tuple[str, ...],
+    terminal_proof: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Every incomplete byte remains retained; only the existing S-only proof can account for it."""
     strict = quality["data_quality"]["checks"]["independent_endpoint_capture_quality"]
@@ -132,7 +154,10 @@ def windowed_fragments(
     if set(strict["evidence"]) != set(station_order):
         raise ValueError("A01 endpoint coverage disagrees with station contract")
     for number, station in enumerate(station_order, 1):
-        endpoint = strict["evidence"][station]
+        endpoint = dict(strict["evidence"][station])
+        proof = (terminal_proof or {}).get("stations", {}).get(station, {})
+        if proof.get("passed"):
+            endpoint["terminal_callback_match"] = True
         valid &= endpoint["terminal_callback_match"]
         capture = captures[f"diagnostic_rtu{number}"]
         fragments = capture["incomplete_streams"]
@@ -207,14 +232,24 @@ def account_a01_quality(root: Path, layers: dict[str, Any], quality: dict[str, A
             }
             proof = audit_windowed_socket(root, evidence.manifest, captures, windows, stations)
             account_socket_quality(quality, proof)
-            fragments = windowed_fragments(quality, captures, windows, tuple(stations))
+            terminals = audit_terminal_attempts(
+                root,
+                evidence.manifest,
+                captures,
+                windows,
+                stations,
+                checks["independent_endpoint_capture_quality"],
+            )
+            checks["a01_terminal_send_attempt_evidence"] = terminals
+            fragments = windowed_fragments(quality, captures, windows, tuple(stations), terminals)
             checks["a01_control_gap_evidence"] = fragments
             strict = checks["independent_endpoint_capture_quality"]
-            if fragments["passed"] and fragments["stations"]:
+            if fragments["passed"] and (fragments["stations"] or terminals["count"]):
                 checks["independent_endpoint_capture_quality"] = dict(
                     passed=True,
                     strict_normal_comparison=strict,
                     transport_fragment_resolution=fragments,
+                    terminal_send_attempt_resolution=terminals,
                 )
     except (OSError, ValueError, KeyError, TypeError) as exc:
         checks["a01_actual_window_evidence"] = dict(passed=False, error=str(exc))
@@ -250,3 +285,156 @@ def audit_windowed_socket(
         scope="A01_TESTFR_only_not_application_or_received_frames",
     )
     return proof
+
+
+def resolve_terminal_attempts(
+    extras: Iterator[dict[str, Any]],
+    calls: list[dict[str, Any]],
+    role: str,
+    address: str,
+    common_address: int,
+    windows: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Prove individual kernel-accepted sends, never delivery or complete syscall payloads."""
+    resolved: list[dict[str, Any]] = []
+    used: set[str] = set()
+    for row in extras:
+        raw = bytes.fromhex(row["data_hex"])
+        telemetry = (
+            len(raw) == 20
+            and raw[0:2] == b"\x68\x12"
+            and not raw[2] & 1
+            and raw[6:10] == b"\x0d\x01\x01\x00"
+            and int.from_bytes(raw[10:12], "little") == common_address
+            and int.from_bytes(raw[12:15], "little") in (1001, 1002)
+        )
+        own = [
+            w
+            for w in windows
+            if w["station_id"] == row["station_id"]
+            and w["start_utc_ns"] <= row["ts_event_utc_ns"] < w["end_utc_ns"]
+        ]
+        candidates = [
+            c
+            for c in calls
+            if c["role"] == role
+            and c["operation"] == "sendto"
+            and c["evidence_ref"] not in used
+            and c["socket"].startswith(f"{address}:2404->")
+            and c["size"] == c["returned"] == len(raw)
+            and (
+                c["data_hex"] == raw.hex()
+                or c.get("payload_complete") is False
+                and c.get("payload_prefix_hex") == raw[:6].hex()
+            )
+            and abs(c["ts_utc_ns"] - row["ts_event_utc_ns"]) <= 100_000_000
+        ]
+        if (
+            row["direction"] != "rtu_send"
+            or not (telemetry or raw.hex() == TESTFR_ACT)
+            or len(own) != 1
+            or len(candidates) != 1
+        ):
+            return dict(
+                passed=False,
+                count=len(resolved),
+                resolved=resolved,
+                unresolved_event=row["event_id"],
+            )
+        send, window = candidates[0], own[0]
+        following = sorted(
+            (
+                c
+                for c in calls
+                if c["role"] == role
+                and c["fd"] == send["fd"]
+                and c["socket"] == send["socket"]
+                and send["ts_utc_ns"] < c["ts_utc_ns"] < window["end_utc_ns"]
+            ),
+            key=lambda c: c["ts_utc_ns"],
+        )
+        closed = next((c for c in following if c["operation"] == "close"), None)
+        disconnected = next(
+            (c for c in following if c["operation"] == "shutdown" and c["error"] == "ENOTCONN"),
+            None,
+        )
+        if not (
+            window["start_utc_ns"] <= send["ts_utc_ns"] < window["end_utc_ns"]
+            and closed
+            and closed["returned"] == 0
+            and disconnected
+            and disconnected["returned"] == -1
+            and disconnected["ts_utc_ns"] < closed["ts_utc_ns"]
+        ):
+            return dict(
+                passed=False,
+                count=len(resolved),
+                resolved=resolved,
+                unresolved_event=row["event_id"],
+            )
+        used.add(send["evidence_ref"])
+        resolved.append(
+            dict(
+                raw_event_id=row["event_id"],
+                callback_utc_ns=row["ts_event_utc_ns"],
+                callback_data_hex=raw.hex(),
+                fault_event_id=window["fault_event_id"],
+                send=send,
+                disconnected=disconnected,
+                closed=closed,
+                identity_basis="unique_header_length_time_socket"
+                if send.get("payload_complete") is False
+                else "full_payload_time_socket",
+                classification="kernel_accepted_send_attempt_not_wire_delivery",
+            )
+        )
+    return dict(passed=True, count=len(resolved), resolved=resolved)
+
+
+def audit_terminal_attempts(
+    root: Path,
+    manifest: dict[str, Any],
+    captures: dict[str, dict[str, Any]],
+    windows: list[dict[str, Any]],
+    stations: dict[str, str],
+    strict: dict[str, Any],
+) -> dict[str, Any]:
+    mismatches = {s for s, e in strict["evidence"].items() if not e["terminal_callback_match"]}
+    result: dict[str, Any] = dict(passed=True, count=0, stations={}, wire_or_labels_modified=False)
+    if not mismatches:
+        return result
+    # Exhaustion verifies hashes, trace completion and complete owned inventory.
+    calls = [
+        c
+        for c in iter_socket_calls(root, manifest)
+        if c["role"] != "master"
+        and any(w["start_utc_ns"] <= c["ts_utc_ns"] < w["end_utc_ns"] for w in windows)
+    ]
+    configs = json.loads((root / "power_config.json").read_bytes())["protocol"]["stations"]
+    for number, (station, address) in enumerate(stations.items(), 1):
+        if station not in mismatches:
+            continue
+        extras = unmatched_callbacks(
+            root, manifest, captures[f"diagnostic_rtu{number}"]["apdus"], terminal_number=number
+        )
+        try:
+            proof = resolve_terminal_attempts(
+                extras,
+                calls,
+                f"rtu{number}",
+                address,
+                configs[number - 1]["common_address"],
+                windows,
+            )
+        finally:
+            extras.close()
+        endpoint = strict["evidence"][station]
+        counts = endpoint["terminal_callback_comparison"]
+        proof["passed"] &= (
+            counts["missing"] == len(endpoint["lifecycle_transport_controls"])
+            and counts["extra"] == proof["count"]
+        )
+        result["stations"][station] = copy.deepcopy(proof)
+        result["count"] += proof["count"]
+        result["passed"] &= proof["passed"]
+    return result

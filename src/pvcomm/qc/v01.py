@@ -271,6 +271,7 @@ def _evaluate_indexed_run(
             "same_bytes": same,
             "terminal_callback_match": callback_comparison["missing"] == len(lifecycle_controls)
             and callback_comparison["extra"] == 0,
+            "terminal_callback_comparison": callback_comparison,
             "lifecycle_transport_controls": lifecycle_controls,
             "incomplete_bytes": p1["incomplete_byte_count"],
         }

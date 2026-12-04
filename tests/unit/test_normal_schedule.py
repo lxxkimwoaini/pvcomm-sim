@@ -3,6 +3,7 @@
 import json
 import threading
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -14,7 +15,7 @@ from pvcomm.config.presets import configuration
 from pvcomm.config.scenes import ScenarioConfig, canonical_hash, instantiate_scenario, load_scenario
 from pvcomm.domain.command import CommandResult, ObservationUnavailable
 from pvcomm.protocol.c104_runtime import C104Master
-from pvcomm.qc.schedule import audit_schedule, normal_transport_quality
+from pvcomm.qc.schedule import audit_schedule, normal_control_summary, normal_transport_quality
 from pvcomm.web.observation_index import ObservationIndex
 
 
@@ -39,6 +40,79 @@ def setpoint(*, station: str = "PV01", at: int = 20, identity: str = "task_1") -
         station_ids=[station],
         targets_kw={station: 10},
     )
+
+
+@pytest.mark.parametrize(
+    "normal_outcome", ["accepted_complete", "confirmation_timeout", "not_sent"]
+)
+def test_normal_control_counts_keep_unsent_and_separate_fault_and_negative_tests(
+    normal_outcome: str,
+) -> None:
+    raw = document(
+        [
+            setpoint(identity="regular"),
+            setpoint(at=90, identity="fault_cmd"),
+            setpoint(at=180, identity="local_negative"),
+        ]
+    )
+    raw["simulation"]["protocol"]["duration_s"] = 480
+    scenario = ScenarioConfig.model_validate(raw)
+    plan = SimpleNamespace(
+        events=[SimpleNamespace(associated_schedule_id="fault_cmd")],
+        background=SimpleNamespace(
+            expanded_schedule=scenario.expanded_schedule,
+            simulation=SimpleNamespace(
+                protocol=scenario.simulation.protocol,
+                device_operations=[SimpleNamespace(station_id="PV01", at_s=175, enabled=False)],
+            ),
+        ),
+    )
+    assessments = [
+        dict(command_event="negative", transaction_evidence_valid=True, outcome="rejected")
+    ]
+    master = [
+        dict(
+            event_type="master_command_sent",
+            event_id="negative",
+            station_id="PV01",
+            dispatch_id="local_negative",
+        )
+    ]
+    if normal_outcome == "not_sent":
+        master.append(
+            dict(
+                event_type="master_command_not_sent",
+                event_id="miss",
+                station_id="PV01",
+                dispatch_id="regular",
+            )
+        )
+    else:
+        master.append(
+            dict(
+                event_type="master_command_sent",
+                event_id="normal",
+                station_id="PV01",
+                dispatch_id="regular",
+            )
+        )
+        assessments.append(
+            dict(command_event="normal", transaction_evidence_valid=True, outcome=normal_outcome)
+        )
+    business = dict(
+        tasks=[
+            dict(schedule_id=identity, passed=True, commands=[dict(assessment=assessments[0])])
+            for identity in ("regular", "fault_cmd", "local_negative")
+        ]
+    )
+    report = normal_control_summary(plan, master, {"PV01": assessments}, business)  # type: ignore[arg-type]
+    assert report["passed"] is (normal_outcome == "accepted_complete")
+    row = report["stations"]["PV01"]
+    assert row["planned"] == 1
+    assert row["unsent"] == (normal_outcome == "not_sent")
+    assert row["failed"] == (normal_outcome == "confirmation_timeout")
+    assert report["excluded_fault_schedule_ids"] == ["fault_cmd"]
+    assert report["local_negative_confirmations"]["passed"]
 
 
 class RecordingMaster:

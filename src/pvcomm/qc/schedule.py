@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from pvcomm.business.dispatch import allocate
+from pvcomm.config.longrun import LongRunConfig
 from pvcomm.config.scenes import (
     AllocationTask,
     InterrogationTask,
@@ -310,11 +311,105 @@ def audit_normal_evidence(
     return business, maintenance, telemetry
 
 
-def qc_schedule(root: Path) -> dict[str, Any]:
+def normal_control_summary(
+    plan: LongRunConfig,
+    master: Rows,
+    assessments: dict[str, list[dict[str, Any]]],
+    business: dict[str, Any],
+) -> dict[str, Any]:
+    """Regular controls only; retain linked faults and local negative tests separately."""
+    associated = {e.associated_schedule_id for e in plan.events if e.associated_schedule_id}
+    outcomes = {r["command_event"]: r for rows in assessments.values() for r in rows}
+    task_audits = {t["schedule_id"]: t for t in business["tasks"]}
+    sent = list(event_rows(master, "master_command_sent"))
+    not_sent = list(event_rows(master, "master_command_not_sent"))
+    stations: dict[str, Any] = {}
+    negative = []
+    for station in plan.background.simulation.protocol.stations:
+        sid = station.station_id
+        tasks = []
+        for task in plan.background.expanded_schedule():
+            if isinstance(task, InterrogationTask) or sid not in task.station_ids:
+                continue
+            if task.schedule_id in associated:
+                continue
+            enabled = True
+            for operation in sorted(
+                plan.background.simulation.device_operations, key=lambda o: o.at_s
+            ):
+                if operation.station_id == sid and operation.at_s <= task.at_s:
+                    enabled = operation.enabled
+            if not enabled:
+                audit = task_audits[task.schedule_id]
+                negative.append(
+                    dict(
+                        schedule_id=task.schedule_id,
+                        station_id=sid,
+                        passed=audit["passed"]
+                        and bool(audit.get("commands"))
+                        and all(
+                            c["assessment"] and c["assessment"]["outcome"] == "rejected"
+                            for c in audit["commands"]
+                        ),
+                    )
+                )
+            else:
+                tasks.append(task)
+        details = []
+        for task in tasks:
+            own = [
+                r
+                for r in sent
+                if r.get("dispatch_id") == task.schedule_id and r["station_id"] == sid
+            ]
+            rejected = [
+                r
+                for r in not_sent
+                if r.get("dispatch_id") == task.schedule_id and r["station_id"] == sid
+            ]
+            assessment = outcomes.get(own[0]["event_id"]) if len(own) == 1 else None
+            passed = bool(
+                len(own) == 1
+                and not rejected
+                and assessment
+                and assessment["transaction_evidence_valid"]
+                and assessment["outcome"] == "accepted_complete"
+                and task_audits[task.schedule_id]["passed"]
+            )
+            details.append(
+                dict(
+                    schedule_id=task.schedule_id,
+                    sent=len(own),
+                    passed=passed,
+                    outcome=assessment["outcome"] if assessment else "not_sent",
+                    not_sent_events=[r["event_id"] for r in rejected],
+                )
+            )
+        stations[sid] = dict(
+            planned=len(tasks),
+            sent=sum(t["sent"] for t in details),
+            success=sum(t["passed"] for t in details),
+            failed=sum(bool(t["sent"]) and not t["passed"] for t in details),
+            unsent=sum(not t["sent"] for t in details),
+            tasks=details,
+        )
+    return dict(
+        passed=all(r["success"] == r["planned"] for r in stations.values()),
+        stations=stations,
+        excluded_fault_schedule_ids=sorted(associated),
+        local_negative_confirmations=dict(
+            passed=all(r["passed"] for r in negative), tasks=negative
+        ),
+    )
+
+
+def qc_schedule(
+    root: Path, *, destination: Path | None = None, experiment: dict[str, Any] | None = None
+) -> dict[str, Any]:
     folder = root / "truth/scenario"
     scenario = ScenarioConfig.model_validate_json((folder / "effective.json").read_bytes())
     version = version_for(scenario)
-    destination = root / "qc" / version
+    destination = destination or root / "qc" / version
     if destination.exists():
         raise FileExistsError(f"schedule QC exists: {destination}")
     manifest = json.loads((root / "manifest.json").read_bytes())
@@ -329,7 +424,7 @@ def qc_schedule(root: Path) -> dict[str, Any]:
         and scenario.simulation.model_dump(mode="json")
         == json.loads((root / "power_config.json").read_bytes())
     )
-    experiment = evaluate_experiment(root)
+    experiment = evaluate_experiment(root) if experiment is None else experiment
     transport = normal_transport_quality(experiment)
     repository = Path(__file__).resolve().parents[3]
     evaluator = subprocess.check_output(
@@ -348,6 +443,14 @@ def qc_schedule(root: Path) -> dict[str, Any]:
             evidence.rows(2),
             evidence.rows(3),
         )
+        normal_controls = None
+        if (root / "truth/longrun/effective.json").exists():
+            longrun = LongRunConfig.model_validate_json(
+                (root / "truth/longrun/effective.json").read_bytes()
+            )
+            normal_controls = normal_control_summary(
+                longrun, evidence.rows(0), experiment["command_assessments"], business
+            )
     # Retain independent normal grid/status/maintenance checks, even when the
     # legacy fixed command counts intentionally do not apply to an explicit plan.
     normal = experiment["normal_regression"]["checks"]
@@ -362,6 +465,7 @@ def qc_schedule(root: Path) -> dict[str, Any]:
         "configuration_integrity": integrity,
         "experiment_quality": experiment,
         "scheduled_business": business,
+        "normal_controls": normal_controls,
         "authorized_maintenance": maintenance,
         "telemetry_and_initial_interrogation": telemetry,
         "normal_context": context,
@@ -376,7 +480,7 @@ def qc_schedule(root: Path) -> dict[str, Any]:
         and all(v["passed"] for v in telemetry.values())
         and all(v["passed"] for v in context.values()),
     }
-    destination.parent.mkdir(exist_ok=True)
+    destination.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".schedule-qc-", dir=destination.parent) as temp:
         stage = Path(temp) / "report"
         stage.mkdir()

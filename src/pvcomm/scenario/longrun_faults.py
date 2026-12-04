@@ -14,6 +14,28 @@ from pvcomm.scenario.link_fault import LinkFaultController
 from pvcomm.scenario.terminal_fault import TerminalFaultController
 
 
+def maintenance_admitted(root: Path, maintenance_id: str) -> bool:
+    """Associated A08 maintenance shares admission; ordinary maintenance stays independent."""
+    path = root / "truth/longrun/effective.json"
+    if not path.exists():
+        return True
+    plan = json.loads(path.read_bytes())
+    associated = [e for e in plan["events"] if e.get("maintenance_id") == maintenance_id]
+    if not associated:
+        return True
+    for event in associated:
+        admission = root / "truth/longrun/events" / event["fault"]["event_id"] / "admission.json"
+        if not admission.exists():
+            return False
+        row = json.loads(admission.read_bytes())
+        if (
+            row.get("fault_event_id") != event["fault"]["event_id"]
+            or row.get("admitted") is not True
+        ):
+            return False
+    return True
+
+
 class LongRunFaultController:
     def __init__(
         self,

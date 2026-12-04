@@ -12,7 +12,24 @@ from pvcomm.config.faults import StationScope
 from pvcomm.config.longrun import LongRunConfig
 from pvcomm.network.regional import RegionalNetwork
 from pvcomm.protocol.terminal_fault_sequence import TerminalFaultSequence
-from pvcomm.scenario.longrun_faults import LongRunFaultController
+from pvcomm.scenario.longrun_faults import LongRunFaultController, maintenance_admitted
+
+
+@pytest.mark.parametrize("admitted", [None, False, True])
+def test_associated_maintenance_requires_same_event_admission(
+    tmp_path: Path, admitted: bool | None
+) -> None:
+    folder = tmp_path / "truth/longrun/events/f018"
+    folder.mkdir(parents=True)
+    (folder.parent.parent / "effective.json").write_text(
+        json.dumps(dict(events=[dict(fault=dict(event_id="f018"), maintenance_id="f018_maint")]))
+    )
+    if admitted is not None:
+        (folder / "admission.json").write_text(
+            json.dumps(dict(fault_event_id="f018", admitted=admitted))
+        )
+    assert maintenance_admitted(tmp_path, "f018_maint") is (admitted is True)
+    assert maintenance_admitted(tmp_path, "ordinary_maintenance")
 
 
 def plan(code: str) -> LongRunConfig:

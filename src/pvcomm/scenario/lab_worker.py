@@ -14,6 +14,7 @@ from pvcomm.config.maintenance import StationMaintenance, legacy_maintenance
 from pvcomm.protocol.c104_runtime import C104Master, C104StationEndpoint
 from pvcomm.protocol.terminal_fault_sequence import TerminalFaultSequence
 from pvcomm.protocol.terminal_faults import TerminalFaultRuntime
+from pvcomm.scenario.longrun_faults import maintenance_admitted
 from pvcomm.storage.events import RunRecorder
 
 
@@ -268,6 +269,15 @@ def main() -> None:
                 def planned_maintenance(maintenance_event: StationMaintenance) -> None:
                     try:
                         wait_until(maintenance_event.start_s)
+                        if not maintenance_admitted(root, maintenance_event.maintenance_id):
+                            recorder.record_event(
+                                "master_maintenance_not_admitted",
+                                {
+                                    "station_id": maintenance_event.station_id,
+                                    "maintenance_id": maintenance_event.maintenance_id,
+                                },
+                            )
+                            return
                         master_endpoint.suspend_for_maintenance(maintenance_event.station_id)
                         (root / maintenance_event.ready_file).touch(exist_ok=False)
                         wait_until(maintenance_event.start_s + maintenance_event.duration_s)

@@ -15,6 +15,7 @@ from test_v20_production import helper
 
 from pvcomm.qc.longrun_a01 import (
     account_a01_quality,
+    resolve_terminal_attempts,
     resolve_windowed_tests,
     unmatched_callbacks,
     windowed_fragments,
@@ -184,6 +185,81 @@ def test_cross_run_or_corrupt_raw_callbacks_fail_with_disk_cleanup(tmp_path: Pat
     with pytest.raises(ValueError, match="cross-run"):
         list(unmatched_callbacks(tmp_path, manifest, wire))
     assert not list(tmp_path.glob(".a01-callbacks-*"))
+
+
+@pytest.mark.parametrize(
+    "problem", [None, "receive", "prefix", "length", "socket", "close", "window", "duplicate"]
+)
+@pytest.mark.parametrize("bounded", [False, True])
+def test_terminal_attempt_requires_unique_send_and_exact_disconnected_socket(
+    problem: str | None,
+    bounded: bool,
+) -> None:
+    extras, calls = fixture()
+    raw = "68128e5b04000d0101000100e903009b5a104000"
+    extras[0].update(direction="rtu_send", data_hex=raw)
+    for call in calls:
+        call.update(role="rtu1", socket="10.204.1.2:2404->10.204.1.1:34400")
+    calls[0].update(
+        data_hex=None if bounded else raw,
+        size=20,
+        returned=20,
+        payload_complete=not bounded,
+        payload_prefix_hex=raw[:12],
+    )
+    windows = [window()]
+    if problem == "receive":
+        extras[0]["direction"] = "rtu_receive"
+    elif problem == "prefix":
+        calls[0].update(data_hex=None, payload_prefix_hex="681200000000")
+    elif problem == "length":
+        calls[0]["returned"] = 19
+    elif problem == "socket":
+        calls[1]["socket"] = "10.204.1.2:2404->10.204.1.1:9999"
+    elif problem == "close":
+        calls.pop()
+    elif problem == "window":
+        windows[0]["end_utc_ns"] = extras[0]["ts_event_utc_ns"]
+    elif problem == "duplicate":
+        calls.append(dict(calls[0], evidence_ref="ambiguous"))
+    proof = resolve_terminal_attempts(iter(extras), calls, "rtu1", "10.204.1.2", 1, windows)
+    assert proof["passed"] is (problem is None)
+    if proof["passed"]:
+        assert proof["resolved"][0]["identity_basis"] == (
+            "unique_header_length_time_socket" if bounded else "full_payload_time_socket"
+        )
+
+
+def test_repeated_terminal_u_frames_match_actual_time_not_fifo(tmp_path: Path) -> None:
+    manifest, _ = generated_callbacks(tmp_path)
+    (tmp_path / "truth").mkdir()
+    rows = [
+        dict(
+            run_id="fixture",
+            event_id=f"u{i}",
+            station_id="PV01",
+            direction="rtu_send",
+            data_hex="680443000000",
+            ts_mono_ns=i,
+            ts_event_utc_ns=i * 10**9,
+        )
+        for i in (1, 2, 3)
+    ]
+    (tmp_path / "truth/terminal_apdu_events_rtu1.jsonl").write_text(
+        "\n".join(json.dumps(r) for r in rows) + "\n"
+    )
+    wire = [
+        dict(
+            src_ip="10.204.1.2",
+            dst_ip="10.204.1.1",
+            data_hex="680443000000",
+            available_at=i * 10**9,
+        )
+        for i in (2, 3)
+    ]
+    assert [
+        r["event_id"] for r in unmatched_callbacks(tmp_path, manifest, wire, terminal_number=1)
+    ] == ["u1"]
 
 
 @pytest.mark.parametrize("problem", [None, "proof", "count", "exception", "healthy_callback"])

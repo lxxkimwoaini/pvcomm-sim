@@ -34,6 +34,7 @@ from pvcomm.config.power import V02Config
 from pvcomm.config.scenes import ScenarioConfig, canonical_hash, instantiate_scenario, load_scenario
 from pvcomm.network.isolated import IsolatedNetwork
 from pvcomm.network.regional import RegionalNetwork
+from pvcomm.scenario.longrun_faults import maintenance_admitted
 from pvcomm.scenario.resources import ResourceSampler
 from pvcomm.storage.events import RunRecorder
 from pvcomm.storage.hashing import file_sha256
@@ -340,6 +341,7 @@ def run_isolated(
         )
         interrupted: set[tuple[str, str]] = set()
         resumed: set[tuple[str, str]] = set()
+        skipped_maintenance: set[tuple[str, str]] = set()
         while master.poll() is None:
             if fault_controller is not None:
                 fault_controller.step()
@@ -378,6 +380,15 @@ def run_isolated(
             for event in maintenance_events if ready.exists() else ():
                 maintenance_key = (event.maintenance_id, event.station_id)
                 elapsed = time.monotonic() - float(ready.read_text(encoding="ascii"))
+                if maintenance_key in skipped_maintenance:
+                    continue
+                if (
+                    elapsed >= event.start_s
+                    and maintenance_key not in interrupted
+                    and not maintenance_admitted(root, event.maintenance_id)
+                ):
+                    skipped_maintenance.add(maintenance_key)
+                    continue
                 index = next(
                     i for i, s in enumerate(config.stations) if s.station_id == event.station_id
                 )
