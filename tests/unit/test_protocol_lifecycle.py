@@ -132,17 +132,25 @@ def test_runtime_and_recovery_gi_wait_for_open_and_retry_finitely(
     endpoint._stations = (station,)
     endpoint._station_locks = {"PV01": threading.Lock()}
     endpoint._c104 = SimpleNamespace(
-        Cot=SimpleNamespace(ACTIVATION=6), ConnectionState=SimpleNamespace(OPEN="OPEN")
+        Cot=SimpleNamespace(ACTIVATION=6),
+        ConnectionState=SimpleNamespace(OPEN="OPEN", OPEN_MUTED="OPEN_MUTED"),
     )  # type: ignore[assignment]
     connection = SimpleNamespace(state="OPEN_MUTED")
     clock = [0.0]
     attempts = []
     records = []
+    startdt = []
+
+    def unmute() -> bool:
+        startdt.append(clock[0])
+        if problem != "never_open":
+            connection.state = "OPEN"
+        return True
 
     def advance(seconds: float) -> None:
         clock[0] += seconds
-        if problem != "never_open":
-            connection.state = "OPEN"
+        if connection.state == "CLOSED":
+            connection.state = "OPEN_MUTED"
 
     def gi(**_: Any) -> bool:
         assert connection.state == "OPEN"
@@ -153,6 +161,7 @@ def test_runtime_and_recovery_gi_wait_for_open_and_retry_finitely(
         return problem == "transient"
 
     connection.interrogation = gi
+    connection.unmute = unmute
     endpoint._connections = {"PV01": connection}
     endpoint._record_event = lambda kind, payload: records.append((kind, payload))
     monkeypatch.setattr("pvcomm.protocol.c104_runtime.time.monotonic", lambda: clock[0])
@@ -165,3 +174,34 @@ def test_runtime_and_recovery_gi_wait_for_open_and_retry_finitely(
     assert result is (problem == "transient")
     assert len(attempts) == {"transient": 2, "persistent": 3, "never_open": 0}[problem]
     assert clock[0] <= 15.1
+    assert len(startdt) == (3 if problem == "never_open" else 2)
+
+
+@pytest.mark.parametrize("failure", ["missing_confirmation", "unmute_exception"])
+def test_startdt_requires_actual_open_even_when_api_returns_true(
+    monkeypatch: pytest.MonkeyPatch, failure: str
+) -> None:
+    endpoint = C104Master.__new__(C104Master)
+    endpoint._c104 = SimpleNamespace(
+        ConnectionState=SimpleNamespace(OPEN="OPEN", OPEN_MUTED="OPEN_MUTED")
+    )  # type: ignore[assignment]
+    clock = [0.0]
+    calls = []
+
+    def unmute() -> bool:
+        calls.append("STARTDT")
+        if failure == "unmute_exception":
+            raise RuntimeError("transient connection loss")
+        return True
+
+    endpoint._connections = {"PV01": SimpleNamespace(state="OPEN_MUTED", unmute=unmute)}
+    records = []
+    endpoint._record_event = lambda kind, payload: records.append((kind, payload))
+    monkeypatch.setattr("pvcomm.protocol.c104_runtime.time.monotonic", lambda: clock[0])
+    monkeypatch.setattr(
+        "pvcomm.protocol.c104_runtime.time.sleep",
+        lambda seconds: clock.__setitem__(0, clock[0] + seconds),
+    )
+    assert not endpoint._ensure_open("PV01", 1.0)
+    assert calls == ["STARTDT"] * 3
+    assert records[-1][1]["outcome"] == "connection_timeout"

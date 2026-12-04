@@ -209,7 +209,10 @@ def test_physical_shortage_uses_reachable_power_only_in_oracle_audit() -> None:
     )
 
 
-def test_repeated_action_uses_new_application_task_id() -> None:
+@pytest.mark.parametrize("connection_ready", [True, False])
+def test_repeated_action_uses_new_application_task_id(
+    monkeypatch: pytest.MonkeyPatch, connection_ready: bool
+) -> None:
     import threading
     from pathlib import Path
     from types import ModuleType, SimpleNamespace
@@ -230,6 +233,7 @@ def test_repeated_action_uses_new_application_task_id() -> None:
         import time
 
         assert type(point.value) is float  # c104's native setter requires float even for 10 kW.
+        assert connection.state == "OPEN"
         endpoint._confirmations.observe(
             "PV01", Confirmation(1, 3001, 10, True, "unit"), time.monotonic_ns()
         )
@@ -241,14 +245,40 @@ def test_repeated_action_uses_new_application_task_id() -> None:
     endpoint._station_locks = {"PV01": threading.Lock()}
     endpoint._c104 = ModuleType("synthetic_unit_c104")
     endpoint._c104.__dict__["Cot"] = SimpleNamespace(ACTIVATION=6)
+    endpoint._c104.__dict__["ConnectionState"] = SimpleNamespace(
+        OPEN="OPEN", OPEN_MUTED="OPEN_MUTED"
+    )
+    connection = SimpleNamespace(state="OPEN_MUTED")
+    startdt = []
+
+    def unmute() -> bool:
+        startdt.append("STARTDT")
+        if connection_ready:
+            connection.state = "OPEN"
+        return True
+
+    connection.unmute = unmute
+    endpoint._connections = {"PV01": connection}
+    clock = [0.0]
+    monkeypatch.setattr("pvcomm.protocol.c104_runtime.time.monotonic", lambda: clock[0])
+    monkeypatch.setattr(
+        "pvcomm.protocol.c104_runtime.time.sleep",
+        lambda seconds: clock.__setitem__(0, clock[0] + seconds),
+    )
     config = load_v01_config(Path("configs/v0.1-lab-smoke.yaml")).stations[0]
     endpoint._remote_stations = {config.station_id: SimpleNamespace(get_point=lambda **_: point)}
     records: list[dict[str, Any]] = []
     endpoint._record_event = lambda kind, data: records.append({"kind": kind, **data})
-    endpoint.send_setpoint(config, 10, "limit")
-    endpoint.send_setpoint(config, 10, "limit")
+    endpoint.send_setpoint(config, 10, "limit", raise_on_failure=False)
+    endpoint.send_setpoint(config, 10, "limit", raise_on_failure=False)
     sends = [r for r in records if r["kind"] == "master_command_sent"]
     responses = [r for r in records if r["kind"] == "master_command_response"]
+    if not connection_ready:
+        assert not sends
+        assert all(r["outcome"] == "connection_unavailable" for r in responses)
+        assert not endpoint._confirmations.pending
+        return
+    assert startdt == ["STARTDT"]
     assert sends[0]["task_id"] != sends[1]["task_id"]
     assert [r["task_id"] for r in sends] == [r["task_id"] for r in responses]
 

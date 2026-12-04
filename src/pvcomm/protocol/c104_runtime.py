@@ -721,25 +721,50 @@ class C104Master:
                 raise RuntimeError(f"runtime interrogation failed for {station_id}")
             return result
 
+    def _ensure_open(self, station_id: str, deadline: float) -> bool:
+        """Request STARTDT on the caller thread and require its actual confirmation.
+
+        Never run this from state callbacks: planned STOPDT and shutdown must
+        remain muted, and c104 callbacks cannot block their own scheduler.
+        """
+        connection = self._connections[station_id]
+        attempts = 0
+        while time.monotonic() < deadline:
+            if connection.state == self._c104.ConnectionState.OPEN:
+                return True
+            if connection.state == self._c104.ConnectionState.OPEN_MUTED and attempts < 3:
+                attempts += 1
+                error = None
+                try:
+                    success = bool(connection.unmute())
+                except (RuntimeError, TimeoutError) as exc:
+                    success, error = False, str(exc)
+                self._record_event(
+                    "master_startdt_attempt",
+                    {
+                        "station_id": station_id,
+                        "attempt": attempts,
+                        "success": success,
+                        "error": error,
+                    },
+                )
+                # A successful API return alone is not proof of OPEN.
+                if connection.state == self._c104.ConnectionState.OPEN:
+                    return True
+            time.sleep(0.05)
+        self._record_event(
+            "master_recovery_connection_result",
+            {"station_id": station_id, "outcome": "connection_timeout", "success": False},
+        )
+        return False
+
     def _interrogate_open(self, station: V01StationConfig) -> bool:
         """Bound recovery to 15 seconds and three real GI attempts on OPEN sessions."""
         station_id = station.station_id
         connection = self._connections[station_id]
         deadline = time.monotonic() + 15
         for attempt in range(1, 4):
-            while connection.state != self._c104.ConnectionState.OPEN:
-                if time.monotonic() >= deadline:
-                    self._record_event(
-                        "master_recovery_connection_result",
-                        {
-                            "station_id": station_id,
-                            "outcome": "connection_timeout",
-                            "success": False,
-                        },
-                    )
-                    return False
-                time.sleep(0.05)
-            if time.monotonic() >= deadline:
+            if not self._ensure_open(station_id, deadline):
                 return False
             error = None
             try:
@@ -830,6 +855,7 @@ class C104Master:
         point = station.get_point(io_address=3001)
         if point is None:
             raise RuntimeError(f"command point missing for {station_config.station_id}")
+        connection_ready = self._ensure_open(station_config.station_id, time.monotonic() + 15)
         with self._observation_lock:
             sample = self._observations.get((station_config.station_id, 1001))
             valid = (station_config.station_id, 1001) not in self._invalid_observations
@@ -859,13 +885,17 @@ class C104Master:
             self._command_sequence += 1
             task_id = f"{station_config.station_id}-{self._command_sequence:09d}-{action}"
         sent_ns, sent_utc_ns = time.monotonic_ns(), time.time_ns()
-        outcome = self._confirmations.begin(
-            station_config.station_id,
-            task_id,
-            station_config.common_address,
-            target_kw,
-            sent_ns,
-            sent_ns + 3_000_000_000,
+        outcome = (
+            self._confirmations.begin(
+                station_config.station_id,
+                task_id,
+                station_config.common_address,
+                target_kw,
+                sent_ns,
+                sent_ns + 3_000_000_000,
+            )
+            if connection_ready
+            else "connection_unavailable"
         )
         epoch = self._confirmations.epochs.get(station_config.station_id, 0)
         self._record_event(
