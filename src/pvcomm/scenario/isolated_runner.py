@@ -57,7 +57,7 @@ def run_isolated(
     if longrun is not None:
         if fault is not None or longrun.background != scenario or load_longrun(source) != longrun:
             raise ValueError("long-run source, compiled background and fault entry disagree")
-        if longrun.purpose != "longrun_development":
+        if longrun.purpose not in ("longrun_development", "longrun_production"):
             raise ValueError("formal long-run admission requires the completed frozen gates")
     if len(config.stations) > 10:
         raise ValueError(

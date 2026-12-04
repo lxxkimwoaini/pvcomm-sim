@@ -8,6 +8,7 @@ from typing import Any
 import pytest
 
 from pvcomm.config.longrun import LongRunConfig
+from pvcomm.scenario.isolated_runner import run_isolated
 
 
 def template() -> dict[str, Any]:
@@ -76,6 +77,43 @@ def test_bounded_socket_audit_is_explicit_development_only() -> None:
     raw.update(purpose="longrun_production", dataset="B", split="supplementary_test")
     with pytest.raises(ValueError, match="not yet certified"):
         LongRunConfig.model_validate(raw)
+
+
+@pytest.mark.parametrize(
+    "dataset,split,seconds", [("A", "train", 86400), ("B", "supplementary_test", 604800)]
+)
+def test_formal_longrun_reaches_platform_check_without_development_lock(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, dataset: str, split: str, seconds: int
+) -> None:
+    raw = template()
+    raw.update(
+        purpose="longrun_production", dataset=dataset, split=split, effective_duration_s=seconds
+    )
+    raw["background"]["simulation"]["protocol"]["duration_s"] = seconds + 2
+    plan = LongRunConfig.model_validate(raw)
+    source = tmp_path / "plan.json"
+    source.write_text(plan.model_dump_json(), encoding="utf-8")
+    monkeypatch.setattr("pvcomm.scenario.isolated_runner.sys.platform", "unit_test")
+    with pytest.raises(RuntimeError, match="requires Linux"):
+        run_isolated(
+            plan.background.simulation.protocol,
+            source,
+            tmp_path / "outputs",
+            power=plan.background.simulation,
+            scenario=plan.background,
+            longrun=plan,
+        )
+    assert not (tmp_path / "outputs").exists()
+    other = plan.model_copy(update={"effective_duration_s": seconds - 1})
+    with pytest.raises(ValueError, match="source, compiled background and fault entry disagree"):
+        run_isolated(
+            plan.background.simulation.protocol,
+            source,
+            tmp_path / "outputs",
+            power=plan.background.simulation,
+            scenario=plan.background,
+            longrun=other,
+        )
 
 
 @pytest.mark.parametrize(
