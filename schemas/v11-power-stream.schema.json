@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "checks": {
+      "type": "object"
+    },
+    "diagnostics_artifact": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "const": "feeder_diagnostics.jsonl"
+        },
+        "rows": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "scope": {
+          "const": "Oracle"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "sha256",
+        "rows",
+        "scope"
+      ],
+      "type": "object"
+    },
+    "engineering_gate_complete": {
+      "const": false
+    },
+    "formal_release_eligible": {
+      "const": false
+    },
+    "limitations": {
+      "type": "string"
+    },
+    "manifest_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "passed": {
+      "type": "boolean"
+    },
+    "qc_version": {
+      "const": "v11-power-stream-v1"
+    },
+    "run_id": {
+      "type": "string"
+    },
+    "scope": {
+      "const": "physical_qc_development_with_complete_streamed_diagnostics"
+    }
+  },
+  "required": [
+    "qc_version",
+    "run_id",
+    "checks",
+    "passed",
+    "limitations",
+    "diagnostics_artifact",
+    "manifest_sha256",
+    "formal_release_eligible",
+    "engineering_gate_complete",
+    "scope"
+  ],
+  "title": "V1.1 physical QC development report with complete external diagnostics",
+  "type": "object"
+}

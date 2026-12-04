@@ -6,6 +6,7 @@ from pydantic import Field, model_validator
 
 from pvcomm.config.lab import Identifier, Positive, V01Config, V01Contract, V01StationConfig
 from pvcomm.config.power import DeviceConfig, FeederConfig, WeatherConfig
+from pvcomm.config.spatial import CloudField, StationSpatialPV
 
 
 class NormalLink(V01Contract):
@@ -87,6 +88,10 @@ class V03Config(V01Contract):
     regions: Annotated[tuple[RegionConfig, ...], Field(min_length=1, max_length=12)]
     feeders: Annotated[tuple[FeederGroup, ...], Field(min_length=1, max_length=12)]
     spatial_cloud: SpatialCloud | None = None
+    cloud_field: CloudField | None = Field(default=None, exclude_if=lambda value: value is None)
+    station_spatial_pv: StationSpatialPV | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     dispatch_tasks: tuple[DispatchTask, ...] = ()
     device_operations: tuple[NormalDeviceOperation, ...] = ()
     repeat_command_after_s: Annotated[int, Field(strict=True, ge=1)] | None = None
@@ -98,6 +103,29 @@ class V03Config(V01Contract):
         import ipaddress
 
         lab = self.protocol
+        if self.station_spatial_pv is not None and self.cloud_field is None:
+            raise ValueError(
+                "station spatial PV requires an explicit cloud field and static layouts"
+            )
+        if self.cloud_field is not None:
+            field = self.cloud_field
+            if self.spatial_cloud is not None or self.weather.cloud_shadow is not None:
+                raise ValueError("experimental 2D field and legacy optical layer are exclusive")
+            if self.weather_by_station:
+                raise ValueError("2D field trial requires one shared historical background")
+            if len(lab.stations) != 3 or not all(d.component_array for d in self.devices):
+                raise ValueError("2D field requires three stations with explicit static layouts")
+            for site in lab.stations:
+                if not (
+                    field.x_min_m < site.x_m < field.x_min_m + field.extent_m
+                    and field.y_min_m < site.y_m < field.y_min_m + field.extent_m
+                ):
+                    raise ValueError("trial station outside cloud domain")
+            a, b, c = lab.stations
+            if abs((b.x_m - a.x_m) * (c.y_m - a.y_m) - (c.x_m - a.x_m) * (b.y_m - a.y_m)) < 1:
+                raise ValueError("trial stations must not be collinear")
+        elif any(d.component_array for d in self.devices):
+            raise ValueError("component arrays require the explicit research cloud field")
         if not set(self.weather_by_station).issubset({s.station_id for s in lab.stations}):
             raise ValueError("weather override references unknown station")
         if lab.topology != "isolated":

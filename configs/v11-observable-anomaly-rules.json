@@ -1,0 +1,30 @@
+{
+  "schema_version": "1.1-observable-rules.1",
+  "basis": "preregistered_simulation_criteria_from_existing_protocol_and_periodic_reporting_not_field_calibrated",
+  "evaluation_step_s": 1,
+  "connection_absence_s": 1,
+  "response_delay_s": 1,
+  "periodic_gap_cycles": 3,
+  "minimum_gap_cycles": 1,
+  "feedback_gap_cycles": 3,
+  "normal_recovery_exemption_cycles": 3,
+  "value_tolerance_kw": 0.1,
+  "aggregation": "any_true_else_any_applicable_unknown_else_false",
+  "input_whitelist": [
+    "master_business_started", "master_business_finished", "master_connection_state",
+    "master_observed_point", "master_command_sent", "master_command_confirmation",
+    "master_command_response", "master_maintenance_plan"
+  ],
+  "forbidden_inputs": ["fault_plan", "fault_event_id", "P1", "electrical_truth", "service_violation"],
+  "rules": {
+    "connection_absence": "A previously open connection remains closed for 1s outside authorized maintenance and its periodic recovery exemption; ends on OPEN. Unknown before first OPEN.",
+    "periodic_gap": "Valid IOA1001 arrivals absent for 3 configured telemetry periods, sustained for 1 further period; ends on a new valid arrival. Unknown before first valid periodic point.",
+    "response_delay": "An actually sent, uniquely pending task has no matched ACT_CON for 1s; ends on its matched positive or negative ACT_CON. Never consumes terminal evidence; conflicting or unmatched identity is unknown.",
+    "feedback_gap": "After a matched positive ACT_CON, no new valid IOA1001 or matching IOA1006 received since actual send for 3 periods plus 1 sustained period. A new actual-power report need not reach target, so normal ramp is allowed. Negative ACT_CON makes this criterion inapplicable.",
+    "post_maintenance_gap": "After known maintenance end and 3-period normal recovery exemption, an OPEN connection still lacks valid post-end IOA1001 or IOA1006 for 1 further period. Ends when both arrive; connection evidence insufficient is unknown."
+  },
+  "unknown_conditions": ["missing_or_invalid_input_coverage", "unknown_connection_epoch", "ambiguous_command_identity", "initial_history_insufficient", "unmapped_clock_step"],
+  "applicability": "No pending command or maintenance means that business-specific criterion is inapplicable; this differs from missing observations. Authorized maintenance exempts these expected interruptions.",
+  "evidence": "Store original master event IDs at every state/applicability transition, evaluation time and causal input cutoff. Apply the same rules to the entire normal/degradation/fault timeline without any injected event identity.",
+  "limitations": "Auxiliary observable state is independent of service SLA and may precede, follow or miss a violation. These are engineering criteria, not anomaly-detector performance claims. No production or gate outcomes used for threshold selection."
+}

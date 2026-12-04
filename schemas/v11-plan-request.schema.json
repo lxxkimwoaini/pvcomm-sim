@@ -1,0 +1,100 @@
+{
+  "$defs": {
+    "DraftRunSource": {
+      "additionalProperties": false,
+      "properties": {
+        "cloud_seed": {
+          "maximum": 4294967295,
+          "minimum": 0,
+          "title": "Cloud Seed",
+          "type": "integer"
+        },
+        "effective_start_utc": {
+          "format": "date-time",
+          "title": "Effective Start Utc",
+          "type": "string"
+        },
+        "event_seed": {
+          "maximum": 4294967295,
+          "minimum": 0,
+          "title": "Event Seed",
+          "type": "integer"
+        },
+        "name": {
+          "enum": [
+            "A1",
+            "A2",
+            "A3",
+            "A4",
+            "A5",
+            "A6",
+            "A7",
+            "B"
+          ],
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "effective_start_utc",
+        "event_seed",
+        "cloud_seed"
+      ],
+      "title": "DraftRunSource",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "allocation_seed": {
+      "maximum": 4294967295,
+      "minimum": 0,
+      "title": "Allocation Seed",
+      "type": "integer"
+    },
+    "runs": {
+      "items": {
+        "$ref": "#/$defs/DraftRunSource"
+      },
+      "maxItems": 8,
+      "minItems": 8,
+      "title": "Runs",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": "1.1-plan-request.1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "source_inventory_path": {
+      "title": "Source Inventory Path",
+      "type": "string"
+    },
+    "source_inventory_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Source Inventory Sha256",
+      "type": "string"
+    },
+    "status": {
+      "const": "draft",
+      "title": "Status",
+      "type": "string"
+    },
+    "weather_directory": {
+      "title": "Weather Directory",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "status",
+    "weather_directory",
+    "source_inventory_path",
+    "source_inventory_sha256",
+    "allocation_seed",
+    "runs"
+  ],
+  "title": "DraftPlanSpecification",
+  "type": "object"
+}

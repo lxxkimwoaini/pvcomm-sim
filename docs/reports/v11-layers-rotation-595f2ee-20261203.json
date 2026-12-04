@@ -1,0 +1,420 @@
+{
+  "association_version": "v11-layer-association-v1",
+  "run_id": "v11_rotation_595f2ee",
+  "finding_associations": [
+    {
+      "finding_id": "PV01:f_PV01_1001_000000",
+      "station_id": "PV01",
+      "fault_event_id": "repeat_a04_0",
+      "candidate_event_ids": [
+        "repeat_a04_0"
+      ],
+      "association_status": "associated",
+      "basis": "verified_effect_onset_overlap",
+      "exclusive_causation_claimed": false
+    },
+    {
+      "finding_id": "PV01:f_PV01_1001_000001",
+      "station_id": "PV01",
+      "fault_event_id": "repeat_a04_1",
+      "candidate_event_ids": [
+        "repeat_a04_1"
+      ],
+      "association_status": "associated",
+      "basis": "verified_effect_onset_overlap",
+      "exclusive_causation_claimed": false
+    },
+    {
+      "finding_id": "PV01:f_PV01_1002_000002",
+      "station_id": "PV01",
+      "fault_event_id": "repeat_a04_0",
+      "candidate_event_ids": [
+        "repeat_a04_0"
+      ],
+      "association_status": "associated",
+      "basis": "verified_effect_onset_overlap",
+      "exclusive_causation_claimed": false
+    },
+    {
+      "finding_id": "PV01:f_PV01_1002_000003",
+      "station_id": "PV01",
+      "fault_event_id": "repeat_a04_1",
+      "candidate_event_ids": [
+        "repeat_a04_1"
+      ],
+      "association_status": "associated",
+      "basis": "verified_effect_onset_overlap",
+      "exclusive_causation_claimed": false
+    },
+    {
+      "finding_id": "PV01:f_PV01_1003_000004",
+      "station_id": "PV01",
+      "fault_event_id": "repeat_a04_0",
+      "candidate_event_ids": [
+        "repeat_a04_0"
+      ],
+      "association_status": "associated",
+      "basis": "verified_effect_onset_overlap",
+      "exclusive_causation_claimed": false
+    },
+    {
+      "finding_id": "PV01:f_PV01_1003_000005",
+      "station_id": "PV01",
+      "fault_event_id": "repeat_a04_1",
+      "candidate_event_ids": [
+        "repeat_a04_1"
+      ],
+      "association_status": "associated",
+      "basis": "verified_effect_onset_overlap",
+      "exclusive_causation_claimed": false
+    },
+    {
+      "finding_id": "PV01:f_PV01_1008_000006",
+      "station_id": "PV01",
+      "fault_event_id": "repeat_a04_0",
+      "candidate_event_ids": [
+        "repeat_a04_0"
+      ],
+      "association_status": "associated",
+      "basis": "verified_effect_onset_overlap",
+      "exclusive_causation_claimed": false
+    },
+    {
+      "finding_id": "PV01:f_PV01_1008_000007",
+      "station_id": "PV01",
+      "fault_event_id": "repeat_a04_1",
+      "candidate_event_ids": [
+        "repeat_a04_1"
+      ],
+      "association_status": "associated",
+      "basis": "verified_effect_onset_overlap",
+      "exclusive_causation_claimed": false
+    },
+    {
+      "finding_id": "PV01:f_PV01_2001_000008",
+      "station_id": "PV01",
+      "fault_event_id": "repeat_a04_0",
+      "candidate_event_ids": [
+        "repeat_a04_0"
+      ],
+      "association_status": "associated",
+      "basis": "verified_effect_onset_overlap",
+      "exclusive_causation_claimed": false
+    },
+    {
+      "finding_id": "PV01:f_PV01_2001_000009",
+      "station_id": "PV01",
+      "fault_event_id": "repeat_a04_1",
+      "candidate_event_ids": [
+        "repeat_a04_1"
+      ],
+      "association_status": "associated",
+      "basis": "verified_effect_onset_overlap",
+      "exclusive_causation_claimed": false
+    }
+  ],
+  "independent_association_audit": {
+    "checks": {
+      "unique_source_identity": true,
+      "complete_finding_coverage": true,
+      "independent_evidence_association": true
+    },
+    "passed": true,
+    "scope": "finding_association_only_not_clock_protocol_or_observable_certification",
+    "formal_release_eligible": false
+  },
+  "events": [
+    {
+      "fault_event_id": "repeat_a04_0",
+      "station_id": "PV01",
+      "fault_type": "A04",
+      "event_qc_status": "valid",
+      "fault_applied": true,
+      "actual_intervals_utc_ns": {
+        "activation": [
+          1796275893865249103,
+          1796275917870480741
+        ],
+        "communication_impact": [
+          1796275893769600644,
+          1796275917808283761
+        ],
+        "impact_basis": "verified_terminal_suppression_and_dual_captures"
+      },
+      "association_interval_utc_ns": [
+        1796275893865249103,
+        1796275917884979599
+      ],
+      "finding_ids": [
+        "PV01:f_PV01_1001_000000",
+        "PV01:f_PV01_1002_000002",
+        "PV01:f_PV01_1003_000004",
+        "PV01:f_PV01_1008_000006",
+        "PV01:f_PV01_2001_000008"
+      ],
+      "positive_finding_ids": [
+        "PV01:f_PV01_1001_000000",
+        "PV01:f_PV01_1002_000002",
+        "PV01:f_PV01_1003_000004",
+        "PV01:f_PV01_1008_000006",
+        "PV01:f_PV01_2001_000008"
+      ],
+      "service_violation": true,
+      "negative_event_certified": false,
+      "first_service_violation_utc_ns": 1796275896929888918,
+      "pre_service_communication_degradation_interval_utc_ns": [
+        1796275893769600644,
+        1796275896929888918
+      ],
+      "business_recovery_utc_ns": 1796275917884979599,
+      "business_recovery_censored": false,
+      "uncertainty_reasons": [
+        "clock_and_protocol_coverage_not_certified"
+      ],
+      "observable_overlap": {
+        "station_nanoseconds": {
+          "true": 17117711911,
+          "false": 6902018585,
+          "unknown": 0
+        },
+        "first_true_utc_ns": 1796275900767267688,
+        "first_true_evidence": {
+          "station_id": "PV01",
+          "start_utc_ns": 1796275900767267688,
+          "evaluated_at_utc_ns": 1796275900767267688,
+          "latest_input_available_at": 1796275899982636983,
+          "observable_anomaly": "true",
+          "rules": {
+            "connection_absence": {
+              "state": "false",
+              "applicable": true,
+              "reason": "unplanned_connection_state",
+              "evidence_refs": [
+                "_master-master-000000010"
+              ]
+            },
+            "periodic_gap": {
+              "state": "true",
+              "applicable": true,
+              "reason": "configured_periodic_arrival_gap",
+              "evidence_refs": [
+                "_master-master-000001613"
+              ]
+            },
+            "response_delay": {
+              "state": "false",
+              "applicable": false,
+              "reason": "actual_sent_task_wait",
+              "evidence_refs": []
+            },
+            "feedback_gap": {
+              "state": "false",
+              "applicable": false,
+              "reason": "positive_confirmation_followed_by_new_point_gap",
+              "evidence_refs": [
+                "_master-master-000000029",
+                "_master-master-000001613"
+              ]
+            },
+            "post_maintenance_gap": {
+              "state": "false",
+              "applicable": false,
+              "reason": "known_maintenance_end_followed_by_business_gap",
+              "evidence_refs": []
+            }
+          },
+          "end_utc_ns": 1796275918767267688
+        },
+        "role": "offline_cooccurrence_not_causal_attribution"
+      }
+    },
+    {
+      "fault_event_id": "repeat_a04_1",
+      "station_id": "PV01",
+      "fault_type": "A04",
+      "event_qc_status": "valid",
+      "fault_applied": true,
+      "actual_intervals_utc_ns": {
+        "activation": [
+          1796276553846381551,
+          1796276577956431386
+        ],
+        "communication_impact": [
+          1796276553815439741,
+          1796276577858115914
+        ],
+        "impact_basis": "verified_terminal_suppression_and_dual_captures"
+      },
+      "association_interval_utc_ns": [
+        1796276553846381551,
+        1796276577956431386
+      ],
+      "finding_ids": [
+        "PV01:f_PV01_1001_000001",
+        "PV01:f_PV01_1002_000003",
+        "PV01:f_PV01_1003_000005",
+        "PV01:f_PV01_1008_000007",
+        "PV01:f_PV01_2001_000009"
+      ],
+      "positive_finding_ids": [
+        "PV01:f_PV01_1001_000001",
+        "PV01:f_PV01_1002_000003",
+        "PV01:f_PV01_1003_000005",
+        "PV01:f_PV01_1008_000007",
+        "PV01:f_PV01_2001_000009"
+      ],
+      "service_violation": true,
+      "negative_event_certified": false,
+      "first_service_violation_utc_ns": 1796276556951870820,
+      "pre_service_communication_degradation_interval_utc_ns": [
+        1796276553815439741,
+        1796276556951870820
+      ],
+      "business_recovery_utc_ns": 1796276577944157807,
+      "business_recovery_censored": false,
+      "uncertainty_reasons": [
+        "clock_and_protocol_coverage_not_certified"
+      ],
+      "observable_overlap": {
+        "station_nanoseconds": {
+          "true": 17189163698,
+          "false": 6920886137,
+          "unknown": 0
+        },
+        "first_true_utc_ns": 1796276560767267688,
+        "first_true_evidence": {
+          "station_id": "PV01",
+          "start_utc_ns": 1796276560767267688,
+          "evaluated_at_utc_ns": 1796276560767267688,
+          "latest_input_available_at": 1796276559890342871,
+          "observable_anomaly": "true",
+          "rules": {
+            "connection_absence": {
+              "state": "false",
+              "applicable": true,
+              "reason": "unplanned_connection_state",
+              "evidence_refs": [
+                "_master-master-000000010"
+              ]
+            },
+            "periodic_gap": {
+              "state": "true",
+              "applicable": true,
+              "reason": "configured_periodic_arrival_gap",
+              "evidence_refs": [
+                "_master-master-000013265"
+              ]
+            },
+            "response_delay": {
+              "state": "false",
+              "applicable": false,
+              "reason": "actual_sent_task_wait",
+              "evidence_refs": []
+            },
+            "feedback_gap": {
+              "state": "false",
+              "applicable": false,
+              "reason": "positive_confirmation_followed_by_new_point_gap",
+              "evidence_refs": [
+                "_master-master-000002420",
+                "_master-master-000013265"
+              ]
+            },
+            "post_maintenance_gap": {
+              "state": "false",
+              "applicable": false,
+              "reason": "known_maintenance_end_followed_by_business_gap",
+              "evidence_refs": []
+            }
+          },
+          "end_utc_ns": 1796276578767267688
+        },
+        "role": "offline_cooccurrence_not_causal_attribution"
+      }
+    }
+  ],
+  "observable_timeline": {
+    "intervals": 7,
+    "canonical_timeline_sha256": "45ecca2d3c373f8f788e89127bd6e66c48cedaa85b04518496d14b3b4e2a62f7",
+    "station_nanoseconds": {
+      "PV01": {
+        "true": 36000000000,
+        "false": 864000000000,
+        "unknown": 0
+      },
+      "PV02": {
+        "true": 0,
+        "false": 900000000000,
+        "unknown": 0
+      },
+      "PV03": {
+        "true": 0,
+        "false": 900000000000,
+        "unknown": 0
+      }
+    },
+    "station_intervals_utc_ns": {
+      "PV01": [
+        1796275805767267688,
+        1796276705767267688
+      ],
+      "PV02": [
+        1796275805767267688,
+        1796276705767267688
+      ],
+      "PV03": [
+        1796275805767267688,
+        1796276705767267688
+      ]
+    },
+    "full_master_timeline_evaluated": true,
+    "injection_identity_used_for_observable": false,
+    "input_coverage": "provisional_until_clock_and_protocol_coverage_are_certified"
+  },
+  "observable_rules_sha256": "66765ea6a2b27bc744682d4298b1fa7c138bdc8840208b8d3c94b402c9856327",
+  "observable_rules_version": "1.1-observable-rules.1",
+  "unassociated_positive_finding_ids": [],
+  "scope": "offline_layer_association_development_diagnostic",
+  "formal_release_eligible": false,
+  "engineering_gate_complete": false,
+  "validity_masks_status": "not_evaluated",
+  "code_version": "16d2ec7746775cedb7241e8371486f1866b21df9",
+  "code_dirty": false,
+  "source_hashes": {
+    "manifest.json": "c14e2e72902b985f4c81842bb07912bccca08af4ec54699160dc2ef89123b5f2",
+    "power_config.json": "2aba7d51a030ca85ce07d2d8b144a3bc9991fc7eaf863ddccd0057f03e7e0e45",
+    "truth/longrun/effective.json": "f6df75c845805184a25aae834a0170773755838c2f6e18980c38be7dfd05ee4c",
+    "truth/longrun/source.yaml": "c079416624881e9ee1c29c593e86f0fa994b066759542ec04a507c12d55968a1",
+    "truth/longrun/execution.json": "a9707f9810aac221a00c4e7ff76c68621b46c4b01a500a279fc88f737a4e4fb9",
+    "observed/master_events_controller.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "observed/master_events_master.jsonl": "719654e9ec4e7386a06fbe6b527cdbb0215d1328aeb13dc2320401fc6fa57dfa",
+    "observed/master_events_rtu1.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "observed/master_events_rtu2.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "observed/master_events_rtu3.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "truth/terminal_events_controller.jsonl": "2b71e43df84257ad9f728d4c44d683f4096c88a391c36d53033eb35be14a0e7f",
+    "truth/terminal_events_master.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "truth/terminal_events_rtu1.jsonl": "4ba2b7fbad561f4b5eefe33bdf0a6120056ab263a5d329e81de619d7b9a69a1e",
+    "truth/terminal_events_rtu2.jsonl": "27ef38f5bbc65db19d88aea63f2c4ff1d69cd5f2eaa5495935393f07397a17ea",
+    "truth/terminal_events_rtu3.jsonl": "5103e394ba5628760952e59873beaa0a5bb736ed0e1af6b1408c47ab70758d79",
+    "truth/electrical_state_controller.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "truth/electrical_state_master.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "truth/electrical_state_rtu1.jsonl": "c9c8fdf81df99158e0be8167f2091b9486023ab83dfeac7e97c9d6fc24cc250b",
+    "truth/electrical_state_rtu2.jsonl": "ccf0eac68e265efff8f4c9b35619e0ab9b668509e3d8708922e99f3a2cdc40f9",
+    "truth/electrical_state_rtu3.jsonl": "52105abce5a913a89b29068f9451149111f69058c57965ad1eef291bf80273ed",
+    "parsed/tshark-pdml-v2/iec104_objects.jsonl": "bd49b8a0702fe93fc0df98cac7f38086439232d4396ccb43da94c1a70bc95c52",
+    "raw/pcap/primary/primary.pcap": "6fc987c394166794c0826528c9f2dd026f5142dfca26acc55e1c4d6207f2e1da",
+    "raw/pcap/primary/primary.pcap1": "2ca44ad8bd9555df79180055e1fefa46d9b3668ff5d3cbb1ce441d963e9e4198",
+    "raw/pcap/diagnostic_rtu1/diagnostic_rtu1.pcap": "cea7de0f2854d2bb4316fb231c8e86dc14626558822137d10664d055be635a55",
+    "raw/pcap/diagnostic_rtu2/diagnostic_rtu2.pcap": "177b9e3c6e5b996f5ba93b8c3e3ccb7785a042940334428f737fe95835f88e86",
+    "raw/pcap/diagnostic_rtu3/diagnostic_rtu3.pcap": "65297409e5aabe6a3e391e2322ca201fd238aae50bf3ce7bda3d546e9aa3785d"
+  },
+  "full_report_sha256": "421a641fb8855a516bea7c3044c033e106fd3a00f6f5c7f9cd701d9fe1860e28",
+  "business_ledger_unchanged_except_processing_code": true,
+  "measurement": {
+    "wall_clock": "0:02.52",
+    "max_rss_kib": 61632,
+    "exit_status": 0
+  },
+  "timing_sha256": "b6aafcc7afce069a0d19e6265285c5c9a5f66ad0e8f78957b8caf8cc8f71a8b5",
+  "server_report": "/home/zy/pvcomm-data/plans/longrun/development-rotation-595f2ee/layers-review-16d2ec7.json"
+}

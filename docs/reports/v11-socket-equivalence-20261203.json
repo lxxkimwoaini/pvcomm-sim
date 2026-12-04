@@ -1,0 +1,62 @@
+{
+  "passed": true,
+  "complete_calls_equal": true,
+  "event_window_equal": true,
+  "calls": 2148,
+  "audit_equal": true,
+  "audit": {
+    "passed": true,
+    "resolved": [
+      {
+        "raw_event_id": "_master-master_raw-000002026",
+        "send": {
+          "role": "master",
+          "ts_utc_ns": 1796105306224699000,
+          "operation": "sendto",
+          "fd": 8,
+          "socket": "10.204.1.1:37872->10.204.1.2:2404",
+          "evidence_ref": "truth/socket_audit/master.55142:66",
+          "data_hex": "680443000000",
+          "size": 6,
+          "returned": 6,
+          "error": null
+        },
+        "disconnected": {
+          "role": "master",
+          "ts_utc_ns": 1796105306680215000,
+          "operation": "shutdown",
+          "fd": 8,
+          "socket": "10.204.1.1:37872->10.204.1.2:2404",
+          "evidence_ref": "truth/socket_audit/master.55142:67",
+          "returned": -1,
+          "error": "ENOTCONN"
+        },
+        "closed": {
+          "role": "master",
+          "ts_utc_ns": 1796105306680254000,
+          "operation": "close",
+          "fd": 8,
+          "socket": "10.204.1.1:37872->10.204.1.2:2404",
+          "evidence_ref": "truth/socket_audit/master.55142:68",
+          "returned": 0,
+          "error": null
+        },
+        "classification": "kernel_accepted_TESTFR_attempt_not_observed_on_interface"
+      }
+    ],
+    "count": 1,
+    "syscall_count": 2148,
+    "scope": "A01_TESTFR_only_not_application_or_received_frames"
+  },
+  "timings": {
+    "full_reader_s": 0.016319084010319784,
+    "streamed_reader_s": 0.015364916005637497
+  },
+  "reference_code": "76f8bacdebe910964c33aadb59066b50e0b3d348",
+  "run_manifest_sha256": "c4054c7623efed781259c6a029312b853c8fb757f8d9b3f3acec66c6f2c32d83",
+  "strace_disabled": false,
+  "real_protocol_rerun": false,
+  "stress_168h": false,
+  "code_version": "307ab2ba2503b0f3e1ae22c5db36f4dbc877adf6",
+  "code_dirty": false
+}

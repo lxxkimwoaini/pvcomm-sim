@@ -1,0 +1,222 @@
+{
+  "label_version": "v11-service-evidence-v1",
+  "run_id": "v11_rotation_595f2ee",
+  "observed_business_interval_utc_ns": [
+    1796275803776213062,
+    1796276705767347935
+  ],
+  "requested_effective_interval_utc_ns": [
+    1796275805767267688,
+    1796276705767267688
+  ],
+  "full_business_timeline": true,
+  "finding_counts": {
+    "PV01": {
+      "total_findings": 10,
+      "positive_findings": 10,
+      "negative_findings": 0,
+      "uncertain_findings": 0
+    },
+    "PV02": {
+      "total_findings": 0,
+      "positive_findings": 0,
+      "negative_findings": 0,
+      "uncertain_findings": 0
+    },
+    "PV03": {
+      "total_findings": 0,
+      "positive_findings": 0,
+      "negative_findings": 0,
+      "uncertain_findings": 0
+    }
+  },
+  "independent_service_audit": {
+    "checks": {
+      "station_coverage": true,
+      "unique_finding_identity": true,
+      "evidence_references": true,
+      "required_evidence_coverage": true,
+      "online_causality": true,
+      "command_evidence": true,
+      "freshness_evidence": true
+    },
+    "passed": true,
+    "scope": "service_constraints_and_references_only",
+    "protocol_quality_status": "not_evaluated",
+    "clock_quality_status": "not_evaluated",
+    "formal_release_eligible": false
+  },
+  "source_hashes": {
+    "manifest.json": "c14e2e72902b985f4c81842bb07912bccca08af4ec54699160dc2ef89123b5f2",
+    "power_config.json": "2aba7d51a030ca85ce07d2d8b144a3bc9991fc7eaf863ddccd0057f03e7e0e45",
+    "truth/longrun/effective.json": "f6df75c845805184a25aae834a0170773755838c2f6e18980c38be7dfd05ee4c",
+    "truth/longrun/source.yaml": "c079416624881e9ee1c29c593e86f0fa994b066759542ec04a507c12d55968a1",
+    "truth/longrun/execution.json": "a9707f9810aac221a00c4e7ff76c68621b46c4b01a500a279fc88f737a4e4fb9",
+    "observed/master_events_controller.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "observed/master_events_master.jsonl": "719654e9ec4e7386a06fbe6b527cdbb0215d1328aeb13dc2320401fc6fa57dfa",
+    "observed/master_events_rtu1.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "observed/master_events_rtu2.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "observed/master_events_rtu3.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "truth/terminal_events_controller.jsonl": "2b71e43df84257ad9f728d4c44d683f4096c88a391c36d53033eb35be14a0e7f",
+    "truth/terminal_events_master.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "truth/terminal_events_rtu1.jsonl": "4ba2b7fbad561f4b5eefe33bdf0a6120056ab263a5d329e81de619d7b9a69a1e",
+    "truth/terminal_events_rtu2.jsonl": "27ef38f5bbc65db19d88aea63f2c4ff1d69cd5f2eaa5495935393f07397a17ea",
+    "truth/terminal_events_rtu3.jsonl": "5103e394ba5628760952e59873beaa0a5bb736ed0e1af6b1408c47ab70758d79",
+    "truth/electrical_state_controller.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "truth/electrical_state_master.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "truth/electrical_state_rtu1.jsonl": "c9c8fdf81df99158e0be8167f2091b9486023ab83dfeac7e97c9d6fc24cc250b",
+    "truth/electrical_state_rtu2.jsonl": "ccf0eac68e265efff8f4c9b35619e0ab9b668509e3d8708922e99f3a2cdc40f9",
+    "truth/electrical_state_rtu3.jsonl": "52105abce5a913a89b29068f9451149111f69058c57965ad1eef291bf80273ed",
+    "parsed/tshark-pdml-v2/iec104_objects.jsonl": "bd49b8a0702fe93fc0df98cac7f38086439232d4396ccb43da94c1a70bc95c52",
+    "raw/pcap/primary/primary.pcap": "6fc987c394166794c0826528c9f2dd026f5142dfca26acc55e1c4d6207f2e1da",
+    "raw/pcap/primary/primary.pcap1": "2ca44ad8bd9555df79180055e1fefa46d9b3668ff5d3cbb1ce441d963e9e4198",
+    "raw/pcap/diagnostic_rtu1/diagnostic_rtu1.pcap": "cea7de0f2854d2bb4316fb231c8e86dc14626558822137d10664d055be635a55",
+    "raw/pcap/diagnostic_rtu2/diagnostic_rtu2.pcap": "177b9e3c6e5b996f5ba93b8c3e3ccb7785a042940334428f737fe95835f88e86",
+    "raw/pcap/diagnostic_rtu3/diagnostic_rtu3.pcap": "65297409e5aabe6a3e391e2322ca201fd238aae50bf3ce7bda3d546e9aa3785d"
+  },
+  "manifest_sha256": "c14e2e72902b985f4c81842bb07912bccca08af4ec54699160dc2ef89123b5f2",
+  "injection_times_used_for_service_labels": false,
+  "observable_anomaly_status": "separate_timeline_not_joined",
+  "event_attribution_status": "not_evaluated",
+  "validity_masks_status": "not_evaluated",
+  "protocol_quality_status": "not_evaluated",
+  "clock_quality_status": "not_evaluated",
+  "formal_release_eligible": false,
+  "engineering_gate_complete": false,
+  "code_version": "611dec15ea9b50b4c9676fbe33522513a20495ba",
+  "code_dirty": false,
+  "findings_summary": {
+    "PV01": [
+      {
+        "finding_id": "PV01:f_PV01_1001_000000",
+        "kind": "reception_freshness",
+        "task_id": null,
+        "ioa": 1001,
+        "outcome": "reception_freshness_expired",
+        "service_violation": true,
+        "label_status": "valid",
+        "start_utc_ns": 1796275896929888918,
+        "end_utc_ns": 1796275917883217155,
+        "recovery_censored": false
+      },
+      {
+        "finding_id": "PV01:f_PV01_1001_000001",
+        "kind": "reception_freshness",
+        "task_id": null,
+        "ioa": 1001,
+        "outcome": "reception_freshness_expired",
+        "service_violation": true,
+        "label_status": "valid",
+        "start_utc_ns": 1796276556951870820,
+        "end_utc_ns": 1796276577941922760,
+        "recovery_censored": false
+      },
+      {
+        "finding_id": "PV01:f_PV01_1002_000002",
+        "kind": "reception_freshness",
+        "task_id": null,
+        "ioa": 1002,
+        "outcome": "reception_freshness_expired",
+        "service_violation": true,
+        "label_status": "valid",
+        "start_utc_ns": 1796275896932319587,
+        "end_utc_ns": 1796275917883798518,
+        "recovery_censored": false
+      },
+      {
+        "finding_id": "PV01:f_PV01_1002_000003",
+        "kind": "reception_freshness",
+        "task_id": null,
+        "ioa": 1002,
+        "outcome": "reception_freshness_expired",
+        "service_violation": true,
+        "label_status": "valid",
+        "start_utc_ns": 1796276556952239973,
+        "end_utc_ns": 1796276577942798691,
+        "recovery_censored": false
+      },
+      {
+        "finding_id": "PV01:f_PV01_1003_000004",
+        "kind": "reception_freshness",
+        "task_id": null,
+        "ioa": 1003,
+        "outcome": "reception_freshness_expired",
+        "service_violation": true,
+        "label_status": "valid",
+        "start_utc_ns": 1796275896933009717,
+        "end_utc_ns": 1796275917884009919,
+        "recovery_censored": false
+      },
+      {
+        "finding_id": "PV01:f_PV01_1003_000005",
+        "kind": "reception_freshness",
+        "task_id": null,
+        "ioa": 1003,
+        "outcome": "reception_freshness_expired",
+        "service_violation": true,
+        "label_status": "valid",
+        "start_utc_ns": 1796276556952563990,
+        "end_utc_ns": 1796276577942962052,
+        "recovery_censored": false
+      },
+      {
+        "finding_id": "PV01:f_PV01_1008_000006",
+        "kind": "reception_freshness",
+        "task_id": null,
+        "ioa": 1008,
+        "outcome": "reception_freshness_expired",
+        "service_violation": true,
+        "label_status": "valid",
+        "start_utc_ns": 1796275896933982650,
+        "end_utc_ns": 1796275917884979599,
+        "recovery_censored": false
+      },
+      {
+        "finding_id": "PV01:f_PV01_1008_000007",
+        "kind": "reception_freshness",
+        "task_id": null,
+        "ioa": 1008,
+        "outcome": "reception_freshness_expired",
+        "service_violation": true,
+        "label_status": "valid",
+        "start_utc_ns": 1796276556953779076,
+        "end_utc_ns": 1796276577944157807,
+        "recovery_censored": false
+      },
+      {
+        "finding_id": "PV01:f_PV01_2001_000008",
+        "kind": "reception_freshness",
+        "task_id": null,
+        "ioa": 2001,
+        "outcome": "reception_freshness_expired",
+        "service_violation": true,
+        "label_status": "valid",
+        "start_utc_ns": 1796275896933261281,
+        "end_utc_ns": 1796275917884254535,
+        "recovery_censored": false
+      },
+      {
+        "finding_id": "PV01:f_PV01_2001_000009",
+        "kind": "reception_freshness",
+        "task_id": null,
+        "ioa": 2001,
+        "outcome": "reception_freshness_expired",
+        "service_violation": true,
+        "label_status": "valid",
+        "start_utc_ns": 1796276556952885158,
+        "end_utc_ns": 1796276577943226701,
+        "recovery_censored": false
+      }
+    ],
+    "PV02": [],
+    "PV03": []
+  },
+  "measurement": {
+    "wall_clock": "0:02.43",
+    "max_rss_kib": 52836,
+    "exit_status": 0
+  },
+  "full_report_sha256": "4494b107b51760a64134dc4d7fc44800a82168a86ded2e4b192d3dbcfd1588ee",
+  "timing_sha256": "11dbbea9ae68eb72b6499e74460c9aaf8cb3c77e4deacc4ca66eeebb829acbf3",
+  "server_report": "/home/zy/pvcomm-data/plans/longrun/development-rotation-595f2ee/service-review-611dec1.json"
+}

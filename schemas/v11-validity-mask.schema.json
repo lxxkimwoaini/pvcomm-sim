@@ -1,0 +1,139 @@
+{
+  "$defs": {
+    "EvidenceRef": {
+      "additionalProperties": false,
+      "properties": {
+        "available_at": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Available At"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "record_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Record Id"
+        },
+        "role": {
+          "enum": [
+            "online",
+            "retrospective"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "tier": {
+          "enum": [
+            "M1",
+            "M2",
+            "Oracle"
+          ],
+          "title": "Tier",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "sha256",
+        "tier",
+        "role"
+      ],
+      "title": "EvidenceRef",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "approval_basis": {
+      "const": "frozen_V1.1_section_8_event_QC",
+      "default": "frozen_V1.1_section_8_event_QC",
+      "title": "Approval Basis",
+      "type": "string"
+    },
+    "coordinate_basis": {
+      "enum": [
+        "raw_clock_envelope",
+        "requested_effective_interval"
+      ],
+      "title": "Coordinate Basis",
+      "type": "string"
+    },
+    "end_utc_ns": {
+      "minimum": 0,
+      "title": "End Utc Ns",
+      "type": "integer"
+    },
+    "evidence": {
+      "items": {
+        "$ref": "#/$defs/EvidenceRef"
+      },
+      "title": "Evidence",
+      "type": "array"
+    },
+    "mask_id": {
+      "title": "Mask Id",
+      "type": "string"
+    },
+    "reason": {
+      "title": "Reason",
+      "type": "string"
+    },
+    "start_utc_ns": {
+      "minimum": 0,
+      "title": "Start Utc Ns",
+      "type": "integer"
+    },
+    "station_ids": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Station Ids",
+      "type": "array"
+    },
+    "status": {
+      "enum": [
+        "invalid",
+        "uncertain",
+        "censored"
+      ],
+      "title": "Status",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mask_id",
+    "station_ids",
+    "start_utc_ns",
+    "end_utc_ns",
+    "status",
+    "reason",
+    "coordinate_basis",
+    "evidence"
+  ],
+  "title": "ValidityMask",
+  "type": "object"
+}

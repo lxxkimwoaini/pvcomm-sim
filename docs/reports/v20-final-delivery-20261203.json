@@ -1,0 +1,612 @@
+{
+  "version": "2.0",
+  "status": "formal_delivery",
+  "server_dataset": "/home/zy/pvcomm-data/datasets/pvcomm_v2.0",
+  "release_sha256": "894f1631eb93f701d7f621c0ab0c593d93e8ad3e36f07c6918fc429bd596e7f1",
+  "verification_completed_at": "2026-12-02T08:52:27.404624+00:00",
+  "eligible_runs": 420,
+  "core_normal_effective_seconds": 604800.0,
+  "paired_normal_control_effective_seconds": 1513.0,
+  "partition_runs": {
+    "test": 67,
+    "train": 285,
+    "validation": 68
+  },
+  "independent_positive_runs": {
+    "test": {
+      "A01": 3,
+      "A02": 3,
+      "A04": 3,
+      "A05": 3,
+      "A06": 3,
+      "A08": 3
+    },
+    "train": {
+      "A01": 5,
+      "A02": 5,
+      "A04": 5,
+      "A05": 5,
+      "A06": 5,
+      "A08": 11
+    },
+    "validation": {
+      "A01": 3,
+      "A02": 3,
+      "A04": 3,
+      "A05": 3,
+      "A06": 3,
+      "A08": 3
+    }
+  },
+  "scales": {
+    "W10": {
+      "windows": 1866786,
+      "qc": {
+        "checked_samples": 1866786,
+        "checks": {
+          "causal_window_bounds": true,
+          "feature_whitelist": true,
+          "finite_or_missing_features": true,
+          "fixed_sample_independent_feature_recalculation": true,
+          "immutable_sources_and_tables": true,
+          "independent_window_label_mapping": true,
+          "no_duplicate_raw_capture_crossing": true,
+          "no_source_date_run_pair_crossing": true,
+          "preregistered_profile_event_counts": true,
+          "primary_partition_class_support": true,
+          "registered_sampling_grid": true,
+          "split_rows_match": true,
+          "unique_aligned_samples": true
+        },
+        "code_dirty": false,
+        "code_version": "0a62646ef3563fd2eb33b5a5b2fd80fbe1869530",
+        "crossed_groups": 0,
+        "feature_quality_sha256": "a5b3ed8541ac6b0e40c5fb01d587c8828a6b72128d03167b148ccc5696c5991c",
+        "oracle_columns": [],
+        "passed": true,
+        "run_index_sha256": "1cdca90974b85df071a63087de00aedb6be34786665ec2005e951bdc51473ca1",
+        "scale": "W10",
+        "schema_version": "0.5.1-dataset-qc.1",
+        "split_sha256": "9b79c762a26f06f2099f52ebcdaa8a1815a2832d942555a4f446da5c514433c6"
+      },
+      "modes": {
+        "M0": {
+          "auxiliary_tables": "immutable hardlinks, separate from features",
+          "columns": 13,
+          "passed": true,
+          "rows": 1866786,
+          "sha256": "b95bce15053baf1dc9a91f2e8c2bac0644723fabb7bbc51d02369ef6f27df93f",
+          "source": "exact column projection of independently checked causal M2"
+        },
+        "M1": {
+          "auxiliary_tables": "immutable hardlinks, separate from features",
+          "columns": 22,
+          "passed": true,
+          "rows": 1866786,
+          "sha256": "94a578e15151889ef4d8ed33e0e5e99bd4e88b9af8e6e118e23d45543df57882",
+          "source": "exact column projection of independently checked causal M2"
+        }
+      },
+      "feature_wall_s": 3454.680081486993,
+      "qc_wall_s": 213.75701780701638,
+      "events": {
+        "test": {
+          "evaluable_event_runs": 18,
+          "evaluable_events": 36,
+          "evaluable_fault_event_counts": {
+            "A01": 3,
+            "A02": 21,
+            "A04": 3,
+            "A05": 3,
+            "A06": 3,
+            "A08": 3
+          },
+          "fault_event_counts": {
+            "A01": 3,
+            "A02": 21,
+            "A04": 3,
+            "A05": 3,
+            "A06": 3,
+            "A08": 3
+          },
+          "independent_event_runs": 18,
+          "raw_events": 36,
+          "statuses": {
+            "evaluable": 36
+          }
+        },
+        "train": {
+          "evaluable_event_runs": 36,
+          "evaluable_events": 64,
+          "evaluable_fault_event_counts": {
+            "A01": 5,
+            "A02": 33,
+            "A04": 5,
+            "A05": 5,
+            "A06": 5,
+            "A08": 11
+          },
+          "fault_event_counts": {
+            "A01": 5,
+            "A02": 38,
+            "A04": 5,
+            "A05": 5,
+            "A06": 5,
+            "A08": 11
+          },
+          "independent_event_runs": 36,
+          "raw_events": 69,
+          "statuses": {
+            "evaluable": 64,
+            "no_sample_endpoint": 5
+          }
+        },
+        "validation": {
+          "evaluable_event_runs": 18,
+          "evaluable_events": 36,
+          "evaluable_fault_event_counts": {
+            "A01": 3,
+            "A02": 21,
+            "A04": 3,
+            "A05": 3,
+            "A06": 3,
+            "A08": 3
+          },
+          "fault_event_counts": {
+            "A01": 3,
+            "A02": 21,
+            "A04": 3,
+            "A05": 3,
+            "A06": 3,
+            "A08": 3
+          },
+          "independent_event_runs": 18,
+          "raw_events": 36,
+          "statuses": {
+            "evaluable": 36
+          }
+        }
+      }
+    },
+    "W30": {
+      "windows": 1841586,
+      "qc": {
+        "checked_samples": 1841586,
+        "checks": {
+          "causal_window_bounds": true,
+          "feature_whitelist": true,
+          "finite_or_missing_features": true,
+          "fixed_sample_independent_feature_recalculation": true,
+          "immutable_sources_and_tables": true,
+          "independent_window_label_mapping": true,
+          "no_duplicate_raw_capture_crossing": true,
+          "no_source_date_run_pair_crossing": true,
+          "preregistered_profile_event_counts": true,
+          "primary_partition_class_support": true,
+          "registered_sampling_grid": true,
+          "split_rows_match": true,
+          "unique_aligned_samples": true
+        },
+        "code_dirty": false,
+        "code_version": "0a62646ef3563fd2eb33b5a5b2fd80fbe1869530",
+        "crossed_groups": 0,
+        "feature_quality_sha256": "a9221816ba2cb64bdef4cf7ba2892acb5df212e0a54628141cc515653be43234",
+        "oracle_columns": [],
+        "passed": true,
+        "run_index_sha256": "1cdca90974b85df071a63087de00aedb6be34786665ec2005e951bdc51473ca1",
+        "scale": "W30",
+        "schema_version": "0.5.1-dataset-qc.1",
+        "split_sha256": "9b79c762a26f06f2099f52ebcdaa8a1815a2832d942555a4f446da5c514433c6"
+      },
+      "modes": {
+        "M0": {
+          "auxiliary_tables": "immutable hardlinks, separate from features",
+          "columns": 13,
+          "passed": true,
+          "rows": 1841586,
+          "sha256": "7d6016287f72b48aa2b1bdcee355875b30c7043df6ad76fdc1857fbdae6b38c5",
+          "source": "exact column projection of independently checked causal M2"
+        },
+        "M1": {
+          "auxiliary_tables": "immutable hardlinks, separate from features",
+          "columns": 22,
+          "passed": true,
+          "rows": 1841586,
+          "sha256": "cedd258c77c41b88111658aad5e308a908d2e08d0b950dd671835ff8ff6379c7",
+          "source": "exact column projection of independently checked causal M2"
+        }
+      },
+      "feature_wall_s": 4888.506384178007,
+      "qc_wall_s": 213.41986977899796,
+      "events": {
+        "test": {
+          "evaluable_event_runs": 18,
+          "evaluable_events": 36,
+          "evaluable_fault_event_counts": {
+            "A01": 3,
+            "A02": 21,
+            "A04": 3,
+            "A05": 3,
+            "A06": 3,
+            "A08": 3
+          },
+          "fault_event_counts": {
+            "A01": 3,
+            "A02": 21,
+            "A04": 3,
+            "A05": 3,
+            "A06": 3,
+            "A08": 3
+          },
+          "independent_event_runs": 18,
+          "raw_events": 36,
+          "statuses": {
+            "evaluable": 36
+          }
+        },
+        "train": {
+          "evaluable_event_runs": 36,
+          "evaluable_events": 64,
+          "evaluable_fault_event_counts": {
+            "A01": 5,
+            "A02": 33,
+            "A04": 5,
+            "A05": 5,
+            "A06": 5,
+            "A08": 11
+          },
+          "fault_event_counts": {
+            "A01": 5,
+            "A02": 38,
+            "A04": 5,
+            "A05": 5,
+            "A06": 5,
+            "A08": 11
+          },
+          "independent_event_runs": 36,
+          "raw_events": 69,
+          "statuses": {
+            "evaluable": 64,
+            "no_sample_endpoint": 5
+          }
+        },
+        "validation": {
+          "evaluable_event_runs": 18,
+          "evaluable_events": 36,
+          "evaluable_fault_event_counts": {
+            "A01": 3,
+            "A02": 21,
+            "A04": 3,
+            "A05": 3,
+            "A06": 3,
+            "A08": 3
+          },
+          "fault_event_counts": {
+            "A01": 3,
+            "A02": 21,
+            "A04": 3,
+            "A05": 3,
+            "A06": 3,
+            "A08": 3
+          },
+          "independent_event_runs": 18,
+          "raw_events": 36,
+          "statuses": {
+            "evaluable": 36
+          }
+        }
+      }
+    },
+    "W60": {
+      "windows": 361614,
+      "qc": {
+        "checked_samples": 361614,
+        "checks": {
+          "causal_window_bounds": true,
+          "feature_whitelist": true,
+          "finite_or_missing_features": true,
+          "fixed_sample_independent_feature_recalculation": true,
+          "immutable_sources_and_tables": true,
+          "independent_window_label_mapping": true,
+          "no_duplicate_raw_capture_crossing": true,
+          "no_source_date_run_pair_crossing": true,
+          "preregistered_profile_event_counts": true,
+          "primary_partition_class_support": true,
+          "registered_sampling_grid": true,
+          "split_rows_match": true,
+          "unique_aligned_samples": true
+        },
+        "code_dirty": false,
+        "code_version": "0a62646ef3563fd2eb33b5a5b2fd80fbe1869530",
+        "crossed_groups": 0,
+        "feature_quality_sha256": "c660443b3902ebc395a2bc6954cc2ab232ea31f39c9710337e385e3433c93072",
+        "oracle_columns": [],
+        "passed": true,
+        "run_index_sha256": "1cdca90974b85df071a63087de00aedb6be34786665ec2005e951bdc51473ca1",
+        "scale": "W60",
+        "schema_version": "0.5.1-dataset-qc.1",
+        "split_sha256": "9b79c762a26f06f2099f52ebcdaa8a1815a2832d942555a4f446da5c514433c6"
+      },
+      "modes": {
+        "M0": {
+          "auxiliary_tables": "immutable hardlinks, separate from features",
+          "columns": 13,
+          "passed": true,
+          "rows": 361614,
+          "sha256": "386ede5a80f8e26a9956a370462933479b302bdae83c289d1af040b1cbe711ee",
+          "source": "exact column projection of independently checked causal M2"
+        },
+        "M1": {
+          "auxiliary_tables": "immutable hardlinks, separate from features",
+          "columns": 22,
+          "passed": true,
+          "rows": 361614,
+          "sha256": "15f075cb438e8c21b94537368813f0ad24edc927309655a02e4f107c1c0026c8",
+          "source": "exact column projection of independently checked causal M2"
+        }
+      },
+      "feature_wall_s": 1605.3338472599862,
+      "qc_wall_s": 181.49407858299674,
+      "events": {
+        "test": {
+          "evaluable_event_runs": 18,
+          "evaluable_events": 18,
+          "evaluable_fault_event_counts": {
+            "A01": 3,
+            "A02": 3,
+            "A04": 3,
+            "A05": 3,
+            "A06": 3,
+            "A08": 3
+          },
+          "fault_event_counts": {
+            "A01": 3,
+            "A02": 21,
+            "A04": 3,
+            "A05": 3,
+            "A06": 3,
+            "A08": 3
+          },
+          "independent_event_runs": 18,
+          "raw_events": 36,
+          "statuses": {
+            "evaluable": 18,
+            "no_sample_endpoint": 18
+          }
+        },
+        "train": {
+          "evaluable_event_runs": 35,
+          "evaluable_events": 35,
+          "evaluable_fault_event_counts": {
+            "A01": 5,
+            "A02": 4,
+            "A04": 5,
+            "A05": 5,
+            "A06": 5,
+            "A08": 11
+          },
+          "fault_event_counts": {
+            "A01": 5,
+            "A02": 38,
+            "A04": 5,
+            "A05": 5,
+            "A06": 5,
+            "A08": 11
+          },
+          "independent_event_runs": 36,
+          "raw_events": 69,
+          "statuses": {
+            "evaluable": 35,
+            "no_sample_endpoint": 34
+          }
+        },
+        "validation": {
+          "evaluable_event_runs": 18,
+          "evaluable_events": 18,
+          "evaluable_fault_event_counts": {
+            "A01": 3,
+            "A02": 3,
+            "A04": 3,
+            "A05": 3,
+            "A06": 3,
+            "A08": 3
+          },
+          "fault_event_counts": {
+            "A01": 3,
+            "A02": 21,
+            "A04": 3,
+            "A05": 3,
+            "A06": 3,
+            "A08": 3
+          },
+          "independent_event_runs": 18,
+          "raw_events": 36,
+          "statuses": {
+            "evaluable": 18,
+            "no_sample_endpoint": 18
+          }
+        }
+      }
+    }
+  },
+  "storage": {
+    "dataset_before_release_manifest": {
+      "allocation_excludes_directory_overhead": true,
+      "files": 77,
+      "logical_bytes": {
+        "jsonl": 2297618,
+        "other": 6426623,
+        "parquet": 2489332753,
+        "pcap": 0
+      },
+      "logical_total_bytes": 2498056994,
+      "unique_payload_allocated_bytes": 1481613312
+    },
+    "note": "logical bytes count linked tables per path; allocated payload counts hardlinks once",
+    "raw_runs": {
+      "allocation_excludes_directory_overhead": true,
+      "files": 38479,
+      "logical_bytes": {
+        "jsonl": 22158232862,
+        "other": 811904824,
+        "parquet": 876404159,
+        "pcap": 2241247508
+      },
+      "logical_total_bytes": 26087789353,
+      "unique_payload_allocated_bytes": 26187898880
+    }
+  },
+  "production_cohorts": {
+    "12": {
+      "concurrency_scope": "cohort label is the planned maximum; includes ramp-up, drain and fallback; corrective serial rerun is separate and excludes intervening idle time",
+      "configured_concurrency_samples": {
+        "12": 10343,
+        "6": 364
+      },
+      "cpu_scope": "whole host includes unrelated load; command self CPU excludes child processes",
+      "effective_joint_sim_seconds": 606816.0,
+      "host_cpu_mean_percent": 4.297699266192351,
+      "host_cpu_peak_percent": 88.77586206896552,
+      "host_mem_available_min_bytes": 52811665408,
+      "host_samples": 10707,
+      "process_io_complete_samples": 5246,
+      "process_samples": 5286,
+      "sampled_process_tree_rss_peak_bytes": 11480739840,
+      "throughput_joint_sim_hours_per_wall_hour": 11.319731513767735,
+      "valid_tasks": 399,
+      "wall_span_s": 53606.92515206337
+    },
+    "8": {
+      "concurrency_scope": "cohort label is the planned maximum; includes ramp-up, drain and fallback; corrective serial rerun is separate and excludes intervening idle time",
+      "configured_concurrency_samples": {
+        "8": 377
+      },
+      "cpu_scope": "whole host includes unrelated load; command self CPU excludes child processes",
+      "effective_joint_sim_seconds": 14400.0,
+      "host_cpu_mean_percent": 5.824348393051343,
+      "host_cpu_peak_percent": 87.79796632772128,
+      "host_mem_available_min_bytes": 55905349632,
+      "host_samples": 377,
+      "process_io_complete_samples": 187,
+      "process_samples": 187,
+      "sampled_process_tree_rss_peak_bytes": 7654395904,
+      "throughput_joint_sim_hours_per_wall_hour": 7.632411770142099,
+      "valid_tasks": 8,
+      "wall_span_s": 1886.6906599998474
+    },
+    "corrective_1": {
+      "concurrency_scope": "cohort label is the planned maximum; includes ramp-up, drain and fallback; corrective serial rerun is separate and excludes intervening idle time",
+      "configured_concurrency_samples": {
+        "6": 370
+      },
+      "cpu_scope": "whole host includes unrelated load; command self CPU excludes child processes",
+      "effective_joint_sim_seconds": 1800.0,
+      "host_cpu_mean_percent": 0.7634888341682058,
+      "host_cpu_peak_percent": 4.856309870887133,
+      "host_mem_available_min_bytes": 59132518400,
+      "host_samples": 370,
+      "process_io_complete_samples": 183,
+      "process_samples": 183,
+      "sampled_process_tree_rss_peak_bytes": 1012781056,
+      "throughput_joint_sim_hours_per_wall_hour": 0.9713216149534502,
+      "valid_tasks": 1,
+      "wall_span_s": 1853.1452119350433
+    }
+  },
+  "production_tree_including_failed_evidence": {
+    "allocation_excludes_directory_overhead": true,
+    "files": 41719,
+    "logical_bytes": {
+      "jsonl": 22282933986,
+      "other": 841562582,
+      "parquet": 876404159,
+      "pcap": 2267075452
+    },
+    "logical_total_bytes": 26267976179,
+    "unique_payload_allocated_bytes": 26375008256
+  },
+  "verification": {
+    "passed": true,
+    "checks": {
+      "release_identity": true,
+      "processing_source": true,
+      "test_sealed": true,
+      "core_normal_seconds": true,
+      "independent_members": true,
+      "partition_members": true,
+      "all_scales": true,
+      "release_file_membership": true,
+      "release_file_hashes": true,
+      "manifest_content": true,
+      "actual_master_fields": true,
+      "raw_integrity": true,
+      "protected_evidence_unchanged": true,
+      "frozen_sources": true
+    },
+    "protected": {
+      "/home/zy/pvcomm-web/v2-lite-30m-20261201": {
+        "files": 758,
+        "changed": [],
+        "passed": true
+      },
+      "/home/zy/pvcomm-sim/data/nasa-power-huixian-202406-month": {
+        "files": 6,
+        "changed": [],
+        "passed": true
+      }
+    },
+    "sources": {
+      "source-s4": {
+        "sha": "ab85064fe5b0b3bc09c2a1643e2e8394472283bb",
+        "dirty": false,
+        "passed": true
+      },
+      "processing-s5": {
+        "sha": "0a62646ef3563fd2eb33b5a5b2fd80fbe1869530",
+        "dirty": false,
+        "passed": true
+      }
+    },
+    "exporter_identity": {
+      "command": [
+        "/home/zy/pvcomm-tools/v20-production/processing-s5/.venv/bin/python",
+        "-u",
+        "scripts/export_v20_dataset.py",
+        "--plan",
+        "/home/zy/pvcomm-data/plans/v20_production/queue-s4",
+        "--dataset-dir",
+        "/home/zy/pvcomm-data/datasets/pvcomm_v2.0",
+        "--wait"
+      ],
+      "pid": 1253861,
+      "session_id": 1253861,
+      "source": {
+        "code_dirty": false,
+        "code_version": "0a62646ef3563fd2eb33b5a5b2fd80fbe1869530"
+      },
+      "start_ticks": "16718866",
+      "started_at": "2026-12-02T05:31:18.753098+00:00"
+    },
+    "release_sha256": "894f1631eb93f701d7f621c0ab0c593d93e8ad3e36f07c6918fc429bd596e7f1",
+    "verified_release_files": 79,
+    "verification_wall_s": 1.229087857005652,
+    "started_waiting_at": "2026-12-02T06:14:26.035890+00:00",
+    "completed_at": "2026-12-02T08:52:27.404624+00:00",
+    "test_used_only_for_preregistered_qc": true,
+    "no_training": true
+  },
+  "rechecked_release_hashes": {
+    "files": 79,
+    "passed": true,
+    "release_sha256": "894f1631eb93f701d7f621c0ab0c593d93e8ad3e36f07c6918fc429bd596e7f1"
+  },
+  "no_training": true,
+  "test_sealed": true,
+  "limitations": [
+    "Independent initialized segments, not one continuous week",
+    "W60 5-second endpoints miss some short events; no_sample_endpoint retained",
+    "Sampled resource peaks are lower bounds",
+    "Existing frontend ESLint CI failure is separate from dataset acceptance"
+  ],
+  "export_elapsed_s_from_export_call_excluding_wait": 10619.37074952299
+}

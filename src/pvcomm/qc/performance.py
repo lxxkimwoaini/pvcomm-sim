@@ -8,6 +8,8 @@ from collections.abc import Iterable, Iterator
 from pathlib import Path
 from typing import Any
 
+from pvcomm.domain.power import POWER_STATE_SOURCES
+
 
 def records(paths: Iterable[Path]) -> Iterator[dict[str, Any]]:
     for path in paths:
@@ -156,7 +158,7 @@ def performance_report(root: Path) -> dict[str, Any]:
     steps: dict[str, list[float]] = defaultdict(list)
     previous: dict[str, int] = {}
     for row in records(sorted((root / "truth").glob("electrical_state*.jsonl"))):
-        if row.get("source") != "pvlib_pvwatts_inverter_v02":
+        if row.get("source") not in POWER_STATE_SOURCES:
             continue
         site, stamp = row["station_id"], row["model_mono_ns"]
         if site in previous and start <= previous[site] < stamp:

@@ -12,6 +12,7 @@ from pydantic import Field, model_validator
 
 from pvcomm.config.lab import Positive, V01Config, V01Contract
 from pvcomm.config.service import MAX_CONFIG_BYTES, UniqueKeyLoader, check_yaml_tree
+from pvcomm.config.spatial import ComponentArray
 
 
 class CloudShadow(V01Contract):
@@ -23,7 +24,10 @@ class CloudShadow(V01Contract):
 
 
 class WeatherConfig(V01Contract):
-    source_id: Literal["NASA_POWER_Hourly_huixian_20240601_30"]
+    source_id: Literal[
+        "NASA_POWER_Hourly_huixian_20240601_30",
+        "NASA_POWER_Hourly_huixian_20240701_31",
+    ]
     directory: str
     sha256: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
     source_start: datetime
@@ -60,6 +64,9 @@ class DeviceConfig(V01Contract):
     connected: bool = True
     enabled: bool = True
     faulted: bool = False
+    component_array: ComponentArray | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
     @model_validator(mode="after")
     def bounds(self) -> Self:
@@ -67,6 +74,13 @@ class DeviceConfig(V01Contract):
             raise ValueError("inverter rating or initial target is infeasible")
         if abs(self.q_target_kvar) > self.rated_kva:
             raise ValueError("Q target exceeds inverter rating")
+        if self.component_array is not None:
+            array = self.component_array
+            if (
+                abs(array.module_count * array.module_stc_kw - self.rated_kw * self.dc_ac_ratio)
+                > 1e-6
+            ):
+                raise ValueError("component DC nameplate must match device DC/AC ratio")
         return self
 
 

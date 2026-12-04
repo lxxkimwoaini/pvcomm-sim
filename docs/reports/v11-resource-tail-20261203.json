@@ -1,0 +1,105 @@
+{
+  "passed": true,
+  "checks": {
+    "five_retained_samples_including_forced_tail": true,
+    "increasing_samples": true,
+    "actual_proc_rss": true,
+    "clock_alignment": true
+  },
+  "clock": {
+    "anchors": 5,
+    "unbracketed": 0,
+    "segments": 4,
+    "unmapped_segments": 0,
+    "anchor_coverage_valid": true,
+    "origin_alignment_valid": true,
+    "piecewise_alignment_valid": true,
+    "tolerance_ns": 100000000,
+    "max_absolute_offset_ns": 350,
+    "max_adjacent_offset_change_ns": 202,
+    "first_mono_ns": 264234295197959,
+    "last_mono_ns": 264237445957657,
+    "unknown_intervals": [],
+    "raw_times_rewritten": false,
+    "extrapolation_allowed": false,
+    "formal_release_eligible": false
+  },
+  "resources_sha256": "f906f9087f6ba17f5330cec4f8fe565a421f2ae3c3a5cdce17425fe20e3d13c7",
+  "samples": [
+    {
+      "ts_mono_ns": 264234295197959,
+      "ts_utc_ns": 1796286524352382452,
+      "clock_uncertainty_ns": 71,
+      "owned_pids": [
+        2150571
+      ],
+      "cpu_percent_one_core": null,
+      "rss_bytes": 36175872,
+      "disk_read_bytes": 5402624,
+      "disk_write_bytes": 204800,
+      "utc_mapping_drift_ms": -0.000187,
+      "scope": "controller_workers_capture_only"
+    },
+    {
+      "ts_mono_ns": 264235345429551,
+      "ts_utc_ns": 1796286525402614234,
+      "clock_uncertainty_ns": 308,
+      "owned_pids": [
+        2150571
+      ],
+      "cpu_percent_one_core": 0.0,
+      "rss_bytes": 36175872,
+      "disk_read_bytes": 5402624,
+      "disk_write_bytes": 208896,
+      "utc_mapping_drift_ms": 3e-06,
+      "scope": "controller_workers_capture_only"
+    },
+    {
+      "ts_mono_ns": 264236395660056,
+      "ts_utc_ns": 1796286526452844721,
+      "clock_uncertainty_ns": 320,
+      "owned_pids": [
+        2150571
+      ],
+      "cpu_percent_one_core": 0.0,
+      "rss_bytes": 36175872,
+      "disk_read_bytes": 5402624,
+      "disk_write_bytes": 208896,
+      "utc_mapping_drift_ms": -1.5e-05,
+      "scope": "controller_workers_capture_only"
+    },
+    {
+      "ts_mono_ns": 264237445867999,
+      "ts_utc_ns": 1796286527503052685,
+      "clock_uncertainty_ns": 344,
+      "owned_pids": [
+        2150571
+      ],
+      "cpu_percent_one_core": 0.0,
+      "rss_bytes": 36175872,
+      "disk_read_bytes": 5402624,
+      "disk_write_bytes": 208896,
+      "utc_mapping_drift_ms": 6e-06,
+      "scope": "controller_workers_capture_only"
+    },
+    {
+      "ts_mono_ns": 264237445957657,
+      "ts_utc_ns": 1796286527503142141,
+      "clock_uncertainty_ns": 87,
+      "owned_pids": [
+        2150571
+      ],
+      "cpu_percent_one_core": 0.0,
+      "rss_bytes": 36175872,
+      "disk_read_bytes": 5402624,
+      "disk_write_bytes": 208896,
+      "utc_mapping_drift_ms": -0.000196,
+      "scope": "controller_workers_capture_only"
+    }
+  ],
+  "protocol_run": false,
+  "stress_168h": false,
+  "engineering_gate_complete": false,
+  "code_version": "3bcd6753c1fae0d98c3a0856a4d66a0fed3e8419",
+  "code_dirty": false
+}

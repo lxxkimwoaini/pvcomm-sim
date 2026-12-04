@@ -6,7 +6,7 @@ import time
 from pathlib import Path
 
 from pvcomm.clock import ClockOrigin
-from pvcomm.power.runtime import append_snapshot
+from pvcomm.storage.jsonl import append_record
 
 
 class ResourceSampler:
@@ -18,11 +18,11 @@ class ResourceSampler:
         self.previous: tuple[float, float] | None = None
         self.last = 0.0
 
-    def sample(self, pids: list[int]) -> None:
+    def sample(self, pids: list[int], *, force: bool = False) -> None:
         if sys.platform == "win32":
             raise RuntimeError("resource sampler requires Linux /proc")
         now = time.monotonic()
-        if now - self.last < 1:
+        if not force and now - self.last < 1:
             return
         cpu_s, rss_bytes, read_bytes, write_bytes = 0.0, 0, 0, 0
         active = []
@@ -44,18 +44,20 @@ class ResourceSampler:
             if self.previous is None
             else max(0.0, (cpu_s - self.previous[1]) / (now - self.previous[0]) * 100)
         )
-        mono = time.monotonic_ns()
-        append_snapshot(
+        anchor = ClockOrigin.capture()
+        mono = anchor.ts_mono_ns
+        append_record(
             self.root / "resources.jsonl",
             {
                 "ts_mono_ns": mono,
-                "ts_utc_ns": time.time_ns(),
+                "ts_utc_ns": anchor.ts_utc_ns,
+                "clock_uncertainty_ns": anchor.mapping_uncertainty_ns,
                 "owned_pids": sorted(active),
                 "cpu_percent_one_core": cpu_percent,
                 "rss_bytes": rss_bytes,
                 "disk_read_bytes": read_bytes,
                 "disk_write_bytes": write_bytes,
-                "utc_mapping_drift_ms": (time.time_ns() - self.origin.utc_ns(mono)) / 1e6,
+                "utc_mapping_drift_ms": (anchor.ts_utc_ns - self.origin.utc_ns(mono)) / 1e6,
                 "scope": self.scope,
             },
         )

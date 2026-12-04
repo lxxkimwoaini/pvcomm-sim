@@ -1,0 +1,932 @@
+{
+  "scope": "read_only_real_short_original_equivalence_not_168h_gate",
+  "runs": [
+    {
+      "passed": true,
+      "checks": {
+        "scheduled_business_equal": true,
+        "maintenance_equal": true,
+        "telemetry_equal": true,
+        "original_sources_unchanged": true
+      },
+      "reference_commit": "8542d0b4417f43e37ee698fd0f584f2bafbc0873",
+      "run_id": "v11_a01_3ef19da",
+      "manifest_sha256": "6e67dc4b75574f080a9069dbc2485a231bfa86079fc2735b3dc1a009b29bb9bf",
+      "reference_duration_s": 0.10367826605215669,
+      "indexed_duration_s": 0.4101157270488329,
+      "reference_schedule_overall_passed": false,
+      "scheduled_business": {
+        "passed": true,
+        "plan_membership_valid": true,
+        "expected_commands": 6,
+        "actual_commands": 6,
+        "wire_commands": 6,
+        "commands_not_sent": [],
+        "tasks": [
+          {
+            "schedule_id": "prefix_control_0",
+            "started_event": "_master-master-000000401",
+            "finished_event": "_master-master-000000426",
+            "start_lateness_ms": 0,
+            "commands": [
+              {
+                "passed": true,
+                "assessment": {
+                  "task_id": "PV01-000000001-scheduled",
+                  "passed": true,
+                  "outcome": "accepted_complete",
+                  "transaction_evidence_valid": true,
+                  "command_event": "_master-master-000000402",
+                  "accept_event": "_rtu1-terminal-000000147",
+                  "response_event": "_master-master-000000410",
+                  "wire_apdu": "primary-398-5",
+                  "wire_ack_apdu": "primary-403-5",
+                  "negative_response_event": null,
+                  "rejection_event": null,
+                  "negative_ack_apdu": null,
+                  "setpoint_feedback_event": "_master-master-000000412",
+                  "power_feedback_event": "_master-master-000000507",
+                  "confirmation_ms": 24.089561,
+                  "deadline_ms": 3000,
+                  "execution_end_mono_ns_exclusive": 270708116945953,
+                  "confirmation_deadline_mono_ns": 270701116945953,
+                  "execution_deadline_mono_ns": 270708116945953,
+                  "evidence_observed_until_mono_ns": 271645404206188,
+                  "method": "serialized_station_ioa_unique_evidence_half_open_intervals"
+                }
+              },
+              {
+                "passed": true,
+                "assessment": {
+                  "task_id": "PV02-000000002-scheduled",
+                  "passed": true,
+                  "outcome": "accepted_complete",
+                  "transaction_evidence_valid": true,
+                  "command_event": "_master-master-000000404",
+                  "accept_event": "_rtu2-terminal-000000085",
+                  "response_event": "_master-master-000000416",
+                  "wire_apdu": "primary-400-5",
+                  "wire_ack_apdu": "primary-406-5",
+                  "negative_response_event": null,
+                  "rejection_event": null,
+                  "negative_ack_apdu": null,
+                  "setpoint_feedback_event": "_master-master-000000418",
+                  "power_feedback_event": "_master-master-000000490",
+                  "confirmation_ms": 87.18736,
+                  "deadline_ms": 3000,
+                  "execution_end_mono_ns_exclusive": 270710217505394,
+                  "confirmation_deadline_mono_ns": 270701117505394,
+                  "execution_deadline_mono_ns": 270710217505394,
+                  "evidence_observed_until_mono_ns": 271645438781888,
+                  "method": "serialized_station_ioa_unique_evidence_half_open_intervals"
+                }
+              },
+              {
+                "passed": true,
+                "assessment": {
+                  "task_id": "PV03-000000003-scheduled",
+                  "passed": true,
+                  "outcome": "accepted_complete",
+                  "transaction_evidence_valid": true,
+                  "command_event": "_master-master-000000406",
+                  "accept_event": "_rtu3-terminal-000000062",
+                  "response_event": "_master-master-000000423",
+                  "wire_apdu": "primary-399-5",
+                  "wire_ack_apdu": "primary-414-6",
+                  "negative_response_event": null,
+                  "rejection_event": null,
+                  "negative_ack_apdu": null,
+                  "setpoint_feedback_event": "_master-master-000000422",
+                  "power_feedback_event": "_master-master-000000553",
+                  "confirmation_ms": 202.41682,
+                  "deadline_ms": 3000,
+                  "execution_end_mono_ns_exclusive": 270721076734285,
+                  "confirmation_deadline_mono_ns": 270701117734285,
+                  "execution_deadline_mono_ns": 270721076734285,
+                  "evidence_observed_until_mono_ns": 271645439073917,
+                  "method": "serialized_station_ioa_unique_evidence_half_open_intervals"
+                }
+              }
+            ],
+            "passed": true
+          },
+          {
+            "schedule_id": "prefix_control_1",
+            "started_event": "_master-master-000001617",
+            "finished_event": "_master-master-000001640",
+            "start_lateness_ms": 0,
+            "commands": [
+              {
+                "passed": true,
+                "assessment": {
+                  "task_id": "PV01-000000004-scheduled",
+                  "passed": true,
+                  "outcome": "accepted_complete",
+                  "transaction_evidence_valid": true,
+                  "command_event": "_master-master-000001618",
+                  "accept_event": "_rtu1-terminal-000000623",
+                  "response_event": "_master-master-000001626",
+                  "wire_apdu": "primary-1668-5",
+                  "wire_ack_apdu": "primary-1673-6",
+                  "negative_response_event": null,
+                  "rejection_event": null,
+                  "negative_ack_apdu": null,
+                  "setpoint_feedback_event": "_master-master-000001627",
+                  "power_feedback_event": "_master-master-000001723",
+                  "confirmation_ms": 26.133343,
+                  "deadline_ms": 3000,
+                  "execution_end_mono_ns_exclusive": 270774783843717,
+                  "confirmation_deadline_mono_ns": 270766116843717,
+                  "execution_deadline_mono_ns": 270774783843717,
+                  "evidence_observed_until_mono_ns": 271645404206188,
+                  "method": "serialized_station_ioa_unique_evidence_half_open_intervals"
+                }
+              },
+              {
+                "passed": true,
+                "assessment": {
+                  "task_id": "PV02-000000005-scheduled",
+                  "passed": true,
+                  "outcome": "accepted_complete",
+                  "transaction_evidence_valid": true,
+                  "command_event": "_master-master-000001619",
+                  "accept_event": "_rtu2-terminal-000000328",
+                  "response_event": "_master-master-000001632",
+                  "wire_apdu": "primary-1670-5",
+                  "wire_ack_apdu": "primary-1676-5",
+                  "negative_response_event": null,
+                  "rejection_event": null,
+                  "negative_ack_apdu": null,
+                  "setpoint_feedback_event": "_master-master-000001634",
+                  "power_feedback_event": "_master-master-000001706",
+                  "confirmation_ms": 78.722042,
+                  "deadline_ms": 3000,
+                  "execution_end_mono_ns_exclusive": 270781117193064,
+                  "confirmation_deadline_mono_ns": 270766117193064,
+                  "execution_deadline_mono_ns": 270781117193064,
+                  "evidence_observed_until_mono_ns": 271645438781888,
+                  "method": "serialized_station_ioa_unique_evidence_half_open_intervals"
+                }
+              },
+              {
+                "passed": true,
+                "assessment": {
+                  "task_id": "PV03-000000006-scheduled",
+                  "passed": true,
+                  "outcome": "accepted_complete",
+                  "transaction_evidence_valid": true,
+                  "command_event": "_master-master-000001621",
+                  "accept_event": "_rtu3-terminal-000000245",
+                  "response_event": "_master-master-000001638",
+                  "wire_apdu": "primary-1669-5",
+                  "wire_ack_apdu": "primary-1680-5",
+                  "negative_response_event": null,
+                  "rejection_event": null,
+                  "negative_ack_apdu": null,
+                  "setpoint_feedback_event": "_master-master-000001641",
+                  "power_feedback_event": "_master-master-000001791",
+                  "confirmation_ms": 186.56772,
+                  "deadline_ms": 3000,
+                  "execution_end_mono_ns_exclusive": 270791118051204,
+                  "confirmation_deadline_mono_ns": 270766118051204,
+                  "execution_deadline_mono_ns": 270791118051204,
+                  "evidence_observed_until_mono_ns": 271645439073917,
+                  "method": "serialized_station_ioa_unique_evidence_half_open_intervals"
+                }
+              }
+            ],
+            "passed": true
+          },
+          {
+            "schedule_id": "a01_recovery_0",
+            "started_event": "_master-master-000002532",
+            "finished_event": "_master-master-000002608",
+            "start_lateness_ms": 0,
+            "interrogations": [
+              {
+                "station_id": "PV01",
+                "passed": true,
+                "request_event": "_master-master-000002533",
+                "response_apdus": [
+                  "primary-2658-10",
+                  "primary-2658-12",
+                  "primary-2658-14",
+                  "primary-2658-6",
+                  "primary-2658-8",
+                  "primary-2660-10",
+                  "primary-2660-6",
+                  "primary-2660-8",
+                  "primary-2664-6",
+                  "primary-2664-8",
+                  "primary-2673-5",
+                  "primary-2673-7"
+                ]
+              },
+              {
+                "station_id": "PV02",
+                "passed": true,
+                "request_event": "_master-master-000002534",
+                "response_apdus": [
+                  "primary-2679-5",
+                  "primary-2681-5",
+                  "primary-2682-6",
+                  "primary-2682-8"
+                ]
+              },
+              {
+                "station_id": "PV03",
+                "passed": true,
+                "request_event": "_master-master-000002535",
+                "response_apdus": [
+                  "primary-2689-5",
+                  "primary-2692-5",
+                  "primary-2695-6",
+                  "primary-2695-8"
+                ]
+              }
+            ],
+            "passed": true
+          },
+          {
+            "schedule_id": "a01_recovery_1",
+            "started_event": "_master-master-000015008",
+            "finished_event": "_master-master-000015084",
+            "start_lateness_ms": 0,
+            "interrogations": [
+              {
+                "station_id": "PV01",
+                "passed": true,
+                "request_event": "_master-master-000015009",
+                "response_apdus": [
+                  "primary-15830-5",
+                  "primary-15833-5",
+                  "primary-15834-5",
+                  "primary-15837-5"
+                ]
+              },
+              {
+                "station_id": "PV02",
+                "passed": true,
+                "request_event": "_master-master-000015010",
+                "response_apdus": [
+                  "primary-15861-6",
+                  "primary-15861-8",
+                  "primary-15862-6",
+                  "primary-15862-8"
+                ]
+              },
+              {
+                "station_id": "PV03",
+                "passed": true,
+                "request_event": "_master-master-000015011",
+                "response_apdus": [
+                  "primary-15868-5",
+                  "primary-15872-10",
+                  "primary-15872-6",
+                  "primary-15872-8"
+                ]
+              }
+            ],
+            "passed": true
+          }
+        ]
+      },
+      "authorized_maintenance": {
+        "passed": true,
+        "stations": {
+          "PV01": {
+            "passed": true,
+            "business_recovered_within_deadline": true,
+            "event_keys": [
+              "prefix_maintenance_0:PV01",
+              "prefix_maintenance_1:PV01"
+            ]
+          }
+        },
+        "events": {
+          "prefix_maintenance_0:PV01": {
+            "passed": true,
+            "authorized_plan_valid": true,
+            "lifecycle_valid": true,
+            "maintenance_id": "prefix_maintenance_0",
+            "station_id": "PV01",
+            "planned_interval_utc_ns": [
+              1796293273173173779,
+              1796293283173173779
+            ],
+            "recovery_deadline_utc_ns": 1796293298173173779,
+            "connection_recovered_utc_ns": 1796293283346246556,
+            "protocol_recovered_utc_ns": 1796293284198502000,
+            "business_recovered_utc_ns": 1796293284199316825,
+            "business_recovered_within_deadline": true,
+            "physical_continuity": {
+              "passed": true,
+              "samples": 10,
+              "maximum_gap_s": 1.003134483
+            },
+            "plan_event_refs": [
+              "_master-master-000000100"
+            ],
+            "terminal_event_refs": [
+              "_rtu1-terminal-000001875",
+              "_rtu1-terminal-000001887"
+            ],
+            "connection_event_refs": [
+              "_master-master-000004892",
+              "_master-master-000004962"
+            ],
+            "protocol_apdu_refs": [
+              "primary-5194-6",
+              "primary-5202-8"
+            ],
+            "business_event_refs": [
+              "_master-master-000004967",
+              "_master-master-000004973"
+            ]
+          },
+          "prefix_maintenance_1:PV01": {
+            "passed": true,
+            "authorized_plan_valid": true,
+            "lifecycle_valid": true,
+            "maintenance_id": "prefix_maintenance_1",
+            "station_id": "PV01",
+            "planned_interval_utc_ns": [
+              1796293323173173779,
+              1796293333173173779
+            ],
+            "recovery_deadline_utc_ns": 1796293348173173779,
+            "connection_recovered_utc_ns": 1796293333344399195,
+            "protocol_recovered_utc_ns": 1796293334199693000,
+            "business_recovered_utc_ns": 1796293334200612051,
+            "business_recovered_within_deadline": true,
+            "physical_continuity": {
+              "passed": true,
+              "samples": 10,
+              "maximum_gap_s": 1.003061197
+            },
+            "plan_event_refs": [
+              "_master-master-000000101"
+            ],
+            "terminal_event_refs": [
+              "_rtu1-terminal-000002186",
+              "_rtu1-terminal-000002198"
+            ],
+            "connection_event_refs": [
+              "_master-master-000005666",
+              "_master-master-000005737",
+              "_master-master-000014752"
+            ],
+            "protocol_apdu_refs": [
+              "primary-6007-5",
+              "primary-6021-8",
+              "primary-15830-5",
+              "primary-15837-5"
+            ],
+            "business_event_refs": [
+              "_master-master-000005742",
+              "_master-master-000005748"
+            ]
+          }
+        },
+        "scope": "authorized_plan_and_recovery_evidence_not_service_labels"
+      },
+      "telemetry_and_initial_interrogation": {
+        "PV01": {
+          "passed": true,
+          "seen_ioas": [
+            1001,
+            1002,
+            1003,
+            1004,
+            1005,
+            1006,
+            1008,
+            1009,
+            1010,
+            1011,
+            2001
+          ],
+          "gi_cots": [
+            6,
+            7,
+            10
+          ]
+        },
+        "PV02": {
+          "passed": true,
+          "seen_ioas": [
+            1001,
+            1002,
+            1003,
+            1004,
+            1005,
+            1006,
+            1008,
+            1009,
+            1010,
+            1011,
+            2001
+          ],
+          "gi_cots": [
+            6,
+            7,
+            10
+          ]
+        },
+        "PV03": {
+          "passed": true,
+          "seen_ioas": [
+            1001,
+            1002,
+            1003,
+            1004,
+            1005,
+            1006,
+            1008,
+            1009,
+            1010,
+            1011,
+            2001
+          ],
+          "gi_cots": [
+            6,
+            7,
+            10
+          ]
+        }
+      },
+      "source_sha256": {
+        "manifest.json": "6e67dc4b75574f080a9069dbc2485a231bfa86079fc2735b3dc1a009b29bb9bf",
+        "truth/scenario/effective.json": "0fca86eaa1a3cead2e7806255676f30924e5022b40fd13bf8e8fa5becb57efb3",
+        "qc/v11-normal-schedule-v1/report.json": "c6c6843ad996cacd54fdcf0392ff462a08a8460491665d0f4f1e4aee5ba44d03",
+        "observed/master_events_rtu1.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "observed/master_events_rtu2.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "observed/master_events_rtu3.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "observed/master_events_controller.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "observed/master_events_master.jsonl": "ef79bdd3e6ca11a3286d9a25463dc82e535bc3fea9a85092e5af3e24fdf0fd56",
+        "truth/terminal_events_rtu2.jsonl": "30a3fe8c0636a7626487d9d5ed07a3d77d5de3ecdc4ee96f9899742e250b38dd",
+        "truth/terminal_events_rtu3.jsonl": "c9cf40917e1fd1587cd3d2d05ac5c60c2470d283e0e09e1959be8fd1dcf4b7f4",
+        "truth/terminal_events_rtu1.jsonl": "688d7078765355aac4950f2a5fc1f37d02737ac19281e5a3f03e5b90b76dbdba",
+        "truth/terminal_events_master.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "truth/terminal_events_controller.jsonl": "55491ca78716a4c92e288fd03251aea35eb2b3582d09b2674d42e95d7bc6c80e",
+        "parsed/tshark-pdml-v2/iec104_objects.jsonl": "5d381e72f6baeeed11fa514644f4ad557528b85c4e27c994b0becff4f6bee079",
+        "truth/electrical_state_rtu3.jsonl": "3f359fd4b3d014041086bf457a14334a3a875a6a455dd4d29776c29fb332d0fd",
+        "truth/electrical_state_master.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "truth/electrical_state_rtu2.jsonl": "f4a9d64241795916730f378e605f6455a5c55e0a5e465c9aa22e0d7a104f2bb7",
+        "truth/electrical_state_controller.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "truth/electrical_state_rtu1.jsonl": "329476d162bae8897f50e4ec4afbcc19515e220714690eab9149724422c51165"
+      },
+      "scope": "read_only_short_schedule_equivalence_not_real_protocol_or_168h_gate",
+      "formal_release_eligible": false,
+      "code_version": "45f6f6b9569c6e2d2affc7d95bd2c758824cbe0d",
+      "code_dirty": false
+    },
+    {
+      "passed": true,
+      "checks": {
+        "scheduled_business_equal": true,
+        "maintenance_equal": true,
+        "telemetry_equal": true,
+        "original_sources_unchanged": true
+      },
+      "reference_commit": "8542d0b4417f43e37ee698fd0f584f2bafbc0873",
+      "run_id": "v11_prefix_bfa0a90",
+      "manifest_sha256": "7755c18b495d8085cbf35e8bfd6196c0afc71d4b269c53e09daa1be6b2d06da5",
+      "reference_duration_s": 0.036697410978376865,
+      "indexed_duration_s": 0.14392343600047752,
+      "reference_schedule_overall_passed": true,
+      "scheduled_business": {
+        "passed": true,
+        "plan_membership_valid": true,
+        "expected_commands": 6,
+        "actual_commands": 6,
+        "wire_commands": 6,
+        "commands_not_sent": [],
+        "tasks": [
+          {
+            "schedule_id": "prefix_control_0",
+            "started_event": "_master-master-000000400",
+            "finished_event": "_master-master-000000423",
+            "start_lateness_ms": 0,
+            "commands": [
+              {
+                "passed": true,
+                "assessment": {
+                  "task_id": "PV01-000000001-scheduled",
+                  "passed": true,
+                  "outcome": "accepted_complete",
+                  "transaction_evidence_valid": true,
+                  "command_event": "_master-master-000000401",
+                  "accept_event": "_rtu1-terminal-000000147",
+                  "response_event": "_master-master-000000410",
+                  "wire_apdu": "primary-394-5",
+                  "wire_ack_apdu": "primary-399-6",
+                  "negative_response_event": null,
+                  "rejection_event": null,
+                  "negative_ack_apdu": null,
+                  "setpoint_feedback_event": "_master-master-000000409",
+                  "power_feedback_event": "_master-master-000000489",
+                  "confirmation_ms": 26.567831,
+                  "deadline_ms": 3000,
+                  "execution_end_mono_ns_exclusive": 266790532739405,
+                  "confirmation_deadline_mono_ns": 266783532739405,
+                  "execution_deadline_mono_ns": 266790532739405,
+                  "evidence_observed_until_mono_ns": 267057832399084,
+                  "method": "serialized_station_ioa_unique_evidence_half_open_intervals"
+                }
+              },
+              {
+                "passed": true,
+                "assessment": {
+                  "task_id": "PV02-000000002-scheduled",
+                  "passed": true,
+                  "outcome": "accepted_complete",
+                  "transaction_evidence_valid": true,
+                  "command_event": "_master-master-000000403",
+                  "accept_event": "_rtu2-terminal-000000085",
+                  "response_event": "_master-master-000000415",
+                  "wire_apdu": "primary-395-5",
+                  "wire_ack_apdu": "primary-403-5",
+                  "negative_response_event": null,
+                  "rejection_event": null,
+                  "negative_ack_apdu": null,
+                  "setpoint_feedback_event": "_master-master-000000417",
+                  "power_feedback_event": "_master-master-000000506",
+                  "confirmation_ms": 84.67173,
+                  "deadline_ms": 3000,
+                  "execution_end_mono_ns_exclusive": 266792633233531,
+                  "confirmation_deadline_mono_ns": 266783533233531,
+                  "execution_deadline_mono_ns": 266792633233531,
+                  "evidence_observed_until_mono_ns": 267057832585021,
+                  "method": "serialized_station_ioa_unique_evidence_half_open_intervals"
+                }
+              },
+              {
+                "passed": true,
+                "assessment": {
+                  "task_id": "PV03-000000003-scheduled",
+                  "passed": true,
+                  "outcome": "accepted_complete",
+                  "transaction_evidence_valid": true,
+                  "command_event": "_master-master-000000404",
+                  "accept_event": "_rtu3-terminal-000000061",
+                  "response_event": "_master-master-000000421",
+                  "wire_apdu": "primary-393-5",
+                  "wire_ack_apdu": "primary-408-5",
+                  "negative_response_event": null,
+                  "rejection_event": null,
+                  "negative_ack_apdu": null,
+                  "setpoint_feedback_event": "_master-master-000000424",
+                  "power_feedback_event": "_master-master-000000552",
+                  "confirmation_ms": 203.123644,
+                  "deadline_ms": 3000,
+                  "execution_end_mono_ns_exclusive": 266803492669130,
+                  "confirmation_deadline_mono_ns": 266783533669130,
+                  "execution_deadline_mono_ns": 266803492669130,
+                  "evidence_observed_until_mono_ns": 267057832742046,
+                  "method": "serialized_station_ioa_unique_evidence_half_open_intervals"
+                }
+              }
+            ],
+            "passed": true
+          },
+          {
+            "schedule_id": "prefix_control_1",
+            "started_event": "_master-master-000001616",
+            "finished_event": "_master-master-000001639",
+            "start_lateness_ms": 0,
+            "commands": [
+              {
+                "passed": true,
+                "assessment": {
+                  "task_id": "PV01-000000004-scheduled",
+                  "passed": true,
+                  "outcome": "accepted_complete",
+                  "transaction_evidence_valid": true,
+                  "command_event": "_master-master-000001617",
+                  "accept_event": "_rtu1-terminal-000000623",
+                  "response_event": "_master-master-000001626",
+                  "wire_apdu": "primary-1674-5",
+                  "wire_ack_apdu": "primary-1679-6",
+                  "negative_response_event": null,
+                  "rejection_event": null,
+                  "negative_ack_apdu": null,
+                  "setpoint_feedback_event": "_master-master-000001624",
+                  "power_feedback_event": "_master-master-000001705",
+                  "confirmation_ms": 26.650247,
+                  "deadline_ms": 3000,
+                  "execution_end_mono_ns_exclusive": 266857199743288,
+                  "confirmation_deadline_mono_ns": 266848532743288,
+                  "execution_deadline_mono_ns": 266857199743288,
+                  "evidence_observed_until_mono_ns": 267057832399084,
+                  "method": "serialized_station_ioa_unique_evidence_half_open_intervals"
+                }
+              },
+              {
+                "passed": true,
+                "assessment": {
+                  "task_id": "PV02-000000005-scheduled",
+                  "passed": true,
+                  "outcome": "accepted_complete",
+                  "transaction_evidence_valid": true,
+                  "command_event": "_master-master-000001619",
+                  "accept_event": "_rtu2-terminal-000000328",
+                  "response_event": "_master-master-000001631",
+                  "wire_apdu": "primary-1675-5",
+                  "wire_ack_apdu": "primary-1682-5",
+                  "negative_response_event": null,
+                  "rejection_event": null,
+                  "negative_ack_apdu": null,
+                  "setpoint_feedback_event": "_master-master-000001632",
+                  "power_feedback_event": "_master-master-000001723",
+                  "confirmation_ms": 77.75558,
+                  "deadline_ms": 3000,
+                  "execution_end_mono_ns_exclusive": 266863533276388,
+                  "confirmation_deadline_mono_ns": 266848533276388,
+                  "execution_deadline_mono_ns": 266863533276388,
+                  "evidence_observed_until_mono_ns": 267057832585021,
+                  "method": "serialized_station_ioa_unique_evidence_half_open_intervals"
+                }
+              },
+              {
+                "passed": true,
+                "assessment": {
+                  "task_id": "PV03-000000006-scheduled",
+                  "passed": true,
+                  "outcome": "accepted_complete",
+                  "transaction_evidence_valid": true,
+                  "command_event": "_master-master-000001620",
+                  "accept_event": "_rtu3-terminal-000000244",
+                  "response_event": "_master-master-000001637",
+                  "wire_apdu": "primary-1676-5",
+                  "wire_ack_apdu": "primary-1685-5",
+                  "negative_response_event": null,
+                  "rejection_event": null,
+                  "negative_ack_apdu": null,
+                  "setpoint_feedback_event": "_master-master-000001640",
+                  "power_feedback_event": "_master-master-000001897",
+                  "confirmation_ms": 170.878495,
+                  "deadline_ms": 3000,
+                  "execution_end_mono_ns_exclusive": 266873533786735,
+                  "confirmation_deadline_mono_ns": 266848533786735,
+                  "execution_deadline_mono_ns": 266873533786735,
+                  "evidence_observed_until_mono_ns": 267057832742046,
+                  "method": "serialized_station_ioa_unique_evidence_half_open_intervals"
+                }
+              }
+            ],
+            "passed": true
+          },
+          {
+            "schedule_id": "prefix_post_maintenance_0",
+            "started_event": "_master-master-000004108",
+            "finished_event": "_master-master-000004163",
+            "start_lateness_ms": 0,
+            "interrogations": [
+              {
+                "station_id": "PV01",
+                "passed": true,
+                "request_event": "_master-master-000004109",
+                "response_apdus": [
+                  "primary-4288-6",
+                  "primary-4288-8",
+                  "primary-4291-6",
+                  "primary-4291-8"
+                ]
+              },
+              {
+                "station_id": "PV02",
+                "passed": true,
+                "request_event": "_master-master-000004110",
+                "response_apdus": [
+                  "primary-4295-5",
+                  "primary-4297-6",
+                  "primary-4297-8",
+                  "primary-4301-5"
+                ]
+              },
+              {
+                "station_id": "PV03",
+                "passed": true,
+                "request_event": "_master-master-000004111",
+                "response_apdus": [
+                  "primary-4311-10",
+                  "primary-4311-12",
+                  "primary-4311-6",
+                  "primary-4311-8"
+                ]
+              }
+            ],
+            "passed": true
+          }
+        ]
+      },
+      "authorized_maintenance": {
+        "passed": true,
+        "stations": {
+          "PV01": {
+            "passed": true,
+            "business_recovered_within_deadline": true,
+            "event_keys": [
+              "prefix_maintenance_0:PV01",
+              "prefix_maintenance_1:PV01"
+            ]
+          }
+        },
+        "events": {
+          "prefix_maintenance_0:PV01": {
+            "passed": true,
+            "authorized_plan_valid": true,
+            "lifecycle_valid": true,
+            "maintenance_id": "prefix_maintenance_0",
+            "station_id": "PV01",
+            "planned_interval_utc_ns": [
+              1796289205589038529,
+              1796289215589038529
+            ],
+            "recovery_deadline_utc_ns": 1796289230589038529,
+            "connection_recovered_utc_ns": 1796289215761560137,
+            "protocol_recovered_utc_ns": 1796289216614483000,
+            "business_recovered_utc_ns": 1796289216615442803,
+            "business_recovered_within_deadline": true,
+            "physical_continuity": {
+              "passed": true,
+              "samples": 10,
+              "maximum_gap_s": 1.003468538
+            },
+            "plan_event_refs": [
+              "_master-master-000000100"
+            ],
+            "terminal_event_refs": [
+              "_rtu1-terminal-000001142",
+              "_rtu1-terminal-000001154"
+            ],
+            "connection_event_refs": [
+              "_master-master-000002904",
+              "_master-master-000002973"
+            ],
+            "protocol_apdu_refs": [
+              "primary-3089-6",
+              "primary-3099-8"
+            ],
+            "business_event_refs": [
+              "_master-master-000002978",
+              "_master-master-000002984"
+            ]
+          },
+          "prefix_maintenance_1:PV01": {
+            "passed": true,
+            "authorized_plan_valid": true,
+            "lifecycle_valid": true,
+            "maintenance_id": "prefix_maintenance_1",
+            "station_id": "PV01",
+            "planned_interval_utc_ns": [
+              1796289255589038529,
+              1796289265589038529
+            ],
+            "recovery_deadline_utc_ns": 1796289280589038529,
+            "connection_recovered_utc_ns": 1796289265808618259,
+            "protocol_recovered_utc_ns": 1796289266612377000,
+            "business_recovered_utc_ns": 1796289266613293532,
+            "business_recovered_within_deadline": true,
+            "physical_continuity": {
+              "passed": true,
+              "samples": 10,
+              "maximum_gap_s": 1.003229284
+            },
+            "plan_event_refs": [
+              "_master-master-000000101"
+            ],
+            "terminal_event_refs": [
+              "_rtu1-terminal-000001453",
+              "_rtu1-terminal-000001465"
+            ],
+            "connection_event_refs": [
+              "_master-master-000003678",
+              "_master-master-000003749"
+            ],
+            "protocol_apdu_refs": [
+              "primary-3908-5",
+              "primary-3917-8",
+              "primary-4288-6",
+              "primary-4291-8"
+            ],
+            "business_event_refs": [
+              "_master-master-000003754",
+              "_master-master-000003760"
+            ]
+          }
+        },
+        "scope": "authorized_plan_and_recovery_evidence_not_service_labels"
+      },
+      "telemetry_and_initial_interrogation": {
+        "PV01": {
+          "passed": true,
+          "seen_ioas": [
+            1001,
+            1002,
+            1003,
+            1004,
+            1005,
+            1006,
+            1008,
+            1009,
+            1010,
+            1011,
+            2001
+          ],
+          "gi_cots": [
+            6,
+            7,
+            10
+          ]
+        },
+        "PV02": {
+          "passed": true,
+          "seen_ioas": [
+            1001,
+            1002,
+            1003,
+            1004,
+            1005,
+            1006,
+            1008,
+            1009,
+            1010,
+            1011,
+            2001
+          ],
+          "gi_cots": [
+            6,
+            7,
+            10
+          ]
+        },
+        "PV03": {
+          "passed": true,
+          "seen_ioas": [
+            1001,
+            1002,
+            1003,
+            1004,
+            1005,
+            1006,
+            1008,
+            1009,
+            1010,
+            1011,
+            2001
+          ],
+          "gi_cots": [
+            6,
+            7,
+            10
+          ]
+        }
+      },
+      "source_sha256": {
+        "manifest.json": "7755c18b495d8085cbf35e8bfd6196c0afc71d4b269c53e09daa1be6b2d06da5",
+        "truth/scenario/effective.json": "34f293f83eb37ec29a0950f4935df021447c786aa841e583fc696238283ffdb6",
+        "qc/v11-normal-schedule-v1/report.json": "7b117d5bd4b1b6a24c14a31dbebd76069303ade81f285c98d41bedf0a9919685",
+        "observed/master_events_rtu1.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "observed/master_events_rtu2.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "observed/master_events_rtu3.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "observed/master_events_controller.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "observed/master_events_master.jsonl": "54652fec34d72007fc78390db4bdafb48ab2401fb449d36b73407f7fb51427a9",
+        "truth/terminal_events_rtu2.jsonl": "245ce47f54a87adc6afe4a84b20b14d78cef03e77c0f4537e5ba169c292d96e7",
+        "truth/terminal_events_rtu3.jsonl": "61d25075e2ce571d62681238dc70f8f3d3d8ced2fb22c897d423d496ea748f96",
+        "truth/terminal_events_rtu1.jsonl": "2ec01539e2b1afa9c8cd41ff4dd936affe7f8fe4663fb8205753b192b210a6b0",
+        "truth/terminal_events_master.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "truth/terminal_events_controller.jsonl": "b2a8591f028b4645aa580ff8695d721c576cadb525ab32d0005f335b461d8544",
+        "parsed/tshark-pdml-v2/iec104_objects.jsonl": "96868969f58ccca8d015087a9f251d25b0e0e50329c5d1f4e183464d28d1683c",
+        "truth/electrical_state_rtu3.jsonl": "9fc85a12b3973726f11d0d5f465bb95c7e9b8f352291bcc40470f51e884a3ba4",
+        "truth/electrical_state_master.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "truth/electrical_state_rtu2.jsonl": "5d49d945caf857ff00948e1889a83dcfc1b65568acdc999ddb7c73462ca94137",
+        "truth/electrical_state_controller.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "truth/electrical_state_rtu1.jsonl": "a5e10ab7b5e87259e3d889631d109b0dcb91c34cf27affac0482bab200f283a5"
+      },
+      "scope": "read_only_short_schedule_equivalence_not_real_protocol_or_168h_gate",
+      "formal_release_eligible": false,
+      "code_version": "45f6f6b9569c6e2d2affc7d95bd2c758824cbe0d",
+      "code_dirty": false
+    }
+  ],
+  "full_source_reports_sha256": {
+    "schedule-A01-45f6f6b.json": "4bac121fd718f18b4d1bb40f61ad5b019199150cc60d05c1dcf932ccc7aa5d9e",
+    "schedule-normal-45f6f6b.json": "7d786fc6cb552ad4fbf762bfa5b29744787757aee03149e94e30b0fbe3180424"
+  },
+  "time_v": [
+    {
+      "run_id": "v11_a01_3ef19da",
+      "wall_s": 0.72,
+      "max_rss_kib": 119268
+    },
+    {
+      "run_id": "v11_prefix_bfa0a90",
+      "wall_s": 0.32,
+      "max_rss_kib": 66704
+    }
+  ],
+  "engineering_gate_complete": false,
+  "formal_release_eligible": false
+}

@@ -6,23 +6,23 @@ Checks report failures; they do not relabel or delete difficult observations.
 
 from __future__ import annotations
 
-import hashlib
 import json
 import math
 import tempfile
-from bisect import bisect_right
-from collections import Counter, defaultdict, deque
+from collections.abc import Iterable, Iterator, Sequence
+from itertools import chain
 from pathlib import Path
 from typing import Any
 
+from pvcomm.capture.artifacts import capture_integrity, capture_members
 from pvcomm.config.lab import load_v01_config, v01_config_sha256
 from pvcomm.config.multisite import V03Config
-from pvcomm.pipeline.iec104_parser import PARSER_VERSION
 from pvcomm.qc.commands import audit_commands
-from pvcomm.qc.pcap import read_apdus
-from pvcomm.storage.parquet import read_jsonl, verify_parquet
+from pvcomm.qc.protocol_index import ProtocolIndex
+from pvcomm.storage.evidence_index import EvidenceRows
+from pvcomm.storage.parquet import verify_parquet
 
-QC_VERSION = "v01-evidence-v4"
+QC_VERSION = "v01-evidence-v5"
 SIGNATURE = (
     "src_ip",
     "dst_ip",
@@ -42,7 +42,9 @@ def _p99(values: list[float]) -> float | None:
     return sorted(values)[math.ceil(len(values) * 0.99) - 1] if values else None
 
 
-def shutdown_capture_tail(row: dict[str, Any], master: list[dict[str, Any]]) -> bool:
+def shutdown_capture_tail(row: dict[str, Any], master: Sequence[dict[str, Any]]) -> bool:
+    if isinstance(master, EvidenceRows):
+        master = master.for_types("master_business_finished", "master_stopped")
     finished = [
         r["ts_event_utc_ns"] for r in master if r["event_type"] == "master_business_finished"
     ]
@@ -62,30 +64,34 @@ def endpoint_stop_control(
     )
 
 
-def _raw_messages(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    records = []
+def _iter_raw_messages(rows: Iterable[dict[str, Any]]) -> Iterator[dict[str, Any]]:
     for row in rows:
         data = bytes.fromhex(row["data_hex"])
         while data:
             if len(data) < 6 or data[0] != 0x68 or len(data) < data[1] + 2:
                 raise ValueError("raw callback contains an incomplete APDU")
             size = data[1] + 2
-            records.append({**row, "data_hex": data[:size].hex()})
+            yield {**row, "data_hex": data[:size].hex()}
             data = data[size:]
-    return records
+
+
+def _raw_messages(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return list(_iter_raw_messages(rows))
 
 
 def evaluate_run(run_dir: Path) -> dict[str, Any]:
-    config = load_v01_config(run_dir / "scenario.yaml")
     manifest = json.loads((run_dir / "manifest.json").read_text(encoding="utf-8"))
-    parsed_dir = run_dir / "parsed" / PARSER_VERSION
-    parsed = read_jsonl([parsed_dir / "iec104_apdu.jsonl"])
-    objects = read_jsonl([parsed_dir / "iec104_objects.jsonl"])
-    master = read_jsonl(list((run_dir / "observed").glob("master_events*.jsonl")))
-    terminal = read_jsonl(list((run_dir / "truth").glob("terminal_events*.jsonl")))
-    states = read_jsonl(list((run_dir / "truth").glob("electrical_state*.jsonl")))
-    raw_master_records = read_jsonl(list((run_dir / "observed").glob("master_apdu_events*.jsonl")))
-    raw_master = _raw_messages(raw_master_records)
+    with ProtocolIndex(run_dir, manifest) as evidence:
+        return _evaluate_indexed_run(run_dir, manifest, evidence)
+
+
+def _evaluate_indexed_run(
+    run_dir: Path, manifest: dict[str, Any], evidence: ProtocolIndex
+) -> dict[str, Any]:
+    config = load_v01_config(run_dir / "scenario.yaml")
+    master, terminal, states, objects, parsed, raw_master_records = (
+        evidence.rows(i) for i in range(6)
+    )
     checks: dict[str, dict[str, Any]] = {}
 
     def check(name: str, passed: bool, evidence: Any) -> None:
@@ -93,13 +99,18 @@ def evaluate_run(run_dir: Path) -> dict[str, Any]:
 
     captures = manifest.get("captures", [])
     hashes_valid = len(captures) == 1 + len(config.stations)
-    independent: dict[str, dict[str, Any]] = {}
     for capture in captures:
-        path = run_dir / capture["path"]
-        actual = hashlib.sha256(path.read_bytes()).hexdigest()
-        hashes_valid &= actual == capture["sha256"]
-        independent[path.stem] = read_apdus(path)
-    check("raw_integrity", hashes_valid, {c["path"]: c["sha256"] for c in captures})
+        hashes_valid &= capture_integrity(run_dir, capture)
+    independent = evidence.captures
+    check(
+        "raw_integrity",
+        hashes_valid,
+        {
+            p.relative_to(run_dir).as_posix(): digest
+            for c in captures
+            for p, digest in capture_members(run_dir, c)
+        },
+    )
     check(
         "isolated_capture_topology",
         manifest.get("capture_topology") == "isolated_master_P0_and_RTU_P1",
@@ -127,44 +138,43 @@ def evaluate_run(run_dir: Path) -> dict[str, Any]:
     p0 = independent.get(
         "primary", {"apdus": [], "complete_apdu_count": 0, "incomplete_byte_count": -1}
     )
-    signatures = Counter(tuple(r.get(k) for k in SIGNATURE) for r in p0["apdus"])
-    parsed_signatures = Counter(
-        tuple(r.get(k) for k in SIGNATURE) for r in parsed if r["parse_status"] == "complete"
-    )
-    matched = sum((signatures & parsed_signatures).values())
+    for row in p0["apdus"]:
+        evidence.count("independent", tuple(row.get(k) for k in SIGNATURE))
+    for row in parsed:
+        if row["parse_status"] == "complete":
+            evidence.count("parsed", tuple(row.get(k) for k in SIGNATURE))
+    signatures = evidence.comparison("independent", "parsed")
+    matched = signatures["matched"]
     denominator = p0["complete_apdu_count"]
     rate = matched / denominator if denominator else 0.0
     check(
         "complete_apdu_parse_rate",
-        rate >= 0.995
-        and sum(parsed_signatures.values()) == denominator
-        and p0["incomplete_byte_count"] == 0,
+        rate >= 0.995 and signatures["right"] == denominator and p0["incomplete_byte_count"] == 0,
         {
             "confirmed_complete_apdus": denominator,
             "matched": matched,
             "rate": rate,
             "incomplete_bytes": p0["incomplete_byte_count"],
-            "unmatched_independent": sum((signatures - parsed_signatures).values()),
-            "unexpected_parser": sum((parsed_signatures - signatures).values()),
+            "unmatched_independent": signatures["missing"],
+            "unexpected_parser": signatures["extra"],
         },
     )
 
     addresses = dict(
         zip(manifest["network"]["addresses"], (s.station_id for s in config.stations), strict=True)
     )
-    callback_queues: dict[tuple[str, str, str], deque[dict[str, Any]]] = defaultdict(deque)
-    for row in sorted(raw_master, key=lambda r: r["ts_mono_ns"]):
-        callback_queues[(row["station_id"], row["direction"], row["data_hex"])].append(row)
-    timing_errors = []
+    for row in _iter_raw_messages(raw_master_records):
+        evidence.add_callback((row["station_id"], row["direction"], row["data_hex"]), row)
+    evidence.prepare_callbacks()
     missing_callbacks = 0
     shutdown_controls = []
-    for row in sorted(p0["apdus"], key=lambda r: r["available_at"]):
-        station = addresses.get(row["src_ip"], addresses.get(row["dst_ip"]))
+    for row in evidence.ordered(p0["apdus"], "utc_ns"):
+        callback_station = addresses.get(row["src_ip"], addresses.get(row["dst_ip"]))
         direction = "master_receive" if row["src_ip"] in addresses else "master_send"
-        if station is None:
+        if callback_station is None:
             raise ValueError("captured APDU has no configured station")
-        queue = callback_queues[(station, direction, row["data_hex"])]
-        if not queue:
+        callback_utc = evidence.take_callback((callback_station, direction, row["data_hex"]))
+        if callback_utc is None:
             if shutdown_capture_tail(row, master):
                 shutdown_controls.append(
                     {"packet_index": row["packet_index"], "data_hex": row["data_hex"]}
@@ -172,15 +182,15 @@ def evaluate_run(run_dir: Path) -> dict[str, Any]:
             else:
                 missing_callbacks += 1
             continue
-        callback = queue.popleft()
-        timing_errors.append(abs(callback["ts_event_utc_ns"] - row["available_at"]) / 1e6)
-    leftovers = sum(len(q) for q in callback_queues.values())
-    p99 = _p99(timing_errors)
+        evidence.add_timing(abs(callback_utc - row["available_at"]) / 1e6)
+    leftovers = evidence.callback_count()
+    timing = evidence.timing_summary()
+    p99 = timing["p99_ms"]
     check(
         "business_callback_correspondence",
         missing_callbacks == leftovers == 0,
         {
-            "matched": len(timing_errors),
+            "matched": timing["samples"],
             "missing_callbacks": missing_callbacks,
             "extra_callbacks": leftovers,
             "post_business_capture_tail": shutdown_controls,
@@ -195,30 +205,32 @@ def evaluate_run(run_dir: Path) -> dict[str, Any]:
         p99 is not None and p99 <= 100,
         {
             "method": "exact_APDU_bytes_station_direction_FIFO",
-            "samples": len(timing_errors),
-            "p99_ms": p99,
-            "max_ms": max(timing_errors, default=None),
+            **timing,
         },
     )
 
     endpoint_evidence = {}
     for i, station in enumerate(config.stations, start=1):
         address = manifest["network"]["addresses"][i - 1]
-        station_p0 = [r for r in p0["apdus"] if address in (r["src_ip"], r["dst_ip"])]
         p1 = independent.get(f"diagnostic_rtu{i}", {"apdus": [], "incomplete_byte_count": -1})
 
         def fingerprint(r: dict[str, Any]) -> tuple[Any, ...]:
             return (r["src_ip"], r["dst_ip"], r["src_port"], r["dst_port"], r["data_hex"])
 
-        same = Counter(map(fingerprint, station_p0)) == Counter(map(fingerprint, p1["apdus"]))
-        raw_terminal = _raw_messages(
-            read_jsonl(list((run_dir / "truth").glob(f"terminal_apdu_events_rtu{i}.jsonl")))
-        )
-        terminal_counts = Counter((r["direction"], r["data_hex"]) for r in raw_terminal)
-        p1_counts = Counter(
-            ("rtu_send" if r["src_ip"] == address else "rtu_receive", r["data_hex"])
-            for r in p1["apdus"]
-        )
+        left, right = f"p0:{i}", f"p1:{i}"
+        callbacks, wire, allowed = f"terminal:{i}", f"wire:{i}", f"stop-controls:{i}"
+        for row in p0["apdus"]:
+            if address in (row["src_ip"], row["dst_ip"]):
+                evidence.count(left, fingerprint(row))
+        for row in p1["apdus"]:
+            evidence.count(right, fingerprint(row))
+            evidence.count(
+                wire, ("rtu_send" if row["src_ip"] == address else "rtu_receive", row["data_hex"])
+            )
+        for row in _iter_raw_messages(evidence.rows(5 + i)):
+            evidence.count(callbacks, (row["direction"], row["data_hex"]))
+        correspondence = evidence.comparison(left, right)
+        same = correspondence["missing"] == correspondence["extra"] == 0
         # lib60870 can close its application reader while TCP still receives a
         # final S/U control frame. Retain and report only missing controls whose
         # PCAP time is strictly inside an explicitly logged server.stop call.
@@ -226,9 +238,9 @@ def evaluate_run(run_dir: Path) -> dict[str, Any]:
         lifecycle = sorted(
             (
                 r
-                for r in terminal
-                if r.get("station_id") == station.station_id
-                and r["event_type"] in ("rtu_stopping", "rtu_stopped")
+                for r in terminal.for_station(station.station_id, include_context=False).for_types(
+                    "rtu_stopping", "rtu_stopped"
+                )
             ),
             key=lambda r: r["ts_mono_ns"],
         )
@@ -237,12 +249,15 @@ def evaluate_run(run_dir: Path) -> dict[str, Any]:
             for a, b in zip(lifecycle, lifecycle[1:], strict=False)
             if a["event_type"] == "rtu_stopping" and b["event_type"] == "rtu_stopped"
         ]
-        missing = p1_counts - terminal_counts
+        callback_comparison = evidence.comparison(wire, callbacks)
         lifecycle_controls = []
         for row in p1["apdus"]:
             key = ("rtu_send" if row["src_ip"] == address else "rtu_receive", row["data_hex"])
-            if missing[key] and endpoint_stop_control(row, address, stop_windows):
-                missing[key] -= 1
+            missing = evidence.value(wire, key) - evidence.value(callbacks, key)
+            if missing > evidence.value(allowed, key) and endpoint_stop_control(
+                row, address, stop_windows
+            ):
+                evidence.count(allowed, key)
                 lifecycle_controls.append(
                     {
                         "packet_index": row["packet_index"],
@@ -251,10 +266,12 @@ def evaluate_run(run_dir: Path) -> dict[str, Any]:
                     }
                 )
         endpoint_evidence[station.station_id] = {
-            "p0_apdus": len(station_p0),
+            "p0_apdus": correspondence["left"],
             "p1_apdus": len(p1["apdus"]),
             "same_bytes": same,
-            "terminal_callback_match": not +missing and not +(terminal_counts - p1_counts),
+            "terminal_callback_match": callback_comparison["missing"] == len(lifecycle_controls)
+            and callback_comparison["extra"] == 0,
+            "terminal_callback_comparison": callback_comparison,
             "lifecycle_transport_controls": lifecycle_controls,
             "incomplete_bytes": p1["incomplete_byte_count"],
         }
@@ -281,35 +298,24 @@ def evaluate_run(run_dir: Path) -> dict[str, Any]:
             if isinstance(power_config, V03Config) and power_config.dispatch_tasks
             else expected_commands
         )
-        observations = [r for r in master if r.get("station_id") == station.station_id]
+        observations = master.for_station(station.station_id, include_context=False)
         seen = {r["ioa"] for r in observations if r["event_type"] == "master_observed_point"}
         gi = {r["cot"] for r in parsed if r["type_id"] == 100 and r["ca"] == station.common_address}
         commands = [r for r in observations if r["event_type"] == "master_command_sent"]
         accepted = [
             r
-            for r in terminal
-            if r["event_type"] == "terminal_command_accepted"
-            and r["station_id"] == station.station_id
+            for r in terminal.for_station(station.station_id, include_context=False).for_types(
+                "terminal_command_accepted"
+            )
         ]
-        physical_states = sorted(
-            (
-                s
-                for s in states
-                if s.get("source") == "pvlib_pvwatts_inverter_v02"
-                and s["station_id"] == station.station_id
-            ),
-            key=lambda s: s["model_mono_ns"],
-        )
-        physical_times = [s["model_mono_ns"] for s in physical_states]
 
         def reachable_power(
             target: float,
             row: dict[str, Any],
-            physical_times: list[int] = physical_times,
-            physical_states: list[dict[str, Any]] = physical_states,
+            station_id: str = station.station_id,
         ) -> float | None:
-            index = bisect_right(physical_times, row["ts_mono_ns"]) - 1
-            return min(target, physical_states[index]["p_avail_kw"]) if index >= 0 else None
+            state = evidence.prior_physical(station_id, row["ts_mono_ns"])
+            return min(target, state["p_avail_kw"]) if state is not None else None
 
         targets = audit_commands(
             master,
@@ -348,12 +354,16 @@ def evaluate_run(run_dir: Path) -> dict[str, Any]:
             else "fixed_available_power_ramp_test_only",
         },
     )
-    ids = [r["event_id"] for r in [*master, *terminal, *states, *raw_master_records]]
+    for row in chain(master, terminal, states, raw_master_records):
+        evidence.count("event_ids", (row["event_id"],))
+    event_count, unique_count = evidence.work.execute(
+        "SELECT coalesce(sum(n),0),count(*) FROM counts WHERE kind='event_ids'"
+    ).fetchone()
     check(
         "event_identity_and_causality",
-        len(ids) == len(set(ids))
+        event_count == unique_count
         and all(r["available_at"] == r["ts_event_utc_ns"] for r in master),
-        {"events": len(ids)},
+        {"events": event_count},
     )
     start = [r["ts_mono_ns"] for r in master if r["event_type"] == "master_business_started"]
     end = [r["ts_mono_ns"] for r in master if r["event_type"] == "master_business_finished"]
@@ -383,15 +393,18 @@ def evaluate_run(run_dir: Path) -> dict[str, Any]:
         recovery = [
             r for r in master if r["event_type"] == "master_recovery_interrogation" and r["success"]
         ]
-        restored = [
-            r
-            for r in master
-            if r["event_type"] == "master_observed_point"
-            and r.get("ioa") == 1001
-            and r["station_id"] == event.station_id
-            and resumed
-            and r["ts_event_utc_ns"] > resumed[0]["ts_event_utc_ns"]
-        ]
+        restored = next(
+            (
+                r
+                for r in master.for_station(event.station_id, include_context=False).for_types(
+                    "master_observed_point"
+                )
+                if r.get("ioa") == 1001
+                and resumed
+                and r["ts_event_utc_ns"] > resumed[0]["ts_event_utc_ns"]
+            ),
+            None,
+        )
         legal = bool(
             plans
             and suspended

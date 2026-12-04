@@ -1,0 +1,556 @@
+{
+  "version": "v11-station-planning-v1",
+  "scope": "offline_physical_forecast_not_actual_execution",
+  "input_hashes": {
+    "plan": "a81ccfbb129c1eaddaa64224248be04eb542b21b7828594eb0133c7d0bf15e8b",
+    "weather": "72a8d6275ef89029b6b34e73d0cc68708ee749eef69dcf59abe65d0fe13346bd",
+    "source": "9f808c93622077484be18d37f4c1b16e494aefc6248af531689741721de37ef0",
+    "source_member/raw.json": "26a9ae13e88950d37b62c8e0860511eb8dc7eb75dd1807d1052abf8cb095b21f",
+    "source_member/api.html": "215f4dfc6ce964310a5827560afc2d3da42e6e94e74e18afab49a6a50699a7a4",
+    "source_member/referencing.html": "796cb718b7929bde0de67496954d4761e8af4b517d5d9e0dba7fecd6856abf3a",
+    "source_member/policy.html": "cd555f149ba08f1c719a426ec607c3acb881ccc94541d54160ee3a0c53829ac1"
+  },
+  "source_start": "2024-06-14T03:00:00+00:00",
+  "physical_sampling_s": 1,
+  "batch_size": 512,
+  "cloud_origin_reset_at_midnight": false,
+  "stations": [
+    {
+      "station_id": "PV01",
+      "sample_count": 962,
+      "feasible_availability_intervals_s": [
+        [
+          0,
+          182
+        ],
+        [
+          321,
+          585
+        ],
+        [
+          873,
+          962
+        ]
+      ],
+      "availability_seconds": 535,
+      "control_state_chain": [
+        {
+          "schedule_id": "prefix_control_0",
+          "at_s": 15,
+          "fault_event_id": null,
+          "physical_assessment": {
+            "passed": false,
+            "checks": {
+              "available_power": true,
+              "power_change": false,
+              "target_bounds": true,
+              "device_available": true,
+              "no_pending_command": true,
+              "feedback_deadline": true
+            },
+            "target_kw": 10.0,
+            "executable_target_kw": 10.0,
+            "expected_change_kw": 5.2986041573751095,
+            "expected_execution_deadline_ms": 10000,
+            "fallback_execution_deadline_ms": 11667,
+            "before": {
+              "station_id": "PV01",
+              "at_s": 15,
+              "accepted_target_kw": 30.0,
+              "expected_actual_kw": 15.29860415737511,
+              "available_kw": 15.29860415737511,
+              "executable_target_kw": 15.29860415737511,
+              "ramp_remaining_kw": 0.0,
+              "ramp_remaining_s": 0.0,
+              "enabled": true,
+              "connected": true,
+              "faulted": false,
+              "device_available": true,
+              "pending_command": null,
+              "transaction_reserved_until_s": 0,
+              "last_acceptance": null
+            },
+            "scope": "offline_forecast_not_runtime_evidence"
+          },
+          "no_unassociated_fault_overlap": true,
+          "no_maintenance_overlap": true,
+          "eligible_normal_control": false,
+          "expected_accepted": true,
+          "expected_accept_s": 15,
+          "acceptance_forecast_confirmed": true,
+          "after": {
+            "station_id": "PV01",
+            "at_s": 15,
+            "accepted_target_kw": 10.0,
+            "expected_actual_kw": 15.29860415737511,
+            "available_kw": 15.29860415737511,
+            "executable_target_kw": 10.0,
+            "ramp_remaining_kw": -5.2986041573751095,
+            "ramp_remaining_s": 1.7662013857917032,
+            "enabled": true,
+            "connected": true,
+            "faulted": false,
+            "device_available": true,
+            "pending_command": null,
+            "transaction_reserved_until_s": 75,
+            "last_acceptance": {
+              "schedule_id": "prefix_control_0",
+              "at_s": 15,
+              "accepted": true
+            }
+          }
+        },
+        {
+          "schedule_id": "prefix_control_1",
+          "at_s": 80,
+          "fault_event_id": null,
+          "physical_assessment": {
+            "passed": false,
+            "checks": {
+              "available_power": true,
+              "power_change": false,
+              "target_bounds": true,
+              "device_available": true,
+              "no_pending_command": true,
+              "feedback_deadline": true
+            },
+            "target_kw": 30.0,
+            "executable_target_kw": 15.308730752889458,
+            "expected_change_kw": 5.308730752889458,
+            "expected_execution_deadline_ms": 11667,
+            "fallback_execution_deadline_ms": 15000,
+            "before": {
+              "station_id": "PV01",
+              "at_s": 80,
+              "accepted_target_kw": 10.0,
+              "expected_actual_kw": 10.0,
+              "available_kw": 15.308730752889458,
+              "executable_target_kw": 10.0,
+              "ramp_remaining_kw": 0.0,
+              "ramp_remaining_s": 0.0,
+              "enabled": true,
+              "connected": true,
+              "faulted": false,
+              "device_available": true,
+              "pending_command": null,
+              "transaction_reserved_until_s": 75,
+              "last_acceptance": {
+                "schedule_id": "prefix_control_0",
+                "at_s": 15,
+                "accepted": true
+              }
+            },
+            "scope": "offline_forecast_not_runtime_evidence"
+          },
+          "no_unassociated_fault_overlap": true,
+          "no_maintenance_overlap": true,
+          "eligible_normal_control": false,
+          "expected_accepted": true,
+          "expected_accept_s": 80,
+          "acceptance_forecast_confirmed": true,
+          "after": {
+            "station_id": "PV01",
+            "at_s": 80,
+            "accepted_target_kw": 30.0,
+            "expected_actual_kw": 10.0,
+            "available_kw": 15.308730752889458,
+            "executable_target_kw": 15.308730752889458,
+            "ramp_remaining_kw": 5.308730752889458,
+            "ramp_remaining_s": 1.7695769176298193,
+            "enabled": true,
+            "connected": true,
+            "faulted": false,
+            "device_available": true,
+            "pending_command": null,
+            "transaction_reserved_until_s": 140,
+            "last_acceptance": {
+              "schedule_id": "prefix_control_1",
+              "at_s": 80,
+              "accepted": true
+            }
+          }
+        }
+      ],
+      "associated_controls_passed": true,
+      "eligible_normal_control_count": 0,
+      "normal_predicted_rejection_count": 0,
+      "final_state": {
+        "station_id": "PV01",
+        "at_s": 961,
+        "accepted_target_kw": 30.0,
+        "expected_actual_kw": 14.506998219488342,
+        "available_kw": 14.506998219488342,
+        "executable_target_kw": 14.506998219488342,
+        "ramp_remaining_kw": 0.0,
+        "ramp_remaining_s": 0.0,
+        "enabled": true,
+        "connected": true,
+        "faulted": false,
+        "device_available": true,
+        "pending_command": null,
+        "transaction_reserved_until_s": 140,
+        "last_acceptance": {
+          "schedule_id": "prefix_control_1",
+          "at_s": 80,
+          "accepted": true
+        }
+      }
+    },
+    {
+      "station_id": "PV02",
+      "sample_count": 962,
+      "feasible_availability_intervals_s": [
+        [
+          0,
+          609
+        ],
+        [
+          768,
+          962
+        ]
+      ],
+      "availability_seconds": 803,
+      "control_state_chain": [
+        {
+          "schedule_id": "prefix_control_0",
+          "at_s": 15,
+          "fault_event_id": null,
+          "physical_assessment": {
+            "passed": false,
+            "checks": {
+              "available_power": true,
+              "power_change": false,
+              "target_bounds": true,
+              "device_available": true,
+              "no_pending_command": true,
+              "feedback_deadline": true
+            },
+            "target_kw": 30.0,
+            "executable_target_kw": 30.0,
+            "expected_change_kw": 11.203087735086314,
+            "expected_execution_deadline_ms": 12121,
+            "fallback_execution_deadline_ms": 18000,
+            "before": {
+              "station_id": "PV02",
+              "at_s": 15,
+              "accepted_target_kw": 100.0,
+              "expected_actual_kw": 41.203087735086314,
+              "available_kw": 41.203087735086314,
+              "executable_target_kw": 41.203087735086314,
+              "ramp_remaining_kw": 0.0,
+              "ramp_remaining_s": 0.0,
+              "enabled": true,
+              "connected": true,
+              "faulted": false,
+              "device_available": true,
+              "pending_command": null,
+              "transaction_reserved_until_s": 0,
+              "last_acceptance": null
+            },
+            "scope": "offline_forecast_not_runtime_evidence"
+          },
+          "no_unassociated_fault_overlap": true,
+          "no_maintenance_overlap": true,
+          "eligible_normal_control": false,
+          "expected_accepted": true,
+          "expected_accept_s": 15,
+          "acceptance_forecast_confirmed": true,
+          "after": {
+            "station_id": "PV02",
+            "at_s": 15,
+            "accepted_target_kw": 30.0,
+            "expected_actual_kw": 41.203087735086314,
+            "available_kw": 41.203087735086314,
+            "executable_target_kw": 30.0,
+            "ramp_remaining_kw": -11.203087735086314,
+            "ramp_remaining_s": 1.1203087735086315,
+            "enabled": true,
+            "connected": true,
+            "faulted": false,
+            "device_available": true,
+            "pending_command": null,
+            "transaction_reserved_until_s": 75,
+            "last_acceptance": {
+              "schedule_id": "prefix_control_0",
+              "at_s": 15,
+              "accepted": true
+            }
+          }
+        },
+        {
+          "schedule_id": "prefix_control_1",
+          "at_s": 80,
+          "fault_event_id": null,
+          "physical_assessment": {
+            "passed": false,
+            "checks": {
+              "available_power": true,
+              "power_change": false,
+              "target_bounds": true,
+              "device_available": true,
+              "no_pending_command": true,
+              "feedback_deadline": true
+            },
+            "target_kw": 100.0,
+            "executable_target_kw": 48.67814098799387,
+            "expected_change_kw": 18.67814098799387,
+            "expected_execution_deadline_ms": 18000,
+            "fallback_execution_deadline_ms": 21000,
+            "before": {
+              "station_id": "PV02",
+              "at_s": 80,
+              "accepted_target_kw": 30.0,
+              "expected_actual_kw": 30.0,
+              "available_kw": 48.67814098799387,
+              "executable_target_kw": 30.0,
+              "ramp_remaining_kw": 0.0,
+              "ramp_remaining_s": 0.0,
+              "enabled": true,
+              "connected": true,
+              "faulted": false,
+              "device_available": true,
+              "pending_command": null,
+              "transaction_reserved_until_s": 75,
+              "last_acceptance": {
+                "schedule_id": "prefix_control_0",
+                "at_s": 15,
+                "accepted": true
+              }
+            },
+            "scope": "offline_forecast_not_runtime_evidence"
+          },
+          "no_unassociated_fault_overlap": true,
+          "no_maintenance_overlap": true,
+          "eligible_normal_control": false,
+          "expected_accepted": true,
+          "expected_accept_s": 80,
+          "acceptance_forecast_confirmed": true,
+          "after": {
+            "station_id": "PV02",
+            "at_s": 80,
+            "accepted_target_kw": 100.0,
+            "expected_actual_kw": 30.0,
+            "available_kw": 48.67814098799387,
+            "executable_target_kw": 48.67814098799387,
+            "ramp_remaining_kw": 18.67814098799387,
+            "ramp_remaining_s": 1.867814098799387,
+            "enabled": true,
+            "connected": true,
+            "faulted": false,
+            "device_available": true,
+            "pending_command": null,
+            "transaction_reserved_until_s": 140,
+            "last_acceptance": {
+              "schedule_id": "prefix_control_1",
+              "at_s": 80,
+              "accepted": true
+            }
+          }
+        }
+      ],
+      "associated_controls_passed": true,
+      "eligible_normal_control_count": 0,
+      "normal_predicted_rejection_count": 0,
+      "final_state": {
+        "station_id": "PV02",
+        "at_s": 961,
+        "accepted_target_kw": 100.0,
+        "expected_actual_kw": 50.27537957163866,
+        "available_kw": 50.27537957163866,
+        "executable_target_kw": 50.27537957163866,
+        "ramp_remaining_kw": 0.0,
+        "ramp_remaining_s": 0.0,
+        "enabled": true,
+        "connected": true,
+        "faulted": false,
+        "device_available": true,
+        "pending_command": null,
+        "transaction_reserved_until_s": 140,
+        "last_acceptance": {
+          "schedule_id": "prefix_control_1",
+          "at_s": 80,
+          "accepted": true
+        }
+      }
+    },
+    {
+      "station_id": "PV03",
+      "sample_count": 962,
+      "feasible_availability_intervals_s": [
+        [
+          0,
+          962
+        ]
+      ],
+      "availability_seconds": 962,
+      "control_state_chain": [
+        {
+          "schedule_id": "prefix_control_0",
+          "at_s": 15,
+          "fault_event_id": null,
+          "physical_assessment": {
+            "passed": false,
+            "checks": {
+              "available_power": true,
+              "power_change": false,
+              "target_bounds": true,
+              "device_available": true,
+              "no_pending_command": true,
+              "feedback_deadline": true
+            },
+            "target_kw": 90.0,
+            "executable_target_kw": 90.0,
+            "expected_change_kw": 58.753579961189104,
+            "expected_execution_deadline_ms": 22959,
+            "fallback_execution_deadline_ms": 28000,
+            "before": {
+              "station_id": "PV03",
+              "at_s": 15,
+              "accepted_target_kw": 300.0,
+              "expected_actual_kw": 148.7535799611891,
+              "available_kw": 148.7535799611891,
+              "executable_target_kw": 148.7535799611891,
+              "ramp_remaining_kw": 0.0,
+              "ramp_remaining_s": 0.0,
+              "enabled": true,
+              "connected": true,
+              "faulted": false,
+              "device_available": true,
+              "pending_command": null,
+              "transaction_reserved_until_s": 0,
+              "last_acceptance": null
+            },
+            "scope": "offline_forecast_not_runtime_evidence"
+          },
+          "no_unassociated_fault_overlap": true,
+          "no_maintenance_overlap": true,
+          "eligible_normal_control": false,
+          "expected_accepted": true,
+          "expected_accept_s": 15,
+          "acceptance_forecast_confirmed": true,
+          "after": {
+            "station_id": "PV03",
+            "at_s": 15,
+            "accepted_target_kw": 90.0,
+            "expected_actual_kw": 148.7535799611891,
+            "available_kw": 148.7535799611891,
+            "executable_target_kw": 90.0,
+            "ramp_remaining_kw": -58.753579961189104,
+            "ramp_remaining_s": 1.9584526653729701,
+            "enabled": true,
+            "connected": true,
+            "faulted": false,
+            "device_available": true,
+            "pending_command": null,
+            "transaction_reserved_until_s": 75,
+            "last_acceptance": {
+              "schedule_id": "prefix_control_0",
+              "at_s": 15,
+              "accepted": true
+            }
+          }
+        },
+        {
+          "schedule_id": "prefix_control_1",
+          "at_s": 80,
+          "fault_event_id": null,
+          "physical_assessment": {
+            "passed": false,
+            "checks": {
+              "available_power": true,
+              "power_change": false,
+              "target_bounds": true,
+              "device_available": true,
+              "no_pending_command": true,
+              "feedback_deadline": true
+            },
+            "target_kw": 300.0,
+            "executable_target_kw": 148.85859315842154,
+            "expected_change_kw": 58.85859315842154,
+            "expected_execution_deadline_ms": 28000,
+            "fallback_execution_deadline_ms": 31000,
+            "before": {
+              "station_id": "PV03",
+              "at_s": 80,
+              "accepted_target_kw": 90.0,
+              "expected_actual_kw": 90.0,
+              "available_kw": 148.85859315842154,
+              "executable_target_kw": 90.0,
+              "ramp_remaining_kw": 0.0,
+              "ramp_remaining_s": 0.0,
+              "enabled": true,
+              "connected": true,
+              "faulted": false,
+              "device_available": true,
+              "pending_command": null,
+              "transaction_reserved_until_s": 75,
+              "last_acceptance": {
+                "schedule_id": "prefix_control_0",
+                "at_s": 15,
+                "accepted": true
+              }
+            },
+            "scope": "offline_forecast_not_runtime_evidence"
+          },
+          "no_unassociated_fault_overlap": true,
+          "no_maintenance_overlap": true,
+          "eligible_normal_control": false,
+          "expected_accepted": true,
+          "expected_accept_s": 80,
+          "acceptance_forecast_confirmed": true,
+          "after": {
+            "station_id": "PV03",
+            "at_s": 80,
+            "accepted_target_kw": 300.0,
+            "expected_actual_kw": 90.0,
+            "available_kw": 148.85859315842154,
+            "executable_target_kw": 148.85859315842154,
+            "ramp_remaining_kw": 58.85859315842154,
+            "ramp_remaining_s": 1.961953105280718,
+            "enabled": true,
+            "connected": true,
+            "faulted": false,
+            "device_available": true,
+            "pending_command": null,
+            "transaction_reserved_until_s": 140,
+            "last_acceptance": {
+              "schedule_id": "prefix_control_1",
+              "at_s": 80,
+              "accepted": true
+            }
+          }
+        }
+      ],
+      "associated_controls_passed": true,
+      "eligible_normal_control_count": 0,
+      "normal_predicted_rejection_count": 0,
+      "final_state": {
+        "station_id": "PV03",
+        "at_s": 961,
+        "accepted_target_kw": 300.0,
+        "expected_actual_kw": 150.05933132408626,
+        "available_kw": 150.05933132408626,
+        "executable_target_kw": 150.05933132408626,
+        "ramp_remaining_kw": 0.0,
+        "ramp_remaining_s": 0.0,
+        "enabled": true,
+        "connected": true,
+        "faulted": false,
+        "device_available": true,
+        "pending_command": null,
+        "transaction_reserved_until_s": 140,
+        "last_acceptance": {
+          "schedule_id": "prefix_control_1",
+          "at_s": 80,
+          "accepted": true
+        }
+      }
+    }
+  ],
+  "associated_controls_passed": true,
+  "production_freeze_allowed": false,
+  "engineering_gate_complete": false,
+  "outstanding": "quotas, source isolation, scheduling capacity and real protocol gates",
+  "code_version": "1a930e5f19f9b94614ab1df1ba674d5fab150ae2",
+  "code_dirty": false
+}

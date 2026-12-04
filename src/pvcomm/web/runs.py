@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import tempfile
 import threading
 import weakref
 from pathlib import Path
-from typing import Annotated, Any, Literal
+from typing import TYPE_CHECKING, Annotated, Any, Literal
 
 from pydantic import Field, PlainSerializer
 
@@ -17,6 +18,10 @@ from pvcomm.config.models import Contract
 from pvcomm.config.multisite import MultisiteProtocol
 from pvcomm.storage.jsonl import last_complete_record
 from pvcomm.web.observation_index import ObservationIndex
+
+if TYPE_CHECKING:
+    from pvcomm.web.cloud_replay import CloudReplay, CloudWindow, ComponentWindow
+
 
 Nanoseconds = Annotated[int, PlainSerializer(str, return_type=str, when_used="json")]
 
@@ -27,6 +32,16 @@ def curve_points(rows: list[dict[str, Any]], period_s: int, budget: int) -> list
     Preserve endpoints and source gaps. This is a UI projection, never an
     export or scientific feature. No future point contributes to a cursor.
     """
+    if any(r.get("quality_valid") is False for r in rows):
+        valid_rows = []
+        missing = False
+        for row in rows:
+            if row.get("quality_valid") is False:
+                missing = True
+            else:
+                valid_rows.append({**row, "quality_gap_before": missing})
+                missing = False
+        rows = valid_rows
     selected = set(range(len(rows)))
     if len(rows) > budget:
         selected = {0, len(rows) - 1}
@@ -39,7 +54,8 @@ def curve_points(rows: list[dict[str, Any]], period_s: int, budget: int) -> list
     for index in sorted(selected):
         row = rows[index]
         gap = any(
-            rows[i]["sim_elapsed_ms"] - rows[i - 1]["sim_elapsed_ms"] > period_s * 1500
+            rows[i].get("quality_gap_before", False)
+            or rows[i]["sim_elapsed_ms"] - rows[i - 1]["sim_elapsed_ms"] > period_s * 1500
             for i in range(previous + 1, index + 1)
         )
         result.append(
@@ -114,6 +130,10 @@ class DispatchView(Contract):
     stations: int
     positive_confirmations: int
     failed_transmissions: int
+    negative_confirmations: int = 0
+    confirmation_timeouts: int = 0
+    unavailable_commands: int = 0
+    excluded_stations: int = 0
 
 
 class EventView(Contract):
@@ -127,6 +147,8 @@ class EventView(Contract):
     action: str | None = None
     target_kw: float | None = None
     positive_confirmation: bool | None = None
+    outcome: str | None = None
+    quality_valid: bool | None = None
 
 
 class ProtocolView(Contract):
@@ -180,8 +202,9 @@ class ResourceView(Contract):
 
 
 class RunRepository:
-    def __init__(self, root: Path) -> None:
+    def __init__(self, root: Path, trial_root: Path | None = None) -> None:
         self.root = root.resolve()
+        self.trial_root = trial_root.resolve() if trial_root else None
         self._cache = tempfile.TemporaryDirectory(prefix="pvcomm-m2-index-")
         self._indexes: dict[str, ObservationIndex] = {}
         self._lock = threading.Lock()
@@ -197,25 +220,75 @@ class RunRepository:
         cache.cleanup()
 
     def _directories(self) -> dict[str, Path]:
-        if not self.root.is_dir():
+        return {**self._root_directories(self.root), **self._trial_directories()}
+
+    @staticmethod
+    def _root_directories(root: Path) -> dict[str, Path]:
+        if not root.is_dir():
+            return {}
+        result: dict[str, Path] = {}
+        for folder, directories, files in os.walk(root, followlinks=False):
+            path = Path(folder)
+            directories[:] = [
+                name
+                for name in directories
+                if name
+                not in {
+                    "raw",
+                    "parsed",
+                    "truth",
+                    "observed",
+                    "qc",
+                    "labels",
+                    ".git",
+                    "node_modules",
+                    "sources",
+                    ".venv",
+                    ".venv-wsl",
+                }
+                and not (path / name).is_symlink()
+            ]
+            if "manifest.json" not in files or not path.resolve().is_relative_to(root):
+                continue
+            manifest = json.loads((path / "manifest.json").read_bytes())
+            if manifest.get("capture_topology") != "isolated_master_P0_and_RTU_P1":
+                continue
+            directories.clear()
+            captures = manifest.get("captures", [])
+            if "retirement.json" in files or (
+                captures and not any((path / capture["path"]).is_file() for capture in captures)
+            ):
+                continue
+            key = hashlib.sha256(path.name.encode()).hexdigest()[:16]
+            if key in result and result[key] != path:
+                raise ValueError("duplicate run identity in configured evidence root")
+            result[key] = path
+        return result
+
+    def _trial_directories(self) -> dict[str, Path]:
+        if self.trial_root is None:
             return {}
         return {
-            hashlib.sha256(path.name.encode()).hexdigest()[:16]: path
-            for path in self.root.iterdir()
-            if path.is_dir()
-            and not path.is_symlink()
-            and path.resolve().parent == self.root
-            and (path / "manifest.json").is_file()
+            key: path
+            for key, path in self._root_directories(self.trial_root).items()
+            if json.loads((path / "manifest.json").read_bytes()).get("status") == "completed"
         }
 
     def _safe_file(self, path: Path) -> Path:
-        if not path.resolve().is_relative_to(self.root):
+        roots = [self.root] + ([self.trial_root] if self.trial_root else [])
+        if not any(path.resolve().is_relative_to(root) for root in roots):
             raise ValueError("evidence path escapes the configured root")
         return path
 
-    def list_runs(self) -> RunList:
+    def list_runs(self, include_trials: bool = False) -> RunList:
         runs = []
         for key, path in sorted(self._directories().items()):
+            if (
+                not include_trials
+                and self.trial_root is not None
+                and path.is_relative_to(self.trial_root)
+            ):
+                continue
             manifest = json.loads(
                 self._safe_file(path / "manifest.json").read_text(encoding="utf-8")
             )
@@ -227,6 +300,43 @@ class RunRepository:
     def snapshot(self, key: str, at_ns: int | None) -> RunSnapshot:
         with self._lock:
             return self._snapshot(key, at_ns)
+
+    def cloud_replay(self, key: str, at_ns: int | None) -> CloudReplay:
+        from pvcomm.web.cloud_replay import cloud_replay
+
+        with self._lock:
+            snapshot = self._snapshot(key, at_ns)
+            root, _ = self._indexed(key)
+            return cloud_replay(root, snapshot)
+
+    def cloud_window(self, key: str, start_s: float, span_s: float) -> CloudWindow:
+        from pvcomm.web.cloud_replay import cloud_window
+
+        with self._lock:
+            snapshot = self._snapshot(key, None)
+            root, index = self._indexed(key)
+            return cloud_window(root, snapshot, index, start_s, span_s)
+
+    def component_window(
+        self, key: str, station: str, start_s: float, span_s: float
+    ) -> ComponentWindow:
+        from pvcomm.web.cloud_replay import component_window
+
+        with self._lock:
+            snapshot = self._snapshot(key, None)
+            root, _ = self._indexed(key)
+            return component_window(root, snapshot, station, start_s, span_s)
+
+    def cloud_overview(self, key: str) -> CloudWindow:
+        from pvcomm.web.cloud_replay import cloud_window
+
+        with self._lock:
+            snapshot = self._snapshot(key, None)
+            root, index = self._indexed(key)
+            result = cloud_window(root, snapshot, index, 0, 3600)
+            if result.duration_s > 3600:
+                raise ValueError("full cloud overview limited to one-hour research runs")
+            return result
 
     def event_page(
         self, key: str, at_ns: int, before: tuple[int, str] | None, limit: int
@@ -333,15 +443,20 @@ class RunRepository:
                     y_m=getattr(station, "y_m", None),
                     power_fresh=bool(
                         power
+                        and power[-1].get("quality_valid") is not False
                         and cursor - power[-1]["available_at"]
                         <= (2 * station.telemetry_period_s + 1) * 1_000_000_000
                         and state
                         and state[-1] == "OPEN"
                     ),
                     connection_state=state[-1] if state else None,
-                    latest_power_kw=power[-1]["value"] if power else None,
+                    latest_power_kw=power[-1]["value"]
+                    if power and power[-1].get("quality_valid") is not False
+                    else None,
                     power_available_at=power[-1]["available_at"] if power else None,
-                    device_running=bool(device_status[-1]["value"]) if device_status else None,
+                    device_running=bool(device_status[-1]["value"])
+                    if device_status and device_status[-1].get("quality_valid") is not False
+                    else None,
                     device_status_available_at=(
                         device_status[-1]["available_at"] if device_status else None
                     ),
@@ -412,9 +527,29 @@ class RunRepository:
                 ),
                 failed_transmissions=sum(
                     e.get("dispatch_id") == r["dispatch_id"]
+                    and (
+                        e.get("outcome") not in (None, "accepted")
+                        or e.get("positive_confirmation") is False
+                    )
+                    for e in responses
+                ),
+                negative_confirmations=sum(
+                    e.get("dispatch_id") == r["dispatch_id"]
                     and e.get("positive_confirmation") is False
                     for e in responses
                 ),
+                confirmation_timeouts=sum(
+                    e.get("dispatch_id") == r["dispatch_id"]
+                    and e.get("outcome") == "confirmation_timeout"
+                    for e in responses
+                ),
+                unavailable_commands=sum(
+                    e.get("dispatch_id") == r["dispatch_id"]
+                    and e.get("outcome")
+                    in ("connection_unavailable", "connection_lost", "session_quarantined")
+                    for e in responses
+                ),
+                excluded_stations=len(r.get("excluded_observations", {})),
             )
             for r in index.rows(cursor, kind="master_dispatch_allocated", limit=30)
         ]

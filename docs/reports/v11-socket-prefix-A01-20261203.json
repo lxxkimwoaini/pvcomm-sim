@@ -1,0 +1,108 @@
+{
+  "passed": true,
+  "complete_call_projection_equal": true,
+  "calls": 2148,
+  "full_payloads_removed": 1864,
+  "source_bytes": 3640752,
+  "projected_bytes": 3543960,
+  "A01_audit_equal": true,
+  "A01_full_audit": {
+    "passed": true,
+    "resolved": [
+      {
+        "raw_event_id": "_master-master_raw-000002026",
+        "send": {
+          "role": "master",
+          "ts_utc_ns": 1796105306224699000,
+          "operation": "sendto",
+          "fd": 8,
+          "socket": "10.204.1.1:37872->10.204.1.2:2404",
+          "evidence_ref": "truth/socket_audit/master.55142:66",
+          "data_hex": "680443000000",
+          "size": 6,
+          "returned": 6,
+          "error": null
+        },
+        "disconnected": {
+          "role": "master",
+          "ts_utc_ns": 1796105306680215000,
+          "operation": "shutdown",
+          "fd": 8,
+          "socket": "10.204.1.1:37872->10.204.1.2:2404",
+          "evidence_ref": "truth/socket_audit/master.55142:67",
+          "returned": -1,
+          "error": "ENOTCONN"
+        },
+        "closed": {
+          "role": "master",
+          "ts_utc_ns": 1796105306680254000,
+          "operation": "close",
+          "fd": 8,
+          "socket": "10.204.1.1:37872->10.204.1.2:2404",
+          "evidence_ref": "truth/socket_audit/master.55142:68",
+          "returned": 0,
+          "error": null
+        },
+        "classification": "kernel_accepted_TESTFR_attempt_not_observed_on_interface"
+      }
+    ],
+    "count": 1,
+    "syscall_count": 2148,
+    "scope": "A01_TESTFR_only_not_application_or_received_frames"
+  },
+  "A01_prefix_audit": {
+    "passed": true,
+    "resolved": [
+      {
+        "raw_event_id": "_master-master_raw-000002026",
+        "send": {
+          "role": "master",
+          "ts_utc_ns": 1796105306224699000,
+          "operation": "sendto",
+          "fd": 8,
+          "socket": "10.204.1.1:37872->10.204.1.2:2404",
+          "evidence_ref": "truth/socket_audit/master.55142:66",
+          "data_hex": "680443000000",
+          "size": 6,
+          "payload_complete": true,
+          "payload_prefix_hex": "680443000000",
+          "returned": 6,
+          "error": null
+        },
+        "disconnected": {
+          "role": "master",
+          "ts_utc_ns": 1796105306680215000,
+          "operation": "shutdown",
+          "fd": 8,
+          "socket": "10.204.1.1:37872->10.204.1.2:2404",
+          "evidence_ref": "truth/socket_audit/master.55142:67",
+          "returned": -1,
+          "error": "ENOTCONN"
+        },
+        "closed": {
+          "role": "master",
+          "ts_utc_ns": 1796105306680254000,
+          "operation": "close",
+          "fd": 8,
+          "socket": "10.204.1.1:37872->10.204.1.2:2404",
+          "evidence_ref": "truth/socket_audit/master.55142:68",
+          "returned": 0,
+          "error": null
+        },
+        "classification": "kernel_accepted_TESTFR_attempt_not_observed_on_interface"
+      }
+    ],
+    "count": 1,
+    "syscall_count": 2148,
+    "scope": "A01_TESTFR_only_not_application_or_received_frames"
+  },
+  "source_manifest_sha256": "c4054c7623efed781259c6a029312b853c8fb757f8d9b3f3acec66c6f2c32d83",
+  "projection_manifest_sha256": "e548a17a8535f09dd821ee115bb059418717683463d338af2a48c01574338ce6",
+  "scope": "derived_prefix_projection_of_real_source_not_new_collection",
+  "live_bounded_collection": false,
+  "engineering_gate_complete": false,
+  "stress_168h": false,
+  "formal_release_eligible": false,
+  "code_version": "bfa0a90a7aff9ed486d5fc3a3e3b7e5e904419f8",
+  "code_dirty": false
+}
