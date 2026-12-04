@@ -4,6 +4,7 @@ import copy
 import json
 import sqlite3
 import tempfile
+from bisect import bisect_right
 from collections.abc import Generator, Iterator, Sequence
 from contextlib import closing
 from pathlib import Path
@@ -21,6 +22,27 @@ from pvcomm.qc.v01 import _iter_raw_messages
 from pvcomm.storage.parquet import iter_jsonl
 
 
+def _session_starts(root: Path) -> dict[str, list[int]]:
+    """Successful TCP opens belong to their preceding connection attempt.
+
+    OPEN_MUTED can follow the first wire bytes, so use the recorded attempt
+    start, not the later OPEN notification, to separate callback sessions.
+    Failed attempts never create a session that could consume another's bytes.
+    """
+    pending: dict[str, int] = {}
+    starts: dict[str, list[int]] = {}
+    for row in iter_jsonl(sorted((root / "observed").glob("master_events*.jsonl"))):
+        if row.get("event_type") != "master_connection_state":
+            continue
+        station = row["station_id"]
+        if row["state"] == "CLOSED_AWAIT_OPEN":
+            pending[station] = row["ts_event_utc_ns"]
+        elif row["state"] == "OPEN_MUTED" and (station in pending or station not in starts):
+            start = pending.pop(station, row["ts_event_utc_ns"])
+            starts.setdefault(station, []).append(start)
+    return {station: sorted(values)[1:] for station, values in starts.items()}
+
+
 def unmatched_callbacks(
     root: Path,
     manifest: dict[str, Any],
@@ -34,6 +56,7 @@ def unmatched_callbacks(
     if [s["address"] for s in stations] != addresses:
         raise ValueError("A01 callback station addresses disagree")
     by_address = {address: s["station_id"] for address, s in zip(addresses, stations, strict=True)}
+    sessions = _session_starts(root)
     with (
         tempfile.TemporaryDirectory(prefix=".a01-callbacks-", dir=root) as temporary,
         closing(sqlite3.connect(Path(temporary) / "callbacks.sqlite")) as db,
@@ -52,7 +75,8 @@ def unmatched_callbacks(
         for row in _iter_raw_messages(iter_jsonl(paths)):
             if row.get("run_id") != manifest["run_id"]:
                 raise ValueError("cross-run A01 callback")
-            key = json.dumps((row["station_id"], row["direction"], row["data_hex"]))
+            epoch = bisect_right(sessions.get(row["station_id"], []), row["ts_event_utc_ns"])
+            key = json.dumps((row["station_id"], row["direction"], epoch, row["data_hex"]))
             db.execute(
                 "INSERT INTO callbacks(key,mono_ns,utc_ns,event_id) VALUES(?,?,?,?)",
                 (key, row["ts_mono_ns"], row["ts_event_utc_ns"], row["event_id"]),
@@ -68,18 +92,25 @@ def unmatched_callbacks(
                     ("master_receive" if row["src_ip"] in by_address else "master_send")
                     if terminal_number is None
                     else ("rtu_send" if row["src_ip"] in by_address else "rtu_receive"),
+                    bisect_right(sessions.get(station, []), row.get("available_at", 0)),
                     row["data_hex"],
                 )
             )
-            if terminal_number is None:
+            raw = bytes.fromhex(row["data_hex"])
+            repeated_u = (
+                raw[2] & 3 == 3
+                and db.execute("SELECT count(*) FROM callbacks WHERE key=?", (key,)).fetchone()[0]
+                > 1
+            )
+            if not repeated_u:
                 db.execute(
                     "DELETE FROM callbacks WHERE ordinal=(SELECT ordinal FROM callbacks "
                     "WHERE key=? ORDER BY mono_ns,ordinal LIMIT 1)",
                     (key,),
                 )
             else:
-                # Equal U frames recur. Match their actual time, never shift a
-                # lost early attempt onto a later successful transmission.
+                # Only repeated U frames need time disambiguation. Ordinary
+                # frames can wait behind TCP queues for much longer than 100ms.
                 timestamp = row["available_at"]
                 db.execute(
                     "DELETE FROM callbacks WHERE ordinal=(SELECT ordinal FROM callbacks "
@@ -90,7 +121,7 @@ def unmatched_callbacks(
         cursor = db.execute("SELECT key,utc_ns,event_id FROM callbacks ORDER BY mono_ns,ordinal")
         try:
             for key, timestamp, identity in cursor:
-                station, direction, data = json.loads(key)
+                station, direction, _epoch, data = json.loads(key)
                 yield dict(
                     station_id=station,
                     direction=direction,

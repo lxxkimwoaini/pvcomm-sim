@@ -161,7 +161,10 @@ def generated_callbacks(root: Path) -> tuple[dict[str, Any], list[dict[str, Any]
                 + "\n"
             )
     wire = [
-        dict(src_ip="10.204.1.1", dst_ip="10.204.1.2", data_hex="680443000000") for _ in range(1040)
+        dict(
+            src_ip="10.204.1.1", dst_ip="10.204.1.2", data_hex="680443000000", available_at=i + 1000
+        )
+        for i in range(1040)
     ]
     return dict(run_id="fixture", network=dict(addresses=["10.204.1.2"])), wire
 
@@ -260,6 +263,84 @@ def test_repeated_terminal_u_frames_match_actual_time_not_fifo(tmp_path: Path) -
     assert [
         r["event_id"] for r in unmatched_callbacks(tmp_path, manifest, wire, terminal_number=1)
     ] == ["u1"]
+
+
+@pytest.mark.parametrize("delay_ms", [126, 984, 2024])
+def test_terminal_i_frames_survive_tcp_queue_delay_and_preserve_fifo(
+    tmp_path: Path, delay_ms: int
+) -> None:
+    manifest, _ = generated_callbacks(tmp_path)
+    (tmp_path / "truth").mkdir()
+    raw = "680e1400020064010700010000000014"
+    rows = [
+        dict(
+            run_id="fixture",
+            event_id=f"i{i}",
+            station_id="PV01",
+            direction=direction,
+            data_hex=raw,
+            ts_mono_ns=i,
+            ts_event_utc_ns=i * 10**9,
+        )
+        for i, direction in [(1, "rtu_send"), (2, "rtu_send"), (3, "rtu_receive")]
+    ]
+    (tmp_path / "truth/terminal_apdu_events_rtu1.jsonl").write_text(
+        "\n".join(json.dumps(r) for r in rows) + "\n"
+    )
+    wire = [
+        dict(
+            src_ip="10.204.1.2",
+            dst_ip="10.204.1.1",
+            data_hex=raw,
+            available_at=10**9 + delay_ms * 10**6,
+        )
+    ]
+    assert [
+        r["event_id"] for r in unmatched_callbacks(tmp_path, manifest, wire, terminal_number=1)
+    ] == ["i2", "i3"]
+    assert not list(tmp_path.glob(".a01-callbacks-*"))
+
+
+def test_equal_terminal_bytes_cannot_match_a_different_tcp_session(tmp_path: Path) -> None:
+    manifest, _ = generated_callbacks(tmp_path)
+    (tmp_path / "truth").mkdir()
+    raw = "680e1400020064010700010000000014"
+    rows = [
+        dict(
+            run_id="fixture",
+            event_id=f"session{i}",
+            station_id="PV01",
+            direction="rtu_send",
+            data_hex=raw,
+            ts_mono_ns=t,
+            ts_event_utc_ns=t,
+        )
+        for i, t in [(1, 10**9), (2, 4 * 10**9)]
+    ]
+    (tmp_path / "truth/terminal_apdu_events_rtu1.jsonl").write_text(
+        "\n".join(json.dumps(r) for r in rows) + "\n"
+    )
+    states = [
+        dict(
+            event_type="master_connection_state",
+            station_id="PV01",
+            state=s,
+            ts_event_utc_ns=t * 10**9,
+        )
+        for t, s in [
+            (0, "OPEN_MUTED"),
+            (2, "CLOSED_AWAIT_OPEN"),
+            (3, "OPEN_MUTED"),
+            (5, "OPEN_MUTED"),
+        ]
+    ]
+    (tmp_path / "observed/master_events_master.jsonl").write_text(
+        "\n".join(json.dumps(r) for r in states) + "\n"
+    )
+    wire = [dict(src_ip="10.204.1.2", dst_ip="10.204.1.1", data_hex=raw, available_at=6 * 10**9)]
+    assert [
+        r["event_id"] for r in unmatched_callbacks(tmp_path, manifest, wire, terminal_number=1)
+    ] == ["session1"]
 
 
 @pytest.mark.parametrize("problem", [None, "proof", "count", "exception", "healthy_callback"])

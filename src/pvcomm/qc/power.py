@@ -80,7 +80,7 @@ def evaluate_power(
                             location=location,
                         )
             evidence.freeze()
-            return _evaluate_power(
+            report = _evaluate_power(
                 root,
                 EvidenceRows(evidence, 0),
                 EvidenceRows(evidence, 1, order_by="mono_ns"),
@@ -88,20 +88,29 @@ def evaluate_power(
                 vectorized=vectorized,
                 diagnostic_sink=diagnostic_sink,
             )
-    rows = [
-        r
-        for r in read_jsonl(list((root / "truth").glob("electrical_state*.jsonl")))
-        if r.get("source") in POWER_STATE_SOURCES
-    ]
-    terminal = read_jsonl(list((root / "truth").glob("terminal_events*.jsonl")))
-    return _evaluate_power(
-        root,
-        rows,
-        terminal,
-        require_normal_business=require_normal_business,
-        vectorized=vectorized,
-        diagnostic_sink=diagnostic_sink,
+    else:
+        rows = [
+            r
+            for r in read_jsonl(list((root / "truth").glob("electrical_state*.jsonl")))
+            if r.get("source") in POWER_STATE_SOURCES
+        ]
+        terminal = read_jsonl(list((root / "truth").glob("terminal_events*.jsonl")))
+        report = _evaluate_power(
+            root,
+            rows,
+            terminal,
+            require_normal_business=require_normal_business,
+            vectorized=vectorized,
+            diagnostic_sink=diagnostic_sink,
+        )
+    # Physical rows are no longer needed. Its context has closed the database
+    # and removed the disposable index before protocol QC creates its own.
+    protocol = evaluate_run(root)
+    report["checks"]["independent_protocol_evidence"] = dict(
+        passed=protocol["passed"], evidence=protocol
     )
+    report["passed"] = all(check["passed"] for check in report["checks"].values())
+    return report
 
 
 def _terminal_rows(rows: Sequence[dict[str, Any]], *types: str) -> Iterable[dict[str, Any]]:
@@ -487,8 +496,6 @@ def _evaluate_power(
         "Voltage [0.9,1.1]pu, thermal <=100%; engineering development limits. "
         "Failures are electrical, never communication labels; reverse flow is operating context.",
     )
-    protocol = evaluate_run(root)
-    check("independent_protocol_evidence", protocol["passed"], protocol)
     return {
         "qc_version": (
             "v11-power-stream-v1"
