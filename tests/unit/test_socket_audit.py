@@ -42,6 +42,7 @@ def fixture() -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
             "role": "master",
             "operation": "shutdown",
             "fd": 8,
+            "socket": "10.204.1.1:12345->10.204.1.2:2404",
             "returned": -1,
             "error": "ENOTCONN",
             "ts_utc_ns": 13_000_000_000,
@@ -51,6 +52,7 @@ def fixture() -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
             "role": "master",
             "operation": "close",
             "fd": 8,
+            "socket": "10.204.1.1:12345->10.204.1.2:2404",
             "returned": 0,
             "error": None,
             "ts_utc_ns": 13_010_000_000,
@@ -124,9 +126,9 @@ def manifest_fixture(root: Path) -> dict[str, Any]:
     text = (
         "12.000001 sendto(8<TCP:[10.204.1.1:12345->10.204.1.2:2404]>, "
         '"\\x68\\x04\\x43\\x00\\x00\\x00", 6, MSG_DONTWAIT|MSG_NOSIGNAL, NULL, 0) = 6\n'
-        "13.000000 shutdown(8<TCP:[321]>, SHUT_RDWR) = -1 ENOTCONN "
+        "13.000000 shutdown(8<TCP:[10.204.1.1:12345->10.204.1.2:2404]>, SHUT_RDWR) = -1 ENOTCONN "
         "(Transport endpoint is not connected)\n"
-        "13.010000 close(8<TCP:[321]>) = 0\n"
+        "13.010000 close(8<TCP:[10.204.1.1:12345->10.204.1.2:2404]>) = 0\n"
         "13.100000 +++ exited with 0 +++\n"
     )
     path = directory / "master.100"

@@ -13,10 +13,11 @@ from typing import Any
 from pvcomm.pipeline.longrun_evidence import LongRunEvidence
 from pvcomm.qc.fault_fragments import resolve_control_gap
 from pvcomm.qc.socket_audit import (
-    TESTFR_ACT,
     account_socket_quality,
+    configured_telemetry,
     iter_socket_calls,
     resolve_test_attempts,
+    transport_control,
 )
 from pvcomm.qc.v01 import _iter_raw_messages
 from pvcomm.storage.parquet import iter_jsonl
@@ -301,7 +302,11 @@ def audit_windowed_socket(
         call_count += 1
         if (
             row["role"] == "master"
-            and (row["operation"] != "sendto" or row["data_hex"] == TESTFR_ACT)
+            and (
+                row["operation"] != "sendto"
+                or row["data_hex"] is not None
+                and transport_control(bytes.fromhex(row["data_hex"]))
+            )
             and any(w["start_utc_ns"] <= row["ts_utc_ns"] < w["end_utc_ns"] for w in windows)
         ):
             calls.append(row)
@@ -313,7 +318,7 @@ def audit_windowed_socket(
     proof.update(
         syscall_count=call_count,
         actual_windows=windows,
-        scope="A01_TESTFR_only_not_application_or_received_frames",
+        scope="A01_sent_S_U_only_not_application_or_received_frames",
     )
     return proof
 
@@ -325,20 +330,14 @@ def resolve_terminal_attempts(
     address: str,
     common_address: int,
     windows: list[dict[str, Any]],
+    telemetry_points: dict[int, int],
 ) -> dict[str, Any]:
     """Prove individual kernel-accepted sends, never delivery or complete syscall payloads."""
     resolved: list[dict[str, Any]] = []
     used: set[str] = set()
     for row in extras:
         raw = bytes.fromhex(row["data_hex"])
-        telemetry = (
-            len(raw) == 20
-            and raw[0:2] == b"\x68\x12"
-            and not raw[2] & 1
-            and raw[6:10] == b"\x0d\x01\x01\x00"
-            and int.from_bytes(raw[10:12], "little") == common_address
-            and int.from_bytes(raw[12:15], "little") in (1001, 1002)
-        )
+        telemetry = configured_telemetry(raw, common_address, telemetry_points)
         own = [
             w
             for w in windows
@@ -353,6 +352,7 @@ def resolve_terminal_attempts(
             and c["evidence_ref"] not in used
             and c["socket"].startswith(f"{address}:2404->")
             and c["size"] == c["returned"] == len(raw)
+            and c.get("error") is None
             and (
                 c["data_hex"] == raw.hex()
                 or c.get("payload_complete") is False
@@ -362,7 +362,7 @@ def resolve_terminal_attempts(
         ]
         if (
             row["direction"] != "rtu_send"
-            or not (telemetry or raw.hex() == TESTFR_ACT)
+            or not (telemetry or transport_control(raw))
             or len(own) != 1
             or len(candidates) != 1
         ):
@@ -393,6 +393,7 @@ def resolve_terminal_attempts(
             window["start_utc_ns"] <= send["ts_utc_ns"] < window["end_utc_ns"]
             and closed
             and closed["returned"] == 0
+            and closed.get("error") is None
             and disconnected
             and disconnected["returned"] == -1
             and disconnected["ts_utc_ns"] < closed["ts_utc_ns"]
@@ -420,6 +421,19 @@ def resolve_terminal_attempts(
             )
         )
     return dict(passed=True, count=len(resolved), resolved=resolved)
+
+
+def station_telemetry_points(station: dict[str, Any]) -> dict[int, int]:
+    """Mirror the named runtime point table; command/Oracle IOAs are never admitted."""
+    table = station.get("point_table")
+    if table not in (None, "pvcomm-v02", "pvcomm-v03"):
+        raise ValueError("unknown configured telemetry point table")
+    ioas = [1001, 1002, 1003, 1006]
+    if table in ("pvcomm-v02", "pvcomm-v03"):
+        ioas.extend((1004, 1005, 1008))
+    if table == "pvcomm-v03":
+        ioas.extend((1009, 1010, 1011))
+    return {**dict.fromkeys(ioas, 13), 2001: 1}
 
 
 def audit_terminal_attempts(
@@ -456,6 +470,7 @@ def audit_terminal_attempts(
                 address,
                 configs[number - 1]["common_address"],
                 windows,
+                station_telemetry_points(configs[number - 1]),
             )
         finally:
             extras.close()

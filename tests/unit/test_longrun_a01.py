@@ -17,6 +17,7 @@ from pvcomm.qc.longrun_a01 import (
     account_a01_quality,
     resolve_terminal_attempts,
     resolve_windowed_tests,
+    station_telemetry_points,
     unmatched_callbacks,
     windowed_fragments,
 )
@@ -59,7 +60,7 @@ def test_repeated_testfr_and_reused_descriptor_stay_with_actual_event() -> None:
 @pytest.mark.parametrize(
     "problem", ["station", "boundary", "ambiguous", "repeat", "close", "socket", "I_frame"]
 )
-def test_cross_event_or_non_testfr_callbacks_cannot_be_accounted_as_a01(problem: str) -> None:
+def test_cross_event_or_unproven_callbacks_cannot_be_accounted_as_a01(problem: str) -> None:
     extras, calls = two_attempts()
     windows = [window(), window("later", start=30)]
     if problem == "station":
@@ -225,7 +226,15 @@ def test_terminal_attempt_requires_unique_send_and_exact_disconnected_socket(
         windows[0]["end_utc_ns"] = extras[0]["ts_event_utc_ns"]
     elif problem == "duplicate":
         calls.append(dict(calls[0], evidence_ref="ambiguous"))
-    proof = resolve_terminal_attempts(iter(extras), calls, "rtu1", "10.204.1.2", 1, windows)
+    proof = resolve_terminal_attempts(
+        iter(extras),
+        calls,
+        "rtu1",
+        "10.204.1.2",
+        1,
+        windows,
+        station_telemetry_points(dict(point_table="pvcomm-v03")),
+    )
     assert proof["passed"] is (problem is None)
     if proof["passed"]:
         assert proof["resolved"][0]["identity_basis"] == (
@@ -263,6 +272,153 @@ def test_repeated_terminal_u_frames_match_actual_time_not_fifo(tmp_path: Path) -
     assert [
         r["event_id"] for r in unmatched_callbacks(tmp_path, manifest, wire, terminal_number=1)
     ] == ["u1"]
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        "680401001a7e",
+        *(
+            f"6804{v}000000"
+            for v in (
+                "07",
+                "0b",
+                "13",
+                "23",
+                "43",
+                "83",
+            )
+        ),
+    ],
+)
+@pytest.mark.parametrize("terminal", [False, True])
+def test_sent_s_and_all_standard_u_controls_require_exact_socket_evidence(
+    data: str,
+    terminal: bool,
+) -> None:
+    extras, calls = fixture()
+    extras[0]["data_hex"] = calls[0]["data_hex"] = data
+    if terminal:
+        extras[0]["direction"] = "rtu_send"
+        for call in calls:
+            call.update(role="rtu1", socket="10.204.1.2:2404->10.204.1.1:12345")
+        proof = resolve_terminal_attempts(
+            iter(extras),
+            calls,
+            "rtu1",
+            "10.204.1.2",
+            1,
+            [window()],
+            {},
+        )
+    else:
+        proof = resolve_windowed_tests(iter(extras), calls, {"PV01": "10.204.1.2"}, [window()])
+    assert proof["passed"] and proof["count"] == 1
+
+
+@pytest.mark.parametrize("ioa", [1001, 1002, 1003, 1004, 1005, 1006, 1008, 1009, 1010, 1011, 2001])
+@pytest.mark.parametrize("problem", [None, "unconfigured", "wrong_type", "wrong_ca", "command"])
+def test_station_point_table_telemetry_keeps_asdu_type_and_common_address_boundary(
+    ioa: int,
+    problem: str | None,
+) -> None:
+    points = station_telemetry_points(dict(point_table="pvcomm-v03"))
+    kind = 1 if ioa == 2001 else 13
+    common_address = 2 if problem == "wrong_ca" else 1
+    if problem == "unconfigured":
+        points.pop(ioa)
+    elif problem == "wrong_type":
+        kind = 13 if kind == 1 else 1
+    elif problem == "command":
+        kind = 50
+    payload = b"\x01" if kind == 1 else b"\x00" * 5
+    asdu = bytes((kind, 1, 3, 0)) + common_address.to_bytes(2, "little")
+    asdu += ioa.to_bytes(3, "little") + payload
+    raw = (bytes((0x68, len(asdu) + 4)) + b"\x22\x7e\x24\x00" + asdu).hex()
+    extras, calls = fixture()
+    extras[0].update(direction="rtu_send", data_hex=raw)
+    for call in calls:
+        call.update(role="rtu1", socket="10.204.1.2:2404->10.204.1.1:12345")
+    calls[0].update(data_hex=raw, size=len(bytes.fromhex(raw)), returned=len(bytes.fromhex(raw)))
+    proof = resolve_terminal_attempts(
+        iter(extras),
+        calls,
+        "rtu1",
+        "10.204.1.2",
+        1,
+        [window()],
+        points,
+    )
+    assert proof["passed"] is (problem is None)
+
+
+@pytest.mark.parametrize("terminal", [False, True])
+@pytest.mark.parametrize(
+    "problem",
+    [
+        "socket",
+        "fd",
+        "EPIPE",
+        "ECONNRESET",
+        "close_error",
+        "window_end",
+        "send_error",
+        "malformed_s",
+        "malformed_u",
+        "unknown_u",
+        "receive",
+        "duplicate",
+    ],
+)
+def test_control_allowlist_never_waives_disconnection_or_exact_frame_proof(
+    terminal: bool,
+    problem: str,
+) -> None:
+    extras, calls = fixture()
+    raw = "680401001a7e"
+    if problem == "malformed_s":
+        raw = "680401001b7e"
+    elif problem == "malformed_u":
+        raw = "680443010000"
+    elif problem == "unknown_u":
+        raw = "6804c3000000"
+    extras[0]["data_hex"] = calls[0]["data_hex"] = raw
+    if terminal:
+        extras[0]["direction"] = "rtu_send"
+        for call in calls:
+            call.update(role="rtu1", socket="10.204.1.2:2404->10.204.1.1:12345")
+    if problem == "socket":
+        calls[1]["socket"] += "other"
+    elif problem == "fd":
+        calls[1]["fd"] += 1
+    elif problem in ("EPIPE", "ECONNRESET"):
+        calls[1]["error"] = problem
+    elif problem == "close_error":
+        calls[2].update(returned=-1, error="EBADF")
+    elif problem == "window_end":
+        calls[2]["ts_utc_ns"] = 14 * 10**9
+    elif problem == "send_error":
+        calls[0].update(returned=-1, error="EPIPE")
+    elif problem == "receive":
+        extras[0]["direction"] = "rtu_receive" if terminal else "master_receive"
+    elif problem == "duplicate":
+        extras.append(dict(extras[0], event_id="repeat"))
+    proof = (
+        resolve_terminal_attempts(iter(extras), calls, "rtu1", "10.204.1.2", 1, [window()], {})
+        if terminal
+        else resolve_windowed_tests(iter(extras), calls, {"PV01": "10.204.1.2"}, [window()])
+    )
+    assert not proof["passed"]
+
+
+def test_point_table_does_not_include_oracle_command_or_newer_revision_ioas() -> None:
+    old = station_telemetry_points(dict(point_table="pvcomm-v02"))
+    assert 1005 in old and 2001 in old and 1009 not in old
+    current = station_telemetry_points(dict(point_table="pvcomm-v03"))
+    assert {1009, 1010, 1011} <= current.keys()
+    assert not {1007, 3001} & current.keys()
+    with pytest.raises(ValueError, match="point table"):
+        station_telemetry_points(dict(point_table="unknown"))
 
 
 @pytest.mark.parametrize("delay_ms", [126, 984, 2024])
