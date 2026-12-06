@@ -9,7 +9,7 @@ import pytest
 from jsonschema import Draft202012Validator
 
 from pvcomm.domain.labels import EvidenceRef
-from pvcomm.domain.validity import ValidityMask
+from pvcomm.domain.validity import JointValidityReview, ValidityMask
 from pvcomm.pipeline.longrun_certification import (
     assemble_joint_validity,
     export_joint_validity,
@@ -140,6 +140,35 @@ def test_verified_negative_is_distinct_from_no_evidence_and_observable_unknown(
     Draft202012Validator(
         json.loads(Path("schemas/v11-joint-validity.schema.json").read_text())
     ).validate(result)
+
+
+def test_production_run_admission_uses_real_quality_and_preserves_development(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from test_longrun_config import template
+
+    from pvcomm.config.longrun import LongRunConfig
+
+    raw = template()
+    raw.update(purpose="longrun_production", dataset="A", split="train", effective_duration_s=86400)
+    raw["background"]["simulation"]["protocol"]["duration_s"] = 86402
+    plan = LongRunConfig.model_validate(raw)
+    monkeypatch.setattr("pvcomm.pipeline.longrun_certification.production_plan", lambda _: plan)
+    layers, base, quality, artifacts = setup(tmp_path)
+    report = assemble_joint_validity(tmp_path, layers, base, quality, artifacts)
+    assert report["formal_release_eligible"] is True
+    assert report["scope"] == "production_run_joint_quality_pending_dataset_acceptance"
+    report["scope"] = "joint_quality_and_event_validity_development_not_formal_release"
+    with pytest.raises(ValueError, match="production"):
+        JointValidityReview.model_validate(report)
+    quality["data_quality"]["checks"]["callback"]["passed"] = False
+    assert (
+        assemble_joint_validity(tmp_path, layers, base, quality, artifacts)[
+            "formal_release_eligible"
+        ]
+        is False
+    )
 
 
 @pytest.mark.parametrize("status", ["invalid", "not_executed", "uncertain"])

@@ -1,8 +1,9 @@
 {
+  "aggregate_entrypoint": "pvcomm publish-longrun",
   "availability": "available_at < window_end",
   "business_state": "at window_end - 1ns; interval union overlap on [start,end)",
   "feature_version": "v11-longrun-features-development-v1",
-  "formal_release_eligible": false,
+  "formal_release_eligible": "production + independent joint QC + evaluable rows",
   "identity_column": "sample_id",
   "index_fields": [
     "sample_id",
@@ -28,6 +29,7 @@
     "observable_true_overlap_ratio",
     "observable_unknown_overlap_ratio"
   ],
+  "legacy_development_eligibility": false,
   "mode_columns": {
     "M0": [
       "up_packets",
@@ -143,6 +145,23 @@
     ]
   },
   "observable_state": "independent complete master axis; true/false/unknown",
+  "production_split_status": "frozen_production_<split>_pending_dataset_acceptance",
+  "release_overlay": {
+    "identity_fields": [
+      "sample_id",
+      "run_id",
+      "split"
+    ],
+    "legacy_source_metadata_modified": false,
+    "mode_eligibility_fields": [
+      "eligible_M0",
+      "eligible_M1",
+      "eligible_M2",
+      "eligible_M2-without-rule-proxies"
+    ],
+    "path": "indexes/<member>/<scale>.parquet",
+    "scope": "offline_partition_admission_not_model_input"
+  },
   "rule_fields": [
     "sample_id",
     "business_rule"
@@ -161,6 +180,6 @@
       5
     ]
   },
-  "scope": "single_development_run_not_training_or_release",
+  "scope": "single_run_admission_pending_aggregate_dataset_acceptance",
   "validity": "preserve findings; mask business labels and feature dependencies separately"
 }

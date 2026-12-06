@@ -97,6 +97,15 @@ def main(argv: list[str] | None = None) -> int:
     dataset_qc = commands.add_parser("qc-dataset", help="independent exported dataset checks")
     dataset_qc.add_argument("--dataset-dir", type=Path, required=True)
     dataset_qc.add_argument("--scale", choices=("W10", "W30", "W60"))
+    release = commands.add_parser(
+        "publish-longrun", help="assemble V1.1 release from completed QC/Parquet; no extraction"
+    )
+    release.add_argument("--freeze", type=Path, required=True)
+    release.add_argument("--postprocess-root", type=Path, required=True)
+    release.add_argument("--output", type=Path, required=True)
+    release.add_argument("--planning-review", type=Path)
+    release.add_argument("--prior-release", type=Path)
+    release.add_argument("--stress-report", type=Path)
     for name in ("features", "benchmark"):
         processing = commands.add_parser(name, help="offline causal dataset processing")
         processing.add_argument("--dataset-dir", type=Path, required=True)
@@ -110,6 +119,25 @@ def main(argv: list[str] | None = None) -> int:
         if name == "benchmark":
             processing.add_argument("--ablation", choices=("without-rule-proxies", "without-peer"))
     args, unknown = parser.parse_known_args(argv)
+    if args.command == "publish-longrun":
+        if unknown:
+            parser.error(f"unrecognized arguments: {' '.join(unknown)}")
+        from pvcomm.pipeline.longrun_release import publish_longrun
+
+        try:
+            publication = publish_longrun(
+                args.freeze,
+                args.postprocess_root,
+                args.output,
+                planning_review=args.planning_review,
+                prior_release=args.prior_release,
+                stress_report=args.stress_report,
+            )
+        except (OSError, ValueError, KeyError, TypeError, RuntimeError, ImportError) as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
+        print(json.dumps(publication, sort_keys=True))
+        return 0
     if args.command == "observable":
         if unknown:
             parser.error(f"unrecognized arguments: {' '.join(unknown)}")

@@ -11,6 +11,7 @@ from typing import Any
 
 from pvcomm.domain.labels import EvidenceRef
 from pvcomm.domain.validity import JointValidityReview, ValidityMask
+from pvcomm.pipeline.longrun_admission import production_plan
 from pvcomm.pipeline.longrun_layers import evaluate_longrun_layers
 from pvcomm.pipeline.longrun_validity import review_longrun_validity, validity_summaries
 from pvcomm.qc.experiment import classify_quality
@@ -274,6 +275,12 @@ def assemble_joint_validity(
         independent_event_audit=audit,
         **validity_summaries(masks, stations, start, end),
     )
+    joint = JointValidityReview.model_validate(report)
+    if production_plan(root) is not None:
+        report.update(
+            scope="production_run_joint_quality_pending_dataset_acceptance",
+            formal_release_eligible=joint.run_quality_eligible,
+        )
     return JointValidityReview.model_validate(report).model_dump(mode="json")
 
 

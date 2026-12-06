@@ -1,5 +1,25 @@
 # PVComm
 
+V1.1 正式汇总发布使用 `pvcomm publish-longrun`，直接读取已完成后处理的
+QC、标签及四模式 Parquet，不重新解析 PCAP 或提取特征。生产采集与后处理仍保留
+`3c58f5f` 身份；发布器另记自身版本。待 A1–A7 后处理全部结束后，在服务器的新发布代码目录执行：
+
+```bash
+uv run --frozen --group data pvcomm publish-longrun \
+  --freeze /home/zy/pvcomm-tools/longrun/dataset-A-3c58f5f/production-freeze.json \
+  --postprocess-root /home/zy/pvcomm-tools/longrun/dataset-A-3c58f5f/postprocess \
+  --output /home/zy/pvcomm-data/datasets/pvcomm_daily
+```
+
+输出包含 `release.json`、运行/事件与掩码目录、站×故障×分区覆盖表、正常业务统计、
+泄漏核验、数据卡、数据字典及 `SHA256SUMS`。大文件保留原位置，由 `sources.json`
+提供绝对路径、体积和 SHA256；`indexes/<member>/<scale>.parquet` 提供分区及每模式可评价标志，
+按 `sample_id` 关联既有特征与标签。旧产物中写死的资格字段保留，新索引才是正式准入依据。
+缺项或失败返回非零状态，保留不完整装配目录且不创建正式输出；拒绝覆盖既有发布目录。
+可用 `--planning-review` 指定原冻结清单目录中的 `draft-review.json`。
+未来 B 使用同一入口，另需 `--prior-release <A/release.json>` 和 `--stress-report <168h验收报告>`；
+仅提供发布功能，不会启动 B 或压测。完整字段与验收口径见 `docs/v11-data-dictionary.md`。
+
 分布式光伏电力—通信联合仿真平台。研究依据为 [V1.3 方案](docs/分布式光伏电力—通信联合仿真数据集构建方案_V1.3.md) 和 [AGENTS.md](AGENTS.md)。
 
 当前正式路线为[轻量化V2.0生产](docs/plans/2026-12-01-v20-production.md)，采用三站九点空间采样、原pvlib聚合物理与二维相关云场。

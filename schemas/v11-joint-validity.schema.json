@@ -172,7 +172,6 @@
       "type": "array"
     },
     "formal_release_eligible": {
-      "const": false,
       "title": "Formal Release Eligible",
       "type": "boolean"
     },
@@ -265,7 +264,10 @@
       "type": "string"
     },
     "scope": {
-      "const": "joint_quality_and_event_validity_development_not_formal_release",
+      "enum": [
+        "joint_quality_and_event_validity_development_not_formal_release",
+        "production_run_joint_quality_pending_dataset_acceptance"
+      ],
       "title": "Scope",
       "type": "string"
     },

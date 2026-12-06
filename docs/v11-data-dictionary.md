@@ -218,3 +218,50 @@ A1–A4/train、A5/validation、A6–A7/test及B/supplementary_test角色固定�
 `plan_canonical_sha256`将状态链报告绑定到准确计划语义，文件哈希另行保留。
 全部报告明确static/offline语义，`production_freeze_allowed`和
 `engineering_gate_complete`仍false；这些字段不表示实际执行、实际恢复或实际阳性。
+
+## V1.1 正式运行准入与汇总发布（2026-12-06）
+
+上述开发产物与历史硬锁描述仅适用于开发运行。`JointValidityReview` 现允许
+`production_run_joint_quality_pending_dataset_acceptance`：仅对 `longrun_production`，
+独立协议、物理、时钟及事件审计通过且无全轴隔离时，运行级
+`formal_release_eligible` 可为 true；它不等于整套数据已经正式发布。
+时钟单项报告和开发运行仍保持 false，`engineering_gate_complete` 不因内部重构改写。
+正式特征报告按冻结计划记录 `frozen_production_<split>_pending_dataset_acceptance`，
+`evaluation_eligible_rows` 为 M2 实际可评价行数；`evaluation_eligible_rows_by_mode`
+分别统计四模式。有效业务标签与本地输入均无掩码时 M0/M1 可评价；M2 还须无同伴和
+持久上下文掩码。observable unknown 独立保留，不制造业务阴性或抹除阳性。
+
+`pvcomm publish-longrun --freeze <生产冻结文件> --postprocess-root <已完成队列根> --output <新发布目录>`
+直接读取 3c58f5f 既有产物，禁止覆盖原件。默认在原始冻结文件旁读取 `draft-review.json`，
+支持 `--planning-review`。校验原冻结记录、全部八成员计划/预测/时间线哈希与逐站静态核算，
+然后复核采集版本、有效配置、原始捕获、协议/电力 Arrow、联合 QC、事件审计、正常业务、
+三个尺度四模式的哈希/白名单/精确投影/因果性、完整独立运行窗口网格和分层业务标签关联。
+不调用 PCAP 解析、物理模型、观测特征提取或重新仿真。
+
+发布目录包括：
+
+- `release.json`：发布版本、采集/发布源码身份、冻结计划哈希、负责人工程预算裁决及最终资格；
+  A 为七个独立运行的有效秒数之和 604800，B 为一个连续运行 604800，均不含预热。
+- `runs.json`：运行、分区、原件/后处理目录、有效区间、逐站时长、掩码、全部事件结果、资源和特征目录；
+  无效/不确定/未执行/截尾事件不删除，计划注入与实际业务违约分别统计。
+- `coverage.json`：站×故障×分区的覆盖/退化计划次数和实际有效业务违约事件数；
+  A 共 54 格、B 共 18 格，每格至少一个有效且可评价的实际业务违约。
+- `normal-business.json`：按站、分区、运行统计唯一实际正常调控、关联命令、正常维护、GI 和合法负确认，
+  保留任务 ID、计划时刻、目标 kW 及独立实际事务明细；正常调控和维护各自满足冻结的 2 倍配比。
+- `leakage.json`：在构造窗口前冻结的 A/B 全部来源组、配对组、气象日期/模板、事件种子、云实现种子隔离。
+- `sources.json`：保留大文件的绝对路径、字节数、SHA256；不会复制或修改原始数据和特征向量。
+- `indexes/<member>/<W10|W30|W60>.parquet`：`sample_id/run_id/split` 和
+  `eligible_M0/eligible_M1/eligible_M2/eligible_M2-without-rule-proxies`，仅供离线分区/评价，禁止进入模型输入。
+  与外部四模式特征、labels、rules 按 `sample_id` 关联；旧 index 的 false 及旧报告资格保持原样，
+  新发布索引提供重新核验后的正式准入，不重新计算向量；M2 持久上下文掩码继续保留。
+- `data-card.md`、`data-dictionary.md` 和 `SHA256SUMS`：说明来源与使用限制，列出所有发布文件哈希；
+  大文件哈希通过 `sources.json` 保留。迁移数据时须保持或显式重映射这些来源路径并核对 SHA256。
+
+任一缺项或失败返回非零状态；已开始装配的失败证据保留在 `.release-incomplete-*`，不创建正式输出目录。
+按实际后处理资源报告核对 RSS ≤ 8 GiB、负责人批准的单任务临时预算 ≤ 15 GiB；不得使用自报通过替代实测值。
+A 复用负责人批准的 18 组合实测结案及延期压测裁决；不会要求为发布重采或重提特征。
+B 发布另需 `--prior-release <A/release.json>` 与 `--stress-report <168h验收报告>`，
+核对 A 已正式验收、B 原冻结计划哈希未变及完整 168h 压测结果。
+压测验收报告必须包含 `passed=true`、`equivalent_duration_s>=604800`、实测
+`rss_peak_bytes`（≤8 GiB）及 `temporary_peak_bytes`（≤15 GiB）；原始压力样本不能当成正式数据。
+发布入口只装配已有产物，不启动任何采集或压力任务。

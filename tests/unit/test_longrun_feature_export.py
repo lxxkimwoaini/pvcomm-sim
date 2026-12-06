@@ -238,6 +238,40 @@ def test_joint_arrow_export_retains_complete_companions_and_original_masks(tmp_p
     assert reduced.equals(full.select(reduced.column_names), check_metadata=False)
 
 
+def test_production_arrow_admission_counts_eligible_rows_and_keeps_masks(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from test_longrun_config import template
+
+    from pvcomm.config.longrun import LongRunConfig
+
+    pq = pytest.importorskip("pyarrow.parquet")
+    root = tmp_path / "fixture"
+    layers, validity, rules = joint_fixture(root)
+    document = json.loads(validity.read_bytes())
+    document["masks"][0].update(start_utc_ns=UTC + 80 * NS, end_utc_ns=UTC + 81 * NS)
+    document.update(
+        physical_quality_status="passed",
+        clock_review=dict(passed=True, sources=[]),
+        quality_checks=dict(protocol_passed=True, physical_passed=True),
+    )
+    validity.write_text(JointValidityReview.model_validate(document).model_dump_json())
+    raw = template()
+    raw.update(purpose="longrun_production", dataset="A", split="test", effective_duration_s=86400)
+    raw["background"]["simulation"]["protocol"].update(duration_s=86402, run_id="fixture")
+    plan = LongRunConfig.model_validate(raw)
+    monkeypatch.setattr("pvcomm.pipeline.longrun_features.production_plan", lambda _: plan)
+    output = tmp_path / "production-export"
+    report = export_longrun_features(root, layers, validity, rules, output, "W30")
+    assert report["formal_release_eligible"] is True
+    assert report["split_status"] == "frozen_production_test_pending_dataset_acceptance"
+    rows = pq.read_table(output / "index.parquet").to_pylist()
+    assert report["evaluation_eligible_rows"] == sum(r["evaluation_eligible"] for r in rows)
+    assert 0 < report["evaluation_eligible_rows"] < report["rows"]
+    assert all(not r["evaluation_eligible"] for r in rows if r["m2_input_mask_ids"])
+
+
 @pytest.mark.parametrize("problem", ["changed", "missing", "escape", "absolute"])
 def test_joint_arrow_rejects_corrupted_or_unsafe_companions(tmp_path: Path, problem: str) -> None:
     pytest.importorskip("pyarrow.parquet")

@@ -43,7 +43,7 @@ class BaseValidityReview(LabelContract):
     requested_effective_interval_utc_ns: tuple[Nanoseconds, Nanoseconds]
     original_business_findings_modified: Literal[False]
     observable_unknown_used_as_business_mask: Literal[False]
-    formal_release_eligible: Literal[False]
+    formal_release_eligible: bool
     engineering_gate_complete: Literal[False]
     code_version: str
     code_dirty: bool
@@ -61,6 +61,7 @@ class BaseValidityReview(LabelContract):
 
 
 class ValidityReview(BaseValidityReview):
+    formal_release_eligible: Literal[False]
     validity_version: Literal["v11-validity-review-v1"]
     protocol_coverage_status: Literal["not_certified"]
     physical_quality_status: Literal["not_certified"]
@@ -73,7 +74,10 @@ class JointValidityReview(BaseValidityReview):
     protocol_coverage_status: Literal["passed", "failed"]
     physical_quality_status: Literal["passed", "failed"]
     event_negative_certification_status: Literal["evaluated"]
-    scope: Literal["joint_quality_and_event_validity_development_not_formal_release"]
+    scope: Literal[
+        "joint_quality_and_event_validity_development_not_formal_release",
+        "production_run_joint_quality_pending_dataset_acceptance",
+    ]
     quality_artifacts: dict[str, str]
     quality_checks: dict[str, Any]
     event_reviews: tuple[dict[str, Any], ...]
@@ -97,7 +101,27 @@ class JointValidityReview(BaseValidityReview):
             raise ValueError("joint review event identities must be unique")
         if not self.independent_event_audit.get("passed"):
             raise ValueError("joint event classification requires an independent audit")
+        if self.formal_release_eligible and (
+            self.scope != "production_run_joint_quality_pending_dataset_acceptance"
+            or not self.run_quality_eligible
+        ):
+            raise ValueError("formal run eligibility requires production and independent joint QC")
         return self
+
+    @property
+    def run_quality_eligible(self) -> bool:
+        """Run admission only; dataset coverage, splits and normal business are separate gates."""
+        start, end = self.requested_effective_interval_utc_ns
+        return (
+            self.protocol_coverage_status == self.physical_quality_status == "passed"
+            and self.quality_checks.get("protocol_passed") is True
+            and self.quality_checks.get("physical_passed") is True
+            and self.clock_review.get("passed") is True
+            and self.independent_event_audit.get("passed") is True
+            and not any(
+                mask.start_utc_ns <= start and mask.end_utc_ns >= end for mask in self.masks
+            )
+        )
 
 
 def union_intervals(intervals: Iterable[tuple[int, int]]) -> list[tuple[int, int]]:

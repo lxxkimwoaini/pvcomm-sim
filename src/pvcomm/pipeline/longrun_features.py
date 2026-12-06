@@ -1,7 +1,7 @@
 """Causal multi-event feature export with independent Oracle joins after construction.
 
-Development artifact: clock masks cannot certify protocol or physical completeness.
-It must not be admitted to training or published by the legacy dataset pipeline.
+Clock-only development exports remain ineligible. Production run admission still
+requires the separate aggregate release gate before use as a formal dataset.
 """
 
 import hashlib
@@ -22,6 +22,7 @@ from pvcomm.domain.validity import JointValidityReview, ValidityMask, ValidityRe
 from pvcomm.pipeline.dataset import code_record
 from pvcomm.pipeline.features import FEATURES, Observations, observation_windows, window_label
 from pvcomm.pipeline.iec104_parser import PARSER_VERSION
+from pvcomm.pipeline.longrun_admission import production_plan, row_eligibility
 from pvcomm.pipeline.longrun_validity import SCALES
 from pvcomm.pipeline.observable import (
     ObservableRules,
@@ -250,6 +251,9 @@ def export_longrun_features(
     if scale not in SCALES:
         raise ValueError("unregistered long-run feature scale")
     manifest = json.loads((root / "manifest.json").read_bytes())
+    plan = production_plan(root)
+    if plan is not None and plan.background.simulation.protocol.run_id != manifest["run_id"]:
+        raise ValueError("production feature plan belongs to another run")
     layers = json.loads(layers_path.read_bytes())
     validity_document = json.loads(validity_path.read_bytes())
     validity: ValidityReview | JointValidityReview = (
@@ -258,6 +262,12 @@ def export_longrun_features(
         else JointValidityReview.model_validate(validity_document)
     )
     rules = ObservableRules.model_validate_json(rules_path.read_bytes())
+    eligible_run = (
+        plan is not None
+        and isinstance(validity, JointValidityReview)
+        and validity.run_quality_eligible
+    )
+    eligible_counts = dict.fromkeys(MODES, 0)
     hashes = dict(
         layers=file_sha256(layers_path),
         validity=file_sha256(validity_path),
@@ -435,6 +445,11 @@ def export_longrun_features(
                             start,
                             end,
                         )
+                        if eligible_run:
+                            eligibility = row_eligibility(sample, label)
+                            sample["evaluation_eligible"] = eligibility["M2"]
+                            for mode, admitted in eligibility.items():
+                                eligible_counts[mode] += admitted
                         for mode, columns in MODES.items():
                             buffers[mode].append({k: feature[k] for k in ("sample_id", *columns)})
                         buffers["labels"].append(label)
@@ -520,9 +535,14 @@ def export_longrun_features(
             joint_quality_artifacts_sha256=validity.quality_artifacts
             if isinstance(validity, JointValidityReview)
             else {},
-            split_status="single_development_run_no_training_assignment",
-            evaluation_eligible_rows=0,
-            formal_release_eligible=False,
+            split_status=(
+                f"frozen_production_{plan.split}_pending_dataset_acceptance"
+                if plan
+                else "single_development_run_no_training_assignment"
+            ),
+            evaluation_eligible_rows=eligible_counts["M2"],
+            evaluation_eligible_rows_by_mode=eligible_counts,
+            formal_release_eligible=eligible_run and eligible_counts["M2"] > 0,
             engineering_gate_complete=False,
             **code_record(),
         )
