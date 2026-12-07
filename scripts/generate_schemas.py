@@ -48,6 +48,20 @@ def main() -> int:
             "legacy_development_eligibility": False,
             "production_split_status": "frozen_production_<split>_pending_dataset_acceptance",
             "aggregate_entrypoint": "pvcomm publish-longrun",
+            "refresh": {
+                "entrypoint": "pvcomm refresh-longrun-features",
+                "mask_policy": "remove_only_unchanged_remaining_masks",
+                "numeric_tables": "immutable_same_filesystem_hardlinks",
+                "original_outputs_modified": False,
+                "report_lineage_fields": [
+                    "source_directory",
+                    "source_report_sha256",
+                    "source_code_version",
+                    "removed_mask_ids",
+                    "numeric_features_recomputed",
+                    "numeric_tables_hardlinked",
+                ],
+            },
             "release_overlay": {
                 "path": "indexes/<member>/<scale>.parquet",
                 "identity_fields": ["sample_id", "run_id", "split"],

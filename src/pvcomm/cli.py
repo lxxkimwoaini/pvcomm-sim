@@ -106,6 +106,13 @@ def main(argv: list[str] | None = None) -> int:
     release.add_argument("--planning-review", type=Path)
     release.add_argument("--prior-release", type=Path)
     release.add_argument("--stress-report", type=Path)
+    refresh = commands.add_parser(
+        "refresh-longrun-features", help="refresh QC labels/index; hard-link retained vectors"
+    )
+    refresh.add_argument("--run-dir", type=Path, required=True)
+    refresh.add_argument("--features-dir", type=Path, required=True)
+    refresh.add_argument("--joint-dir", type=Path, required=True)
+    refresh.add_argument("--output", type=Path, required=True)
     for name in ("features", "benchmark"):
         processing = commands.add_parser(name, help="offline causal dataset processing")
         processing.add_argument("--dataset-dir", type=Path, required=True)
@@ -119,6 +126,20 @@ def main(argv: list[str] | None = None) -> int:
         if name == "benchmark":
             processing.add_argument("--ablation", choices=("without-rule-proxies", "without-peer"))
     args, unknown = parser.parse_known_args(argv)
+    if args.command == "refresh-longrun-features":
+        if unknown:
+            parser.error(f"unrecognized arguments: {' '.join(unknown)}")
+        from pvcomm.pipeline.longrun_refresh import refresh_longrun_features
+
+        try:
+            refreshed = refresh_longrun_features(
+                args.run_dir, args.features_dir, args.joint_dir, args.output
+            )
+        except (OSError, ValueError, KeyError, TypeError, RuntimeError, ImportError) as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
+        print(json.dumps(refreshed, sort_keys=True))
+        return 0
     if args.command == "publish-longrun":
         if unknown:
             parser.error(f"unrecognized arguments: {' '.join(unknown)}")

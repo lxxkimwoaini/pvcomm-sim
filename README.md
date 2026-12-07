@@ -20,6 +20,19 @@ uv run --frozen --group data pvcomm publish-longrun \
 未来 B 使用同一入口，另需 `--prior-release <A/release.json>` 和 `--stress-report <168h验收报告>`；
 仅提供发布功能，不会启动 B 或压测。完整字段与验收口径见 `docs/v11-data-dictionary.md`。
 
+独立联合 QC 复验后，可使用轻量入口刷新旧特征的标签与索引：
+
+```bash
+uv run --frozen --group data pvcomm refresh-longrun-features \
+  --run-dir <原运行目录> --features-dir <旧features-W10目录> \
+  --joint-dir <新版joint目录> --output <新features-W10目录>
+```
+
+对 W10/W30/W60 分别执行。新目录硬链接四模式数值特征、规则及独立可观测时间线，
+仅重建 labels/index 与 QC 伴随报告；原目录保持不变。要求来源、业务 findings、规则与
+有效区间相同，且新版 QC 只移除已解除的掩码；新增或改变掩码时拒绝轻量刷新。
+完成后仍须通过 `publish-longrun` 的整套验收，不能仅凭刷新成功宣告发布。
+
 分布式光伏电力—通信联合仿真平台。研究依据为 [V1.3 方案](docs/分布式光伏电力—通信联合仿真数据集构建方案_V1.3.md) 和 [AGENTS.md](AGENTS.md)。
 
 当前正式路线为[轻量化V2.0生产](docs/plans/2026-12-01-v20-production.md)，采用三站九点空间采样、原pvlib聚合物理与二维相关云场。

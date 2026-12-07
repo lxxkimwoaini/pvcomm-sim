@@ -265,3 +265,13 @@ B 发布另需 `--prior-release <A/release.json>` 与 `--stress-report <168h验�
 压测验收报告必须包含 `passed=true`、`equivalent_duration_s>=604800`、实测
 `rss_peak_bytes`（≤8 GiB）及 `temporary_peak_bytes`（≤15 GiB）；原始压力样本不能当成正式数据。
 发布入口只装配已有产物，不启动任何采集或压力任务。
+
+`pvcomm refresh-longrun-features` 在新目录更新 QC 派生伴随文件；Parquet 字段与特征白名单不变。
+同一文件系统内硬链接四模式数值表、rules 与 observable_intervals，不重算数值特征。
+仅接受同一原始证据、有效区间、独立业务 findings、规则和可观测时间线；新版 QC 必须通过，
+掩码只能移除，剩余掩码必须逐字段相同。旧索引内持久上下文的其余掩码原因完整保留。
+报告新增 `refresh` 来源链：`source_directory/source_report_sha256/source_code_version`、
+`removed_mask_ids/numeric_features_recomputed/numeric_tables_hardlinked`；原 QC 与导出目录不修改。
+labels 根据同一业务 finding 重新连接；index 更新掩码与逐模式准入，报告更新伴随证据哈希。
+所有原始业务违约、正常/故障关联维护的真实恢复时刻保持原样；不将 A08 关联维护的
+业务恢复超时混入冻结清单中的正常维护配比与按期恢复验收。

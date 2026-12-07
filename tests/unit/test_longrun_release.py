@@ -340,6 +340,23 @@ def test_normal_business_counts_unique_actual_tasks_and_requires_recovery(comple
         normal_business(plan, timeline, schedule)
 
 
+def test_fault_linked_maintenance_deadline_is_not_normal_recovery_failure(complete: Any) -> None:
+    plans, timelines = complete
+    plan, timeline = plans[4], timelines[4]
+    schedule = normal_fixture(plan, timeline)
+    original = normal_business(plan, timeline, schedule)
+    for event in plan.events:
+        if event.fault.fault_type == "A08":
+            station = plan.single_event(event).target_stations()[0]
+            schedule["authorized_maintenance"]["events"][f"{event.maintenance_id}:{station}"] = {
+                "station_id": station,
+                "maintenance_id": event.maintenance_id,
+                "passed": True,
+                "business_recovered_within_deadline": False,
+            }
+    assert normal_business(plan, timeline, schedule) == original
+
+
 def freeze_fixture(tmp_path: Path, complete: Any) -> tuple[Path, Path]:
     from pvcomm.pipeline.longrun_plan_audit import review_plan_set
 

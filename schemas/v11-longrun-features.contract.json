@@ -146,6 +146,20 @@
   },
   "observable_state": "independent complete master axis; true/false/unknown",
   "production_split_status": "frozen_production_<split>_pending_dataset_acceptance",
+  "refresh": {
+    "entrypoint": "pvcomm refresh-longrun-features",
+    "mask_policy": "remove_only_unchanged_remaining_masks",
+    "numeric_tables": "immutable_same_filesystem_hardlinks",
+    "original_outputs_modified": false,
+    "report_lineage_fields": [
+      "source_directory",
+      "source_report_sha256",
+      "source_code_version",
+      "removed_mask_ids",
+      "numeric_features_recomputed",
+      "numeric_tables_hardlinked"
+    ]
+  },
   "release_overlay": {
     "identity_fields": [
       "sample_id",
