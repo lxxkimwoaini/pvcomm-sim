@@ -14,6 +14,7 @@ from pvcomm.pipeline.longrun_evidence import LongRunEvidence
 from pvcomm.qc.commands import audit_commands
 from pvcomm.qc.delay import audit_delay_operations, measure_delays
 from pvcomm.qc.fault import audit_operations, communication_effects
+from pvcomm.qc.feedback import sampled_power_state
 from pvcomm.qc.maintenance import audit_maintenance
 from pvcomm.qc.terminal import audit_terminal_effects
 from pvcomm.storage.hashing import file_sha256
@@ -326,9 +327,24 @@ def assess_longrun_commands(evidence: LongRunEvidence) -> dict[str, dict[str, An
     for site in evidence.plan.background.simulation.protocol.stations:
 
         def reachable(
-            target: float, row: dict[str, Any], station: str = site.station_id
+            target: float,
+            row: dict[str, Any],
+            station: str = site.station_id,
+            ca: int = site.common_address,
+            address: str = site.address,
         ) -> float | None:
-            state = physical_before(evidence, station, row["ts_mono_ns"])
+            state = sampled_power_state(
+                evidence.rows(2),
+                row,
+                station,
+                evidence.run_id,
+                row["feedback_not_before_mono_ns"],
+                target,
+                objects=evidence.rows(3),
+                sends=evidence.rows(4),
+                common_address=ca,
+                address=address,
+            )
             return min(target, state["p_avail_kw"]) if state else None
 
         for assessment in audit_commands(

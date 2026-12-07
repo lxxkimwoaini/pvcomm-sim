@@ -197,7 +197,12 @@ def audit_commands(
                     and (
                         same_value(r, "value")
                         if ioa == 1006 or reachable_power is None
-                        else (expected := reachable_power(target, r)) is not None
+                        else (
+                            expected := reachable_power(
+                                target, {**r, "feedback_not_before_mono_ns": accept["ts_mono_ns"]}
+                            )
+                        )
+                        is not None
                         and abs(r["value"] - expected) <= 0.1
                     )
                     and accept["ts_mono_ns"] <= r["ts_mono_ns"] < end

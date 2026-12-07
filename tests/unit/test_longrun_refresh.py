@@ -99,7 +99,7 @@ def test_refresh_equals_full_export_preserves_peer_context_and_hardlinks(
 
 @pytest.mark.parametrize(
     "problem",
-    ["new_mask", "changed_mask", "findings", "rules", "run", "failed_qc", "vector", "raw", "label"],
+    ["rules", "run", "failed_qc", "vector", "raw", "label", "peer_index"],
 )
 def test_refresh_rejects_stale_or_changed_evidence(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, problem: str
@@ -132,14 +132,14 @@ def test_refresh_rejects_stale_or_changed_evidence(
             f.write(b"changed")
     elif problem == "raw":
         (root / "power_config.json").write_text("{}")
-    elif problem == "label":
-        path = source / "labels.parquet"
+    elif problem in ("label", "peer_index"):
+        path = source / ("labels.parquet" if problem == "label" else "index.parquet")
         table = pq.read_table(path)
         rows = table.to_pylist()
-        rows[0]["finding_ids"] = ["forged"]
+        rows[0]["finding_ids" if problem == "label" else "m2_input_mask_ids"] = ["forged"]
         pq.write_table(table.from_pylist(rows, schema=table.schema), path)
         report = json.loads((source / "report.json").read_bytes())
-        report["tables"]["labels"] = file_sha256(path)
+        report["tables"]["labels" if problem == "label" else "index"] = file_sha256(path)
         (source / "report.json").write_text(json.dumps(report))
     (joint / "validity.json").write_text(json.dumps(validity))
     destination = tmp_path / "rejected"
@@ -176,3 +176,54 @@ def test_refresh_cli_routes_to_reuse_entrypoint(
         == 0
     )
     assert received == paths and json.loads(capsys.readouterr().out) == {"refreshed": True}
+
+
+@pytest.mark.parametrize("change", ["new_mask", "changed_mask", "findings"])
+def test_changed_offline_evidence_matches_full_export_without_recomputing_vectors(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, change: str
+) -> None:
+    pq = pytest.importorskip("pyarrow.parquet")
+    root, source, joint, rules = prepare(tmp_path, monkeypatch)
+    validity = json.loads((joint / "validity.json").read_bytes())
+    if change == "new_mask":
+        added = copy.deepcopy(validity["masks"][0])
+        added.update(
+            mask_id="new_peer_mask",
+            station_ids=["PV03"],
+            start_utc_ns=UTC + 15 * NS,
+            end_utc_ns=UTC + 17 * NS,
+        )
+        validity["masks"].append(added)
+    elif change == "changed_mask":
+        validity["masks"][0].update(start_utc_ns=UTC + 10 * NS, end_utc_ns=UTC + 11 * NS)
+    else:
+        layers = json.loads((joint / "layers.json").read_bytes())
+        layers["service_evidence"]["findings"]["PV01"][0]["end_utc_ns"] -= 10 * NS
+        layers["service_evidence"]["findings"]["PV01"][0]["recovery_utc_ns"] -= 10 * NS
+        (joint / "layers.json").write_text(json.dumps(layers))
+        digest = file_sha256(joint / "layers.json")
+        validity["layer_report_sha256"] = digest
+        validity["quality_artifacts"]["layers.json"] = digest
+    (joint / "validity.json").write_text(json.dumps(validity))
+    expected = tmp_path / "full-new-evidence"
+    export_longrun_features(
+        root, joint / "layers.json", joint / "validity.json", rules, expected, "W30"
+    )
+    before = {p: file_sha256(p) for p in source.rglob("*") if p.is_file()}
+    monkeypatch.setattr(
+        "pvcomm.pipeline.longrun_features.observation_windows",
+        lambda *a, **k: pytest.fail("refresh recomputed numeric vectors"),
+    )
+    output = tmp_path / "refreshed"
+    report = refresh_longrun_features(root, source, joint, output)
+    assert report["refresh"]["context_dependencies_reconstructed"]
+    for name in (*MODES, "rules", "labels", "index"):
+        assert pq.read_table(output / f"{name}.parquet").equals(
+            pq.read_table(expected / f"{name}.parquet")
+        )
+    for name in MODES:
+        assert os.path.samefile(output / f"{name}.parquet", source / f"{name}.parquet")
+        assert pq.read_table(expected / f"{name}.parquet").equals(
+            pq.read_table(source / f"{name}.parquet")
+        )
+    assert all(file_sha256(p) == digest for p, digest in before.items())

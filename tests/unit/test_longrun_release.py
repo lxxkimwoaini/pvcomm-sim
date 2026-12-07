@@ -437,10 +437,12 @@ def test_B_requires_accepted_A_and_complete_stress(tmp_path: Path, complete: Any
         publish_longrun(freeze, tmp_path, tmp_path / "pvcomm_continuous")
 
 
+@pytest.mark.parametrize("evaluation_problem", ["legacy", "uniform", "mixed", "features"])
 def test_aggregate_success_writes_one_atomic_release_without_touching_sources(
     tmp_path: Path,
     complete: Any,
     monkeypatch: pytest.MonkeyPatch,
+    evaluation_problem: str,
 ) -> None:
     # QC validators and existing-Parquet readback have independent tests above.
     # This orchestration fixture replaces their expensive inputs, not a real gate.
@@ -473,12 +475,33 @@ def test_aggregate_success_writes_one_atomic_release_without_touching_sources(
             masks=[],
             station_timeline={},
             event_reviews=planned_reviews(plan),
+            code_version="refreshed",
+            code_dirty=False,
         )
+        for scale in ("W10", "W30", "W60"):
+            (directory / f"features-{scale}").mkdir()
+            write_json(
+                directory / f"features-{scale}" / "report.json",
+                dict(
+                    code_version="other" if evaluation_problem == "features" else "refreshed",
+                    code_dirty=False,
+                ),
+            )
         return dict(
+            result={}
+            if evaluation_problem == "legacy"
+            else dict(
+                evaluation_code_version="other"
+                if evaluation_problem == "mixed" and index == 1
+                else "refreshed"
+            ),
             validity=review,
             root=directory,
             schedule=normal_fixture(plans[index], timelines[index]),
-            layers=dict(observable_rules_sha256=file_sha256(rules)),
+            layers=dict(
+                observable_rules_sha256=file_sha256(rules),
+                service_evidence=dict(code_version="refreshed"),
+            ),
         )
 
     def existing_scale(
@@ -495,7 +518,16 @@ def test_aggregate_success_writes_one_atomic_release_without_touching_sources(
 
     monkeypatch.setattr("pvcomm.pipeline.longrun_release.verify_member", retained_member)
     monkeypatch.setattr("pvcomm.pipeline.longrun_release.assemble_scale", existing_scale)
+    monkeypatch.setattr(
+        "pvcomm.pipeline.longrun_release.code_record",
+        lambda: dict(code_version="refreshed", code_dirty=False),
+    )
     destination = tmp_path / "pvcomm_daily"
+    if evaluation_problem in ("mixed", "features"):
+        with pytest.raises(ValueError, match="version"):
+            publish_longrun(freeze, tmp_path / "postprocess", destination)
+        assert not destination.exists()
+        return
     release = publish_longrun(freeze, tmp_path / "postprocess", destination)
     assert release["formal_release_eligible"] is True
     assert release["feature_extraction_repeated"] is False

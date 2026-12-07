@@ -76,10 +76,11 @@ class LongRunEvidence:
             sorted((self.root / "truth").glob("terminal_events*.jsonl")),
             sorted((self.root / "truth").glob("electrical_state*.jsonl")),
             [self.root / "parsed" / PARSER_VERSION / "iec104_objects.jsonl"],
+            sorted((self.root / "truth").glob("terminal_apdu_events*.jsonl")),
         )
         stations = self.plan.background.simulation.protocol.stations
         for group, paths in enumerate(groups):
-            if not paths:
+            if not paths and group != 4:
                 raise ValueError("missing long-run evidence group")
             for path in paths:
                 relative = path.relative_to(self.root).as_posix()

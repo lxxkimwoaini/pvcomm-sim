@@ -19,6 +19,7 @@ from pvcomm.config.power import power_document
 from pvcomm.domain.labels import EventLabel, EvidenceRef, ServiceFinding
 from pvcomm.domain.power import POWER_STATE_SOURCES
 from pvcomm.pipeline.iec104_parser import PARSER_VERSION
+from pvcomm.qc.feedback import sampled_power_state
 from pvcomm.storage.evidence_index import EvidenceIndex, EvidenceRecords, EvidenceRows
 from pvcomm.storage.parquet import iter_jsonl, read_jsonl
 
@@ -50,6 +51,25 @@ class LabelInputs:
     hashes: dict[str, str]
     records: Mapping[str, tuple[str, dict[str, Any]]]
     index: EvidenceIndex | None = None
+    sends: Sequence[dict[str, Any]] | None = None
+
+    def sampled_power(
+        self, row: dict[str, Any], station: str, after: int, target: float
+    ) -> dict[str, Any] | None:
+        sites = list(power_document(self.root / "power_config.json").protocol.stations)
+        site = next(site for site in sites if site.station_id == station)
+        return sampled_power_state(
+            self.states,
+            row,
+            station,
+            self.manifest["run_id"],
+            after,
+            target,
+            objects=self.objects,
+            sends=self.sends,
+            common_address=site.common_address,
+            address=self.manifest["network"]["addresses"][sites.index(site)],
+        )
 
     def __enter__(self) -> LabelInputs:
         return self
@@ -547,7 +567,13 @@ def command_findings(inputs: LabelInputs, station_id: str) -> list[ServiceFindin
                     refs.extend(inputs.ref(r) for r in feedback.values())
                     # Delivered measurements restore feedback service, not necessarily execution.
                     power = feedback[1001]
-                    state = prior_state(power["ts_mono_ns"])
+                    state = (
+                        inputs.sampled_power(
+                            power, station_id, command["sent_mono_ns"], command["target_kw"]
+                        )
+                        if "longrun_contract" in inputs.manifest
+                        else prior_state(power["ts_mono_ns"])
+                    )
                     if state and state["model_mono_ns"] < command["sent_mono_ns"]:
                         state = None
                     if (
@@ -581,7 +607,76 @@ def command_findings(inputs: LabelInputs, station_id: str) -> list[ServiceFindin
                     )
                 )
         superseded = following if violation and recovery is None and following < 2**63 - 1 else None
-        # No future completion or later same-value task can close the prior transaction.
+        if outcome == "execution_result_uncertain":
+            acceptance = inputs.records.get(assessment.get("accept_event", ""))
+            if acceptance:
+                after = acceptance[1]["ts_mono_ns"]
+                setpoint = next(
+                    (
+                        row
+                        for row in valid_points(1006, following, after)
+                        if abs(row["value"] - command["target_kw"]) <= 0.1
+                    ),
+                    None,
+                )
+                if setpoint:
+                    for power in valid_points(1001, following, after):
+                        state = (
+                            inputs.sampled_power(power, station_id, after, command["target_kw"])
+                            if "longrun_contract" in inputs.manifest
+                            else prior_state(power["ts_mono_ns"])
+                        )
+                        if not (
+                            state
+                            and abs(state.get("p_set_accepted_kw", -1) - command["target_kw"])
+                            <= 0.1
+                            and state.get("p_actual_kw") is not None
+                            and abs(power["value"] - state["p_actual_kw"]) <= 0.1
+                            and abs(power["value"] - min(command["target_kw"], state["p_avail_kw"]))
+                            <= 0.1
+                        ):
+                            continue
+                        recovery = max(
+                            power["available_at"],
+                            setpoint["available_at"],
+                            inputs.records[assessment["response_event"]][1]["available_at"],
+                        )
+                        recovery_kind = "feedback"
+                        execution_recovery = recovery
+                        refs.extend(inputs.ref(row) for row in (power, setpoint, state))
+                        break
+
+        # 不确定的旧执行结果只能由后续已核实完成的同站同 IOA 事务关闭，
+        # 不能用后续发送动作冒充执行成功，也不把旧事务改成成功。
+        if outcome == "execution_result_uncertain" and recovery is None:
+            for later in sorted(
+                assessments, key=lambda row: commands[row["command_event"]]["sent_utc_ns"]
+            ):
+                next_command = commands[later["command_event"]]
+                if not (
+                    next_command["sent_utc_ns"] > start
+                    and next_command["ioa"] == command["ioa"]
+                    and later["outcome"] == "accepted_complete"
+                    and later["transaction_evidence_valid"]
+                ):
+                    continue
+                identities = [
+                    later.get(key)
+                    for key in (
+                        "accept_event",
+                        "response_event",
+                        "setpoint_feedback_event",
+                        "power_feedback_event",
+                    )
+                ]
+                if not all(identity and identity in inputs.records for identity in identities):
+                    continue
+                completion_rows = [
+                    inputs.records[identity][1] for identity in identities if identity
+                ]
+                superseded = max(row["available_at"] for row in completion_rows)
+                refs.extend(inputs.ref(row) for row in (next_command, *completion_rows))
+                break
         refs = list({(r.path, r.record_id, r.role): r for r in refs}.values())
         findings.append(
             ServiceFinding(
@@ -594,7 +689,9 @@ def command_findings(inputs: LabelInputs, station_id: str) -> list[ServiceFindin
                 service_violation=violation if known else None,
                 label_status=status,
                 start_utc_ns=deadline if violation else start,
-                end_utc_ns=recovery if violation and recovery else superseded,
+                end_utc_ns=recovery
+                if (violation or outcome == "execution_result_uncertain") and recovery
+                else superseded,
                 observable_at_utc_ns=deadline if violation else None,
                 recovery_utc_ns=recovery,
                 recovery_censored=recovery is None,

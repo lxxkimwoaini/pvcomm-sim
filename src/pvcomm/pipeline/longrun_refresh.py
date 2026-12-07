@@ -12,21 +12,86 @@ from typing import Any
 from pvcomm.domain.labels import ServiceFinding
 from pvcomm.domain.validity import JointValidityReview, window_reasons
 from pvcomm.pipeline.dataset import code_record, read_json, write_json
-from pvcomm.pipeline.features import window_label
+from pvcomm.pipeline.features import MASTER_TYPES, REQUIRED_IOAS, Observations, window_label
 from pvcomm.pipeline.longrun_admission import production_plan, row_eligibility
-from pvcomm.pipeline.longrun_features import MODES, VERSION, FindingCursor, verify_tables
+from pvcomm.pipeline.longrun_features import (
+    MODES,
+    VERSION,
+    FindingCursor,
+    label_and_mask_window,
+    verify_tables,
+)
 from pvcomm.pipeline.longrun_release import RetainedHashes, contained, require
+from pvcomm.pipeline.observable import master_observable_rows
+
+
+class RefreshContexts:
+    """从主站账本重建历史索引缺失的依赖，不读取标签或重算数值特征。"""
+
+    def __init__(self, root: Path, temporary: Path) -> None:
+        self.db = Observations(temporary / "master-context.sqlite")
+        self.stations = [
+            s["station_id"] for s in read_json(root / "power_config.json")["protocol"]["stations"]
+        ]
+        self.previous: int | None = None
+        self.cached: dict[str, Any] = {}
+        try:
+            run_id = read_json(root / "manifest.json")["run_id"]
+            for row in master_observable_rows(root, run_id):
+                if row["event_type"] in MASTER_TYPES:
+                    self.db.insert(
+                        "master",
+                        row.get("station_id", ""),
+                        max(row["available_at"], row["ts_event_utc_ns"]),
+                        row,
+                    )
+            self.db.create_indexes()
+            self.db.connection.commit()
+        except BaseException:
+            self.close()
+            raise
+
+    def close(self) -> None:
+        self.db.close()
+
+    def at(self, end: int) -> dict[str, Any]:
+        if self.previous is not None and end < self.previous:
+            raise ValueError("refresh context windows must be forward")
+        if end == self.previous:
+            return self.cached
+        dependencies = []
+        for station in self.stations:
+            command, confirmation = self.db.command_context(station, end)
+            rows = [
+                *(self.db.latest_point(station, ioa, end) for ioa in (*REQUIRED_IOAS, 1006)),
+                self.db.maintenance(station, end, grace=False),
+                self.db.maintenance(station, end, grace=True),
+                command,
+                confirmation,
+            ]
+            available = [
+                max(row["available_at"], row.get("ts_event_utc_ns", 0))
+                for row in rows
+                if row is not None
+            ]
+            if available:
+                if max(available) >= end:
+                    raise ValueError("future refresh context")
+                dependencies.append(
+                    dict(station_id=station, start_utc_ns=min(available), end_utc_ns=end)
+                )
+        self.previous = end
+        self.cached = dict(context_station_ids=self.stations, context_dependencies=dependencies)
+        return self.cached
 
 
 def refresh_longrun_features(
     root: Path, source: Path, joint: Path, destination: Path
 ) -> dict[str, Any]:
-    """Remove resolved masks only; preserve all other local and peer-context reasons.
+    """仅重建离线伴随文件；在线数值表与原始证据均保持不可变。
 
-    Legacy indexes do not retain context dependency intervals. Therefore changed
-    or added masks cannot safely be refreshed and require a complete export.
-    Source evidence, findings, observable rules and the effective interval must
-    remain identical. Output is a new atomic directory; originals stay intact.
+    历史索引缺失的跨窗口依赖从同一主站观测恢复，不提取流量或数值特征。
+    业务 findings 和掩码可变，来源、规则、观测与有效区间必须一致。
     """
     if destination.exists():
         raise FileExistsError(f"refresh destination already exists: {destination}")
@@ -75,12 +140,17 @@ def refresh_longrun_features(
     for key in (
         "run_id",
         "manifest_sha256",
-        "source_hashes",
-        "findings",
         "requested_effective_interval_utc_ns",
         "injection_times_used_for_service_labels",
     ):
         require(service[key] == old_service[key], f"refresh service evidence changed: {key}")
+    require(
+        all(
+            service["source_hashes"].get(path) == digest
+            for path, digest in old_service["source_hashes"].items()
+        ),
+        "refresh retained service sources changed",
+    )
     require(
         service["run_id"] == new.run_id
         and service["manifest_sha256"] == manifest_hash
@@ -110,10 +180,6 @@ def refresh_longrun_features(
         len(old_masks) == len(old.masks) and len(new_masks) == len(new.masks),
         "duplicate validity mask",
     )
-    require(
-        all(old_masks.get(k) == v for k, v in new_masks.items()),
-        "added or changed masks require complete feature export",
-    )
     removed = set(old_masks) - set(new_masks)
     hashes.verify(source / "observable_intervals.jsonl", report["observable_intervals_sha256"])
     names = [*MODES, "rules", "labels", "index"]
@@ -130,6 +196,11 @@ def refresh_longrun_features(
         station: FindingCursor([ServiceFinding.model_validate(r) for r in rows])
         for station, rows in service["findings"].items()
     }
+    old_cursors = {
+        station: FindingCursor([ServiceFinding.model_validate(r) for r in rows])
+        for station, rows in old_service["findings"].items()
+    }
+    require(set(cursors) == set(old_cursors), "refresh business station coverage changed")
     start, end = new.requested_effective_interval_utc_ns
     counts = dict.fromkeys(MODES, 0)
     count = masked = positive = 0
@@ -142,6 +213,9 @@ def refresh_longrun_features(
             os.link(source / f"{name}.parquet", stage / f"{name}.parquet")
         os.link(source / "observable_intervals.jsonl", stage / "observable_intervals.jsonl")
         with ExitStack() as stack:
+            temporary = Path(stack.enter_context(tempfile.TemporaryDirectory(dir=stage)))
+            contexts = stack.enter_context(closing(RefreshContexts(root, temporary)))
+            require(set(contexts.stations) == set(cursors), "observation station coverage differs")
             sources = {
                 name: stack.enter_context(closing(pq.ParquetFile(source / f"{name}.parquet")))
                 for name in names
@@ -180,7 +254,7 @@ def refresh_longrun_features(
                         and index["m0_m1_input_mask_ids"] == expected,
                         "retained local mask join differs",
                     )
-                    raw = window_label(cursors[station].window(left, right), left, right)
+                    raw = window_label(old_cursors[station].window(left, right), left, right)
                     require(
                         label["finding_ids"] == raw["finding_ids"], "retained finding join differs"
                     )
@@ -193,27 +267,34 @@ def refresh_longrun_features(
                         == (None if expected else raw["anomaly_overlap_ratio"]),
                         "retained labels differ from original evidence",
                     )
-                    for key in ("m0_m1_input_mask_ids", "m2_input_mask_ids"):
-                        require(
-                            set(index[key])
-                            <= {
-                                *old_masks,
-                                "insufficient_initial_history",
-                                "outside_effective_run",
-                            },
-                            "unknown retained mask reason",
+                    causal_index = dict(index, **contexts.at(right))
+                    observable = {
+                        key: label[key]
+                        for key in (
+                            "observable_at_end",
+                            "observable_true_overlap_ratio",
+                            "observable_unknown_overlap_ratio",
                         )
-                        index[key] = sorted(set(index[key]) - removed)
-                    local = window_reasons(new.masks, (station,), left, right, start, end)
-                    require(
-                        index["m0_m1_input_mask_ids"] == local, "refreshed local mask join differs"
+                    }
+                    _, original_index = label_and_mask_window(
+                        [],
+                        list(old.masks),
+                        causal_index,
+                        observable,
+                        start,
+                        end,
                     )
-                    label.update(
-                        business_mask_ids=local,
-                        service_label_status="uncertain" if local else raw["label_status"],
-                        service_at_end=None if local else raw["label_at_end"],
-                        service_any=None if local else raw["label_any"],
-                        service_overlap_ratio=None if local else raw["anomaly_overlap_ratio"],
+                    require(
+                        index["m2_input_mask_ids"] == original_index["m2_input_mask_ids"],
+                        "retained peer context mask join differs",
+                    )
+                    label, index = label_and_mask_window(
+                        cursors[station].window(left, right),
+                        list(new.masks),
+                        causal_index,
+                        observable,
+                        start,
+                        end,
                     )
                     eligibility = (
                         row_eligibility(index, label) if plan else dict.fromkeys(MODES, False)
@@ -264,6 +345,12 @@ def refresh_longrun_features(
                 source_report_sha256=original_report_hash,
                 source_code_version=report["code_version"],
                 removed_mask_ids=sorted(removed),
+                added_mask_ids=sorted(set(new_masks) - set(old_masks)),
+                changed_mask_ids=sorted(
+                    k for k in set(old_masks) & set(new_masks) if old_masks[k] != new_masks[k]
+                ),
+                findings_changed=service["findings"] != old_service["findings"],
+                context_dependencies_reconstructed=True,
                 numeric_features_recomputed=False,
                 numeric_tables_hardlinked=True,
             ),

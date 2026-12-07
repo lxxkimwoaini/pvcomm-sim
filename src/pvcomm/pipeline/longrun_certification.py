@@ -5,12 +5,14 @@ quality failures cannot be localized using a fault schedule.
 """
 
 import json
+import os
 import tempfile
 from pathlib import Path
 from typing import Any
 
 from pvcomm.domain.labels import EvidenceRef
 from pvcomm.domain.validity import JointValidityReview, ValidityMask
+from pvcomm.pipeline.dataset import code_record
 from pvcomm.pipeline.longrun_admission import production_plan
 from pvcomm.pipeline.longrun_layers import evaluate_longrun_layers
 from pvcomm.pipeline.longrun_validity import review_longrun_validity, validity_summaries
@@ -297,7 +299,9 @@ def verify_retained_sources(root: Path, layers: dict[str, Any], base: dict[str, 
                 raise ValueError("joint QC retained source changed or escaped its run")
 
 
-def export_joint_validity(root: Path, rules: Path, destination: Path) -> dict[str, Any]:
+def export_joint_validity(
+    root: Path, rules: Path, destination: Path, *, retained: Path | None = None
+) -> dict[str, Any]:
     if destination.exists():
         raise FileExistsError(f"joint QC output already exists: {destination}")
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -305,10 +309,48 @@ def export_joint_validity(root: Path, rules: Path, destination: Path) -> dict[st
     try:
         manifest_hash = file_sha256(root / "manifest.json")
         rules_hash = file_sha256(rules)
-        physical = export_streamed_power(root, stage / "power")
+        if retained is None:
+            physical = export_streamed_power(root, stage / "power")
+        else:
+            old = JointValidityReview.model_validate_json((retained / "validity.json").read_bytes())
+            if old.manifest_sha256 != manifest_hash:
+                raise ValueError("retained physical QC belongs to another manifest")
+            for relative, digest in old.quality_artifacts.items():
+                path = (retained / relative).resolve()
+                if not path.is_relative_to(retained.resolve()) or file_sha256(path) != digest:
+                    raise ValueError("retained joint QC artifact changed or escaped")
+            old_layers = json.loads((retained / "layers.json").read_bytes())
+            old_base = json.loads((retained / "clock-validity.json").read_bytes())
+            verify_retained_sources(root, old_layers, old_base)
+            if old_layers["observable_rules_sha256"] != rules_hash:
+                raise ValueError("retained observable rules differ")
+            for path in (retained / "power").rglob("*"):
+                if path.is_file():
+                    relative = path.relative_to(retained).as_posix()
+                    if relative not in old.quality_artifacts:
+                        raise ValueError("unhashed retained physical QC artifact")
+                    target = stage / relative
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    os.link(path, target)
+            physical = json.loads((stage / "power/report.json").read_bytes())
         protocol = physical["checks"]["independent_protocol_evidence"]["evidence"]
         quality = classify_quality(protocol, physical)
-        layers = evaluate_longrun_layers(root, rules)
+        assessments: dict[str, Any] = {}
+        layers = (
+            evaluate_longrun_layers(root, rules, command_assessments=assessments)
+            if retained is not None
+            else evaluate_longrun_layers(root, rules)
+        )
+        if retained is not None:
+            quality.update(
+                command_assessments=assessments,
+                evaluation_code_version=code_record()["code_version"],
+                retained_physical_qc=dict(
+                    directory=str(retained.resolve()),
+                    report_sha256=file_sha256(retained / "power/report.json"),
+                    recomputed=False,
+                ),
+            )
         account_a01_quality(root, layers, quality)
         base = review_longrun_validity(root, layers)
         if not (

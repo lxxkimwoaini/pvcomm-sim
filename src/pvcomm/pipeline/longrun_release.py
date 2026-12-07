@@ -777,6 +777,7 @@ def publish_longrun(
     stage = Path(tempfile.mkdtemp(prefix=".release-incomplete-", dir=destination.parent))
     try:
         bundles, records, business = {}, [], []
+        evaluation_versions = set()
         for worker in workers:
             name = worker["member"]
             plan = plans[name]
@@ -793,6 +794,27 @@ def publish_longrun(
                 and bundle["layers"]["observable_rules_sha256"] == frozen_rules[0],
                 "observable rules differ from production freeze",
             )
+            evaluation = bundle["result"].get("evaluation_code_version")
+            evaluation_versions.add(evaluation)
+            require(len(evaluation_versions) == 1, "mixed member evaluation versions")
+            if evaluation is not None:
+                require(
+                    evaluation == code_record()["code_version"],
+                    "member evaluation differs from publisher version",
+                )
+                require(
+                    bundle["validity"].code_version == evaluation
+                    and bundle["validity"].code_dirty is False
+                    and bundle["layers"]["service_evidence"]["code_version"] == evaluation,
+                    "member QC and labels use different versions",
+                )
+                for scale in SCALES:
+                    retained_report = read_json(directory / f"features-{scale}" / "report.json")
+                    require(
+                        retained_report["code_version"] == evaluation
+                        and retained_report["code_dirty"] is False,
+                        "feature companions use a different evaluation version",
+                    )
             bundles[name] = bundle
             resource = resource_check(directory)
             hashes.verify(Path(resource["source_file"]))

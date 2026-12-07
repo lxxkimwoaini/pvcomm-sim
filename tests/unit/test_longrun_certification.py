@@ -352,3 +352,72 @@ def test_joint_failure_retains_stage_and_refuses_existing_output(
     destination.mkdir()
     with pytest.raises(FileExistsError):
         export_joint_validity(root, rules, destination)
+
+
+@pytest.mark.parametrize("problem", [None, "changed_physics", "foreign_manifest"])
+def test_joint_refresh_reuses_hashed_physics_and_preserves_sources(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, problem: str | None
+) -> None:
+    import os
+
+    root = tmp_path / "raw"
+    root.mkdir()
+    layers, base, quality, _ = setup(root)
+    rules = tmp_path / "rules.json"
+    rules.write_text("{}")
+    layers["observable_rules_sha256"] = file_sha256(rules)
+    layers["service_evidence"]["source_hashes"] = {
+        "manifest.json": file_sha256(root / "manifest.json")
+    }
+    base["clock_review"]["sources"] = []
+    retained = tmp_path / "old-joint"
+    retained.mkdir()
+    physical = dict(
+        manifest_sha256=file_sha256(root / "manifest.json"),
+        checks=dict(independent_protocol_evidence=dict(evidence={})),
+    )
+    documents = {
+        "layers.json": layers,
+        "quality.json": quality,
+        "clock-validity.json": base,
+        "power/report.json": physical,
+        "power/feeder_diagnostics.jsonl": {"fixture": True},
+    }
+    artifacts = {}
+    for relative, document in documents.items():
+        path = retained / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(document))
+        artifacts[relative] = file_sha256(path)
+    old = assemble_joint_validity(root, layers, base, quality, artifacts)
+    (retained / "validity.json").write_text(json.dumps(old))
+    before = {p: file_sha256(p) for p in retained.rglob("*") if p.is_file()}
+    if problem == "changed_physics":
+        (retained / "power/report.json").write_text("{}")
+    elif problem == "foreign_manifest":
+        (root / "manifest.json").write_text('{"run_id":"foreign"}')
+    module = "pvcomm.pipeline.longrun_certification."
+    monkeypatch.setattr(
+        module + "export_streamed_power",
+        lambda *a, **k: pytest.fail("refresh reran physical extraction"),
+    )
+    monkeypatch.setattr(module + "classify_quality", lambda *a: copy.deepcopy(quality))
+    monkeypatch.setattr(module + "evaluate_longrun_layers", lambda *a, **k: copy.deepcopy(layers))
+    monkeypatch.setattr(module + "account_a01_quality", lambda *a: None)
+    monkeypatch.setattr(module + "review_longrun_validity", lambda *a: copy.deepcopy(base))
+    destination = tmp_path / "refreshed-joint"
+    if problem:
+        with pytest.raises(ValueError):
+            export_joint_validity(root, rules, destination, retained=retained)
+        assert not destination.exists()
+        return
+    report = export_joint_validity(root, rules, destination, retained=retained)
+    assert report["quality_checks"] == old["quality_checks"]
+    assert os.path.samefile(retained / "power/report.json", destination / "power/report.json")
+    assert (
+        json.loads((destination / "quality.json").read_bytes())["retained_physical_qc"][
+            "recomputed"
+        ]
+        is False
+    )
+    assert all(file_sha256(p) == digest for p, digest in before.items())

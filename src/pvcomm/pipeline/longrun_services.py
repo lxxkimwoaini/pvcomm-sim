@@ -55,6 +55,7 @@ def review_service_evidence(
         evidence.hashes,
         EvidenceRecords(evidence.index),
         evidence.index,
+        sends=evidence.rows(4),
     )
     findings = collect_service_findings(inputs)
     audit = audit_service_findings(inputs, findings)

@@ -50,7 +50,7 @@ def main() -> int:
             "aggregate_entrypoint": "pvcomm publish-longrun",
             "refresh": {
                 "entrypoint": "pvcomm refresh-longrun-features",
-                "mask_policy": "remove_only_unchanged_remaining_masks",
+                "mask_policy": "rejoin_changed_findings_and_masks_from_retained_causal_context",
                 "numeric_tables": "immutable_same_filesystem_hardlinks",
                 "original_outputs_modified": False,
                 "report_lineage_fields": [
@@ -58,6 +58,10 @@ def main() -> int:
                     "source_report_sha256",
                     "source_code_version",
                     "removed_mask_ids",
+                    "added_mask_ids",
+                    "changed_mask_ids",
+                    "findings_changed",
+                    "context_dependencies_reconstructed",
                     "numeric_features_recomputed",
                     "numeric_tables_hardlinked",
                 ],

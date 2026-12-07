@@ -168,7 +168,13 @@ def audit_command_interval(
             kind = "feedback"
             supporting.extend(samples.values())
             power = samples[1001]
-            state = _prior_model(inputs, finding.station_id, power["ts_mono_ns"])
+            state = (
+                inputs.sampled_power(
+                    power, finding.station_id, command["sent_mono_ns"], command["target_kw"]
+                )
+                if "longrun_contract" in inputs.manifest
+                else _prior_model(inputs, finding.station_id, power["ts_mono_ns"])
+            )
             if (
                 state
                 and state["model_mono_ns"] >= command["sent_mono_ns"]
@@ -180,6 +186,8 @@ def audit_command_interval(
             ):
                 execution = recovery
                 supporting.append(state)
+    elif finding.outcome == "execution_result_uncertain":
+        return audit_uncertain_boundary(inputs, finding, command)
     else:
         return finding.recovery_kind is None and finding.execution_recovery_utc_ns is None
     superseded = boundary if recovery is None and boundary < 2**63 - 1 else None
@@ -196,6 +204,249 @@ def audit_command_interval(
             in reference_ids
             for r in supporting
         )
+    )
+
+
+def audit_uncertain_boundary(
+    inputs: LabelInputs, finding: ServiceFinding, command: dict[str, Any]
+) -> bool:
+    """独立复核后续成功事务的完成时刻；不将旧事务回写为成功。"""
+    master = inputs.master
+    future = [
+        row["sent_utc_ns"]
+        for row in (
+            master.for_types("master_command_sent") if isinstance(master, EvidenceRows) else master
+        )
+        if row["event_type"] == "master_command_sent"
+        and row.get("station_id") == finding.station_id
+        and row.get("ioa") == command["ioa"]
+        and row["sent_utc_ns"] > command["sent_utc_ns"]
+    ]
+    following = min(future, default=2**63 - 1)
+    refs = {ref.record_id for ref in finding.evidence if ref.role == "retrospective"}
+    acceptances = [
+        row
+        for row in _window(
+            inputs.terminal,
+            inputs.manifest["run_id"],
+            "ts_mono_ns",
+            command["sent_mono_ns"],
+            command["sent_mono_ns"] + command["deadline_ms"] * 10**6,
+        )
+        if row["event_type"] == "terminal_command_accepted"
+        and row.get("station_id") == finding.station_id
+        and row.get("ioa") == command["ioa"]
+        and command["sent_mono_ns"]
+        <= row["ts_mono_ns"]
+        < command["sent_mono_ns"] + command["deadline_ms"] * 10**6
+        and abs(row.get("target_kw", -1) - command["target_kw"]) <= 0.1
+    ]
+    if len(acceptances) == 1:
+        points = (
+            (
+                list(
+                    master.for_station(finding.station_id).valid_points(
+                        ioa, following, after_mono_ns=acceptances[0]["ts_mono_ns"]
+                    )
+                )
+                for ioa in (1006, 1001)
+            )
+            if isinstance(master, EvidenceRows)
+            else (
+                [
+                    row
+                    for row in master
+                    if row["event_type"] == "master_observed_point"
+                    and row.get("station_id") == finding.station_id
+                    and row.get("ioa") == ioa
+                    and row.get("quality_valid") is True
+                    and row.get("value") is not None
+                    and acceptances[0]["ts_mono_ns"] <= row["ts_mono_ns"]
+                    and row["available_at"] < following
+                ]
+                for ioa in (1006, 1001)
+            )
+        )
+        setpoints, powers = points
+        setpoint = next(
+            (
+                row
+                for row in sorted(setpoints, key=lambda r: r["available_at"])
+                if abs(row["value"] - command["target_kw"]) <= 0.1
+            ),
+            None,
+        )
+        if setpoint:
+            for power in sorted(powers, key=lambda r: r["available_at"]):
+                state = (
+                    inputs.sampled_power(
+                        power,
+                        finding.station_id,
+                        acceptances[0]["ts_mono_ns"],
+                        command["target_kw"],
+                    )
+                    if "longrun_contract" in inputs.manifest
+                    else _prior_model(inputs, finding.station_id, power["ts_mono_ns"])
+                )
+                if not (
+                    state
+                    and state.get("p_actual_kw") is not None
+                    and abs(state.get("p_set_accepted_kw", -1) - command["target_kw"]) <= 0.1
+                    and abs(power["value"] - state["p_actual_kw"]) <= 0.1
+                    and abs(power["value"] - min(command["target_kw"], state["p_avail_kw"])) <= 0.1
+                ):
+                    continue
+                responses = [
+                    row
+                    for row in (
+                        master.for_types("master_command_response")
+                        if isinstance(master, EvidenceRows)
+                        else master
+                    )
+                    if row["event_type"] == "master_command_response"
+                    and row.get("task_id") == command["task_id"]
+                    and row.get("station_id") == finding.station_id
+                    and row.get("positive_confirmation") is True
+                ]
+                if len(responses) != 1:
+                    return False
+                recovered = max(
+                    power["available_at"], setpoint["available_at"], responses[0]["available_at"]
+                )
+                return bool(
+                    finding.end_utc_ns
+                    == finding.recovery_utc_ns
+                    == finding.execution_recovery_utc_ns
+                    == recovered
+                    and finding.recovery_kind == "feedback"
+                    and not finding.recovery_censored
+                    and finding.superseded_at_utc_ns is None
+                    and all(row["event_id"] in refs for row in (power, setpoint, state))
+                )
+    commands = sorted(
+        (
+            row
+            for row in (
+                master.for_types("master_command_sent")
+                if isinstance(master, EvidenceRows)
+                else master
+            )
+            if row["event_type"] == "master_command_sent"
+            and row.get("station_id") == finding.station_id
+            and row.get("ioa") == command["ioa"]
+            and row["sent_utc_ns"] > command["sent_utc_ns"]
+        ),
+        key=lambda row: row["sent_utc_ns"],
+    )
+    boundary = None
+    supporting: list[dict[str, Any]] = []
+    for later in commands:
+        probe = finding.model_copy(
+            update=dict(
+                task_id=later["task_id"],
+                outcome="accepted_complete",
+                label_status="valid",
+                service_violation=False,
+                start_utc_ns=later["sent_utc_ns"],
+                end_utc_ns=None,
+                recovery_utc_ns=None,
+                recovery_censored=True,
+                recovery_kind=None,
+                execution_recovery_utc_ns=None,
+                superseded_at_utc_ns=None,
+            )
+        )
+        if not audit_command_finding(inputs, probe):
+            continue
+        rows = list(
+            _window(
+                master,
+                inputs.manifest["run_id"],
+                "ts_mono_ns",
+                later["sent_mono_ns"],
+                later["sent_mono_ns"] + later["execution_deadline_ms"] * 10**6,
+            )
+        )
+        rows = [
+            row
+            for row in rows
+            if later["sent_mono_ns"]
+            <= row["ts_mono_ns"]
+            < later["sent_mono_ns"] + later["execution_deadline_ms"] * 10**6
+        ]
+        responses = [
+            row
+            for row in rows
+            if row.get("station_id") == finding.station_id
+            and row["event_type"] == "master_command_response"
+            and row.get("task_id") == later["task_id"]
+            and row.get("positive_confirmation") is True
+            and abs(row.get("target_kw", -1) - later["target_kw"]) <= 0.1
+            and row["ts_mono_ns"] < later["sent_mono_ns"] + later["deadline_ms"] * 10**6
+        ]
+        if len(responses) != 1:
+            continue
+        accepted_rows = [
+            row
+            for row in _window(
+                inputs.terminal,
+                inputs.manifest["run_id"],
+                "ts_mono_ns",
+                later["sent_mono_ns"],
+                later["sent_mono_ns"] + later["deadline_ms"] * 10**6,
+            )
+            if row["event_type"] == "terminal_command_accepted"
+            and later["sent_mono_ns"]
+            <= row["ts_mono_ns"]
+            < later["sent_mono_ns"] + later["deadline_ms"] * 10**6
+            and row.get("station_id") == finding.station_id
+            and row.get("ioa") == later["ioa"]
+            and abs(row.get("target_kw", -1) - later["target_kw"]) <= 0.1
+        ]
+        if len(accepted_rows) != 1:
+            continue
+        samples = {}
+        for ioa in (1001, 1006):
+            for row in sorted(rows, key=lambda r: r["available_at"]):
+                if (
+                    row["event_type"] != "master_observed_point"
+                    or row.get("station_id") != finding.station_id
+                    or row.get("ioa") != ioa
+                    or row.get("quality_valid") is not True
+                    or row.get("value") is None
+                    or row["ts_mono_ns"] < accepted_rows[0]["ts_mono_ns"]
+                ):
+                    continue
+                if ioa == 1006:
+                    valid = abs(row["value"] - later["target_kw"]) <= 0.1
+                else:
+                    state = (
+                        inputs.sampled_power(
+                            row, finding.station_id, later["sent_mono_ns"], later["target_kw"]
+                        )
+                        if "longrun_contract" in inputs.manifest
+                        else _prior_model(inputs, finding.station_id, row["ts_mono_ns"])
+                    )
+                    valid = bool(
+                        state
+                        and abs(row["value"] - min(later["target_kw"], state["p_avail_kw"])) <= 0.1
+                    )
+                if valid:
+                    samples[ioa] = row
+                    break
+        if len(samples) != 2:
+            continue
+        supporting = [later, *responses, *samples.values()]
+        boundary = max(row["available_at"] for row in supporting)
+        break
+    refs = {ref.record_id for ref in finding.evidence if ref.role == "retrospective"}
+    return bool(
+        finding.end_utc_ns == finding.superseded_at_utc_ns == boundary
+        and finding.recovery_utc_ns is None
+        and finding.recovery_censored
+        and finding.recovery_kind is None
+        and finding.execution_recovery_utc_ns is None
+        and all(row["event_id"] in refs for row in supporting)
     )
 
 
@@ -494,7 +745,13 @@ def audit_command_finding(inputs: LabelInputs, finding: ServiceFinding) -> bool:
         if r.get("ioa") == 1006 and abs(r["value"] - command["target_kw"]) <= 0.1:
             feedback.add(1006)
         if r.get("ioa") == 1001:
-            state = _prior_model(inputs, finding.station_id, r["ts_mono_ns"])
+            state = (
+                inputs.sampled_power(
+                    r, finding.station_id, accepted[0]["ts_mono_ns"], command["target_kw"]
+                )
+                if "longrun_contract" in inputs.manifest
+                else _prior_model(inputs, finding.station_id, r["ts_mono_ns"])
+            )
             if state and abs(r["value"] - min(command["target_kw"], state["p_avail_kw"])) <= 0.1:
                 feedback.add(1001)
     if finding.outcome == "accepted_complete":

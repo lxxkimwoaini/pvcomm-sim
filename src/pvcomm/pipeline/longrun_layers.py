@@ -236,12 +236,26 @@ def assemble_event_layers(
     return summaries
 
 
-def evaluate_longrun_layers(root: Path, rules_path: Path) -> dict[str, Any]:
+def evaluate_longrun_layers(
+    root: Path, rules_path: Path, *, command_assessments: dict[str, Any] | None = None
+) -> dict[str, Any]:
     rules = ObservableRules.model_validate_json(rules_path.read_bytes())
     rules_hash = file_sha256(rules_path)
     with LongRunEvidence(root) as evidence:
         assessments = assess_longrun_commands(evidence)
         service = review_service_evidence(evidence, assessments)
+        if command_assessments is not None:
+            command_assessments.update(
+                {
+                    site.station_id: [
+                        assessments[row["event_id"]]
+                        for row in evidence.rows(0)
+                        .for_station(site.station_id, include_context=False)
+                        .for_types("master_command_sent")
+                    ]
+                    for site in evidence.plan.background.simulation.protocol.stations
+                }
+            )
         reviews = collect_event_reviews(evidence, assessments)
         for review in reviews:
             if review["fault_type"] != "A05" or not review.get("mechanism_passed"):
