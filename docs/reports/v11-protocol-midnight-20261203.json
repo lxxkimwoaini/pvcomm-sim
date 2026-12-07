@@ -1,0 +1,23 @@
+{
+  "run_id": "v11_midnight_c2dfd00",
+  "reference_commit": "93daff3",
+  "manifest_sha256": "85e16f9473032e0d2b625247258c340eb1eebc8162985d09272fb0d83d936866",
+  "full_protocol_report_equal": true,
+  "reference_passed": false,
+  "indexed_passed": false,
+  "reference_duration_s": 2.3886365169892088,
+  "indexed_duration_s": 2.770065102027729,
+  "differing_checks": [],
+  "scope": "short_original_protocol_equivalence_not_168h_resource_acceptance",
+  "formal_release_eligible": false,
+  "code_version": "7a36cd3d424b6669c4c1f8bc0afb59ff85050902",
+  "code_dirty": false,
+  "combined_reference_and_indexed_process_measurement": {
+    "wall_clock": "0:05.28",
+    "max_rss_kib": 188396,
+    "exit_status": 0,
+    "scope": "both_evaluators_in_one_process_not_indexed_only"
+  },
+  "timing_sha256": "1c4a778d75b0f97cd02aa92f92e322831f9fed02bdb5c8e75852ddf287253a48",
+  "original_report_sha256": "f58dd1ae8f2d8e10d484aaf84115b62de4946502a3953d57ae024a9d94588038"
+}

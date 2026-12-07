@@ -1,0 +1,107 @@
+{
+  "passed": true,
+  "checks": {
+    "completed_clean": true,
+    "independent_parser_equal": true,
+    "actual_primary_rotation": true,
+    "zero_drops_and_drained": true,
+    "complete_reassembly": true,
+    "both_repeated_events_verified": true
+  },
+  "events": {
+    "repeat_a04_0": {
+      "passed": true,
+      "admission": {
+        "fault_event_id": "repeat_a04_0",
+        "admitted": true,
+        "reason": "admitted",
+        "ts_mono_ns": 253602797083115,
+        "ts_event_utc_ns": 1796275892854267692
+      },
+      "terminal_counts": {
+        "terminal_fault_applied": 1,
+        "terminal_fault_restored": 1
+      },
+      "journal_present": true
+    },
+    "repeat_a04_1": {
+      "passed": true,
+      "admission": {
+        "fault_event_id": "repeat_a04_1",
+        "admitted": true,
+        "reason": "admitted",
+        "ts_mono_ns": 254262786013867,
+        "ts_event_utc_ns": 1796276552843198444
+      },
+      "terminal_counts": {
+        "terminal_fault_applied": 1,
+        "terminal_fault_restored": 1
+      },
+      "journal_present": true
+    }
+  },
+  "captures": [
+    {
+      "path": "raw/pcap/primary.pcap",
+      "shards": 2,
+      "packets": 16854,
+      "apdus": 8460,
+      "incomplete_bytes": 0,
+      "statistics": {
+        "buffer_size_kib": 16384,
+        "packets_captured": 16854,
+        "packets_received_by_filter": 16854,
+        "packets_dropped_by_kernel": 0,
+        "drain_complete": 1
+      }
+    },
+    {
+      "path": "raw/pcap/diagnostic_rtu1.pcap",
+      "shards": 1,
+      "packets": 9473,
+      "apdus": 4833,
+      "incomplete_bytes": 0,
+      "statistics": {
+        "buffer_size_kib": 16384,
+        "packets_captured": 9473,
+        "packets_received_by_filter": 9473,
+        "packets_dropped_by_kernel": 0,
+        "drain_complete": 1
+      }
+    },
+    {
+      "path": "raw/pcap/diagnostic_rtu2.pcap",
+      "shards": 1,
+      "packets": 4887,
+      "apdus": 2407,
+      "incomplete_bytes": 0,
+      "statistics": {
+        "buffer_size_kib": 16384,
+        "packets_captured": 4887,
+        "packets_received_by_filter": 4887,
+        "packets_dropped_by_kernel": 0,
+        "drain_complete": 1
+      }
+    },
+    {
+      "path": "raw/pcap/diagnostic_rtu3.pcap",
+      "shards": 1,
+      "packets": 2494,
+      "apdus": 1220,
+      "incomplete_bytes": 0,
+      "statistics": {
+        "buffer_size_kib": 16384,
+        "packets_captured": 2494,
+        "packets_received_by_filter": 2494,
+        "packets_dropped_by_kernel": 0,
+        "drain_complete": 1
+      }
+    }
+  ],
+  "engineering_gate_complete": false,
+  "formal_A_started": false,
+  "formal_B_started": false,
+  "source_code": "595f2ee907644b6b64415d6174cec440107bb8a3",
+  "code_dirty": false,
+  "plan_sha256": "c079416624881e9ee1c29c593e86f0fa994b066759542ec04a507c12d55968a1"
+}

@@ -1,0 +1,106 @@
+{
+  "at": "2026-12-02T06:07:13.544486+00:00",
+  "status": "completed",
+  "core_normal_effective_seconds": 604800.0,
+  "paired_normal_control_seconds": 1513.0,
+  "valid_runs": 420,
+  "failed_runs_in_corrective_queue": 0,
+  "original_failed_attempts_retained": 2,
+  "apdu": {
+    "confirmed_complete_apdus": 5706380,
+    "incomplete_bytes": 0,
+    "matched": 5706380,
+    "unexpected_parser": 0,
+    "unmatched_independent": 0
+  },
+  "capture_count": 1680,
+  "kernel_dropped_packets": 0,
+  "complete_capture_drains": 1680,
+  "capture_exit_zero": 1680,
+  "label_status": {
+    "invalid_labels": 0,
+    "uncertain_labels": 0
+  },
+  "production_versions": {
+    "1f71fe3e5b516f9ad34dbc1a44d40132608da580": 419,
+    "ab85064fe5b0b3bc09c2a1643e2e8394472283bb": 1
+  },
+  "master_observations_by_ioa": {
+    "1001": 506174,
+    "1005": 506434,
+    "1006": 3026,
+    "1008": 506434
+  },
+  "master_observation_cots": {
+    "INTERROGATED_BY_STATION": 9651,
+    "PERIODIC": 1503424,
+    "SPONTANEOUS": 8993
+  },
+  "all_completed_master_fields_passed": true,
+  "processing_source": "0a62646ef3563fd2eb33b5a5b2fd80fbe1869530",
+  "dataset_release_verified": false,
+  "raw_integrity_verification": {
+    "passed": true,
+    "at": "2026-12-02T06:11:16.845639+00:00",
+    "completed_members": 420,
+    "retained_failed_original_members": 1,
+    "verified_batch_artifact_entries": 39587,
+    "verified_batch_artifact_bytes": 26245885213,
+    "verified_pcap_files": 1680,
+    "elapsed_s": 15.279237554990686,
+    "original_recovery_hashes_verified": true,
+    "source": "processing-s5 frozen validator; read-only raw and batch checks"
+  },
+  "production_storage_before_dataset_export": {
+    "logical_bytes": {
+      "pcap": 2267075452,
+      "jsonl": 22282933986,
+      "parquet": 876404159,
+      "other": 841562582
+    },
+    "logical_total_bytes": 26267976179,
+    "files": 41719,
+    "unique_payload_allocated_bytes": 26375008256,
+    "allocation_excludes_directory_overhead": true
+  },
+  "production_cohorts": {
+    "8": {
+      "valid_tasks": 8,
+      "effective_joint_sim_seconds": 14400.0,
+      "wall_span_s": 1886.6906599998474,
+      "throughput_joint_sim_hours_per_wall_hour": 7.632411770142099,
+      "configured_concurrency_samples": {
+        "8": 377
+      },
+      "host_cpu_mean_percent": 5.824348393051343,
+      "host_mem_available_min_bytes": 55905349632,
+      "sampled_process_tree_rss_peak_bytes": 7654395904
+    },
+    "12": {
+      "valid_tasks": 399,
+      "effective_joint_sim_seconds": 606816.0,
+      "wall_span_s": 53606.92515206337,
+      "throughput_joint_sim_hours_per_wall_hour": 11.319731513767735,
+      "configured_concurrency_samples": {
+        "12": 10343,
+        "6": 364
+      },
+      "host_cpu_mean_percent": 4.297699266192351,
+      "host_mem_available_min_bytes": 52811665408,
+      "sampled_process_tree_rss_peak_bytes": 11480739840
+    },
+    "corrective_1": {
+      "valid_tasks": 1,
+      "effective_joint_sim_seconds": 1800.0,
+      "wall_span_s": 1853.1452119350433,
+      "throughput_joint_sim_hours_per_wall_hour": 0.9713216149534502,
+      "configured_concurrency_samples": {
+        "6": 370
+      },
+      "host_cpu_mean_percent": 0.7634888341682058,
+      "host_mem_available_min_bytes": 59132518400,
+      "sampled_process_tree_rss_peak_bytes": 1012781056
+    }
+  },
+  "corrective_concurrency_note": "actual queue and worker count 1; host sampler retained stale configuration label 6"
+}

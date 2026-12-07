@@ -4,6 +4,245 @@
  */
 
 export interface paths {
+    "/api/diagnostics/experiments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Experiments */
+        get: operations["experiments_api_diagnostics_experiments_get"];
+        put?: never;
+        /** Submit */
+        post: operations["submit_api_diagnostics_experiments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/diagnostics/experiments/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Catalog */
+        get: operations["catalog_api_diagnostics_experiments_catalog_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/diagnostics/experiments/{identity}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Experiment */
+        get: operations["experiment_api_diagnostics_experiments__identity__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/diagnostics/experiments/{identity}/quality": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Quality */
+        get: operations["quality_api_diagnostics_experiments__identity__quality_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/diagnostics/experiments/{identity}/runs/{run_key}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Inventory */
+        get: operations["inventory_api_diagnostics_experiments__identity__runs__run_key__export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/diagnostics/experiments/{identity}/runs/{run_key}/export/{file_key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download */
+        get: operations["download_api_diagnostics_experiments__identity__runs__run_key__export__file_key__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/diagnostics/experiments/{identity}/runs/{run_key}/labels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Labels */
+        get: operations["labels_api_diagnostics_experiments__identity__runs__run_key__labels_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/diagnostics/experiments/{identity}/runs/{run_key}/labels/{ordinal}/evidence/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Evidence */
+        get: operations["evidence_api_diagnostics_experiments__identity__runs__run_key__labels__ordinal__evidence__key__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/diagnostics/pairs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listing */
+        get: operations["listing_api_diagnostics_pairs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/diagnostics/pairs/{key}/replay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Replay */
+        get: operations["replay_api_diagnostics_pairs__key__replay_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/diagnostics/runs/{run_key}/cloud": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cloud */
+        get: operations["cloud_api_diagnostics_runs__run_key__cloud_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/diagnostics/runs/{run_key}/cloud/components": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Components Window */
+        get: operations["components_window_api_diagnostics_runs__run_key__cloud_components_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/diagnostics/runs/{run_key}/cloud/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cloud Overview */
+        get: operations["cloud_overview_api_diagnostics_runs__run_key__cloud_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/diagnostics/runs/{run_key}/cloud/window": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cloud Window */
+        get: operations["cloud_window_api_diagnostics_runs__run_key__cloud_window_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/diagnostics/runs/{run_key}/resources": {
         parameters: {
             query?: never;
@@ -110,16 +349,354 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** CloudField */
+        CloudField: {
+            /**
+             * Bias
+             * @default 0
+             */
+            bias: number;
+            /**
+             * Contrast
+             * @default 1.5
+             */
+            contrast: number;
+            correlated?: components["schemas"]["CorrelatedCloud"] | null;
+            /** Direction Degrees */
+            direction_degrees: number;
+            /**
+             * Extent M
+             * @default 10000
+             * @constant
+             */
+            extent_m: 10000;
+            /**
+             * Model
+             * @enum {string}
+             */
+            model: "frozen_multiscale_optical_depth_v1" | "frozen_correlated_optical_depth_v2";
+            /** Optical Depth */
+            optical_depth: number;
+            /**
+             * Parameter Basis
+             * @constant
+             */
+            parameter_basis: "synthetic_research_assumption_not_observation";
+            /** Speed M S */
+            speed_m_s: number;
+            /**
+             * Waves
+             * @default []
+             */
+            waves: components["schemas"]["CloudWave"][];
+            /**
+             * X Min M
+             * @default -5000
+             */
+            x_min_m: number;
+            /**
+             * Y Min M
+             * @default -5000
+             */
+            y_min_m: number;
+        };
+        /** CloudLayer */
+        CloudLayer: {
+            /** Crosswind Width M */
+            crosswind_width_m: number;
+            /** Direction Degrees */
+            direction_degrees: number;
+            shadow: components["schemas"]["CloudShadow"];
+        };
+        /** CloudObservation */
+        CloudObservation: {
+            /** Available At */
+            available_at: string;
+            /** Event Type */
+            event_type: string;
+            /** Ioa */
+            ioa?: number | null;
+            /** Quality Valid */
+            quality_valid?: boolean | null;
+            /** State */
+            state?: string | null;
+            /** Value */
+            value?: number | null;
+        };
+        /** CloudReplay */
+        CloudReplay: {
+            /** Cursor Utc Ns */
+            cursor_utc_ns: string;
+            /** Elapsed S */
+            elapsed_s?: number | null;
+            /** Evidence Sha256 */
+            evidence_sha256?: {
+                [key: string]: string;
+            };
+            /**
+             * Limitations
+             * @default 背景气象为NASA POWER历史小时数据，局部云影为既有模型生成的空间扰动。电气记录属于Oracle诊断，主站遥测独立展示；不代表卫星云图、秒级实测或独立M3来源。
+             */
+            limitations: string;
+            /** Run Key */
+            run_key: string;
+            /** Scene Start Utc Ns */
+            scene_start_utc_ns?: string | null;
+            /**
+             * Scope
+             * @default Oracle_cloud_diagnostic_never_M2_features
+             * @constant
+             */
+            scope: "Oracle_cloud_diagnostic_never_M2_features";
+            /** Stations */
+            stations?: components["schemas"]["CloudStation"][];
+            /** Unavailable Reason */
+            unavailable_reason?: string | null;
+        };
+        /** CloudShadow */
+        CloudShadow: {
+            /** Center S */
+            center_s: number;
+            /** Half Width M */
+            half_width_m: number;
+            /**
+             * Model
+             * @constant
+             */
+            model: "advected_grey_optical_layer";
+            /** Optical Depth */
+            optical_depth: number;
+            /** Speed M S */
+            speed_m_s: number;
+        };
+        /** CloudStation */
+        CloudStation: {
+            current?: components["schemas"]["PhysicalSample"] | null;
+            /** History */
+            history?: components["schemas"]["PhysicalSample"][];
+            layer?: components["schemas"]["CloudLayer"] | null;
+            /** Source Start */
+            source_start?: string | null;
+            /** Station Id */
+            station_id: string;
+        };
+        /** CloudWave */
+        CloudWave: {
+            /** Amplitude */
+            amplitude: number;
+            /** Direction Degrees */
+            direction_degrees: number;
+            /** Phase Radians */
+            phase_radians: number;
+            /** Wavelength M */
+            wavelength_m: number;
+        };
+        /** CloudWindow */
+        CloudWindow: {
+            /**
+             * Duration S
+             * @default 0
+             */
+            duration_s: number;
+            /** End S */
+            end_s: number;
+            field?: components["schemas"]["CloudField"] | null;
+            /** Run Key */
+            run_key: string;
+            /** Scene Start Utc Ns */
+            scene_start_utc_ns?: string | null;
+            /**
+             * Scope
+             * @default Oracle_offline_cloud_window_never_M2_features
+             * @constant
+             */
+            scope: "Oracle_offline_cloud_window_never_M2_features";
+            /** Start S */
+            start_s: number;
+            /** Stations */
+            stations?: components["schemas"]["CloudWindowStation"][];
+            /** Unavailable Reason */
+            unavailable_reason?: string | null;
+        };
+        /** CloudWindowStation */
+        CloudWindowStation: {
+            array?: components["schemas"]["ComponentArray"] | null;
+            layer?: components["schemas"]["CloudLayer"] | null;
+            /** Physical */
+            physical?: components["schemas"]["PhysicalSample"][];
+            /** Source Start */
+            source_start?: string | null;
+            /** Station Id */
+            station_id: string;
+            /** Telemetry */
+            telemetry?: components["schemas"]["CloudObservation"][];
+        };
+        /** ComponentArray */
+        ComponentArray: {
+            /**
+             * Model
+             * @constant
+             */
+            model: "pvwatts_module_current_limited_strings_v1";
+            /**
+             * Module Columns
+             * @default 6
+             */
+            module_columns: number;
+            /**
+             * Module Gap M
+             * @default 0.15
+             */
+            module_gap_m: number;
+            /**
+             * Module Height M
+             * @default 2.2
+             */
+            module_height_m: number;
+            /**
+             * Module Stc Kw
+             * @default 0.5
+             */
+            module_stc_kw: number;
+            /**
+             * Module Vmp V
+             * @default 40
+             */
+            module_vmp_v: number;
+            /**
+             * Module Width M
+             * @default 1.15
+             */
+            module_width_m: number;
+            /**
+             * Modules Per String
+             * @default 12
+             */
+            modules_per_string: number;
+            /**
+             * Parameter Basis
+             * @constant
+             */
+            parameter_basis: "synthetic_layout_not_surveyed_inventory";
+            /**
+             * Row Gap M
+             * @default 1.2
+             */
+            row_gap_m: number;
+            /** String Columns */
+            string_columns: number;
+            /**
+             * String Gap M
+             * @default 2
+             */
+            string_gap_m: number;
+            /** Strings */
+            strings: number;
+            /** Strings Per Inverter */
+            strings_per_inverter: number;
+            /**
+             * Voltage Temp Coefficient Per C
+             * @default -0.003
+             */
+            voltage_temp_coefficient_per_c: number;
+        };
+        /** ComponentSample */
+        ComponentSample: {
+            /** Ghi W M2 */
+            ghi_w_m2: number[];
+            /** Inverter Available Ac Kw */
+            inverter_available_ac_kw: number[];
+            /** Inverter Dc Kw */
+            inverter_dc_kw: number[];
+            /** Model Elapsed S */
+            model_elapsed_s: number;
+            /** Module Mpp Kw */
+            module_mpp_kw: number[];
+            /** Module Working Dc Kw */
+            module_working_dc_kw: number[];
+            /** Source Weather Ts */
+            source_weather_ts: string;
+            /** String Working Dc Kw */
+            string_working_dc_kw: number[];
+            /** Transmittance */
+            transmittance: number[];
+            /** Ts Event Utc Ns */
+            ts_event_utc_ns: string;
+        };
+        /** ComponentWindow */
+        ComponentWindow: {
+            array: components["schemas"]["ComponentArray"];
+            /** End S */
+            end_s: number;
+            /** Layout */
+            layout: components["schemas"]["ModulePosition"][];
+            /**
+             * Limitations
+             * @default 组件PVWatts独立MPP；串联最小电流近似、每串理想独立MPPT，无旁路二极管/I-V扫描。组件工作DC不是实际AC；逆变器可用AC经过协议设定值和动态约束后才成为站点实际AC。
+             */
+            limitations: string;
+            /** Samples */
+            samples: components["schemas"]["ComponentSample"][];
+            /**
+             * Scope
+             * @default Oracle_component_physics_never_M2
+             * @constant
+             */
+            scope: "Oracle_component_physics_never_M2";
+            /** Start S */
+            start_s: number;
+            /** Station Id */
+            station_id: string;
+        };
+        /** CorrelatedCloud */
+        CorrelatedCloud: {
+            /**
+             * Clear Threshold
+             * @default 0.15
+             */
+            clear_threshold: number;
+            /** Detail Scale M */
+            detail_scale_m: number;
+            /**
+             * Detail Weight
+             * @default 0.1
+             */
+            detail_weight: number;
+            /**
+             * Edge Width
+             * @default 1
+             */
+            edge_width: number;
+            /** Main Scale M */
+            main_scale_m: number;
+            /** Seed */
+            seed: number;
+        };
         /** DispatchView */
         DispatchView: {
             /** Allocated Kw */
             allocated_kw: number;
             /** Available At */
             available_at: string;
+            /**
+             * Confirmation Timeouts
+             * @default 0
+             */
+            confirmation_timeouts: number;
             /** Dispatch Id */
             dispatch_id: string;
+            /**
+             * Excluded Stations
+             * @default 0
+             */
+            excluded_stations: number;
             /** Failed Transmissions */
             failed_transmissions: number;
+            /**
+             * Negative Confirmations
+             * @default 0
+             */
+            negative_confirmations: number;
             /** Positive Confirmations */
             positive_confirmations: number;
             /** Regions */
@@ -130,6 +707,11 @@ export interface components {
             stations: number;
             /** Unallocated Kw */
             unallocated_kw: number;
+            /**
+             * Unavailable Commands
+             * @default 0
+             */
+            unavailable_commands: number;
         };
         /** EventView */
         EventView: {
@@ -143,8 +725,12 @@ export interface components {
             event_type: string;
             /** Ioa */
             ioa?: number | null;
+            /** Outcome */
+            outcome?: string | null;
             /** Positive Confirmation */
             positive_confirmation?: boolean | null;
+            /** Quality Valid */
+            quality_valid?: boolean | null;
             /** State */
             state?: string | null;
             /** Station Id */
@@ -167,6 +753,144 @@ export interface components {
             /** Run Key */
             run_key: string;
         };
+        /** EvidenceView */
+        EvidenceView: {
+            /** Capture */
+            capture?: {
+                [key: string]: unknown;
+            } | null;
+            /** Record */
+            record: {
+                [key: string]: unknown;
+            } | null;
+            /** Reference */
+            reference: {
+                [key: string]: unknown;
+            };
+            /**
+             * Scope
+             * @default Oracle_experiment_management_never_M2_features
+             * @constant
+             */
+            scope: "Oracle_experiment_management_never_M2_features";
+            /** Source Hash Verified */
+            source_hash_verified: boolean;
+        };
+        /** ExperimentList */
+        ExperimentList: {
+            /** Enabled */
+            enabled: boolean;
+            /** Experiments */
+            experiments: components["schemas"]["ExperimentView"][];
+            /** Total */
+            total: number;
+        };
+        /** ExperimentQuality */
+        ExperimentQuality: {
+            /** Runs */
+            runs: components["schemas"]["RunQuality"][];
+            /**
+             * Scope
+             * @default Oracle_experiment_management_never_M2_features
+             * @constant
+             */
+            scope: "Oracle_experiment_management_never_M2_features";
+        };
+        /** ExperimentRequest */
+        ExperimentRequest: {
+            /**
+             * Direction
+             * @default master_to_rtu
+             * @enum {string}
+             */
+            direction: "master_to_rtu" | "rtu_to_master";
+            /**
+             * Region Id
+             * @default R1
+             * @enum {string}
+             */
+            region_id: "R1" | "R2" | "R3";
+            /**
+             * Scope
+             * @default station
+             * @enum {string}
+             */
+            scope: "station" | "region";
+            /** Seed */
+            seed: number;
+            /**
+             * Site Count
+             * @default 3
+             * @enum {integer}
+             */
+            site_count: 3 | 10 | 30;
+            /**
+             * Station Ids
+             * @default [
+             *       "PV01"
+             *     ]
+             */
+            station_ids: string[];
+            /** Strength */
+            strength?: number | null;
+            /** Template */
+            template: string;
+            /**
+             * Variant
+             * @default 0
+             */
+            variant: number;
+        };
+        /** ExperimentView */
+        ExperimentView: {
+            /** Error */
+            error?: string | null;
+            /** Experiment Id */
+            experiment_id: string;
+            /** Queue */
+            queue?: {
+                [key: string]: unknown;
+            } | null;
+            /** Request */
+            request: {
+                [key: string]: unknown;
+            };
+            /**
+             * Scope
+             * @default Oracle_experiment_management_never_M2_features
+             * @constant
+             */
+            scope: "Oracle_experiment_management_never_M2_features";
+            /** Status */
+            status: string;
+        };
+        /** ExportInventory */
+        ExportInventory: {
+            /** Code Version */
+            code_version: string | null;
+            /** Files */
+            files: {
+                [key: string]: unknown;
+            }[];
+            /** Offset */
+            offset: number;
+            /**
+             * Original Evidence Retained
+             * @default true
+             * @constant
+             */
+            original_evidence_retained: true;
+            /** Run Id */
+            run_id: string;
+            /**
+             * Scope
+             * @default Oracle_experiment_management_never_M2_features
+             * @constant
+             */
+            scope: "Oracle_experiment_management_never_M2_features";
+            /** Total */
+            total: number;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -182,10 +906,10 @@ export interface components {
             simulation_available: true;
             /**
              * Stage
-             * @default V0.3-development
+             * @default V0.4-development
              * @constant
              */
-            stage: "V0.3-development";
+            stage: "V0.4-development";
             /**
              * Status
              * @default ok
@@ -195,9 +919,30 @@ export interface components {
             /**
              * Web Run Submission Available
              * @default false
+             */
+            web_run_submission_available: boolean;
+        };
+        /** LabelPage */
+        LabelPage: {
+            /**
+             * Evidence Links
+             * @default []
+             */
+            evidence_links: {
+                [key: string]: unknown;
+            }[];
+            /** Labels */
+            labels: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Scope
+             * @default Oracle_experiment_management_never_M2_features
              * @constant
              */
-            web_run_submission_available: false;
+            scope: "Oracle_experiment_management_never_M2_features";
+            /** Total */
+            total: number;
         };
         /** MeasurementSeries */
         MeasurementSeries: {
@@ -215,6 +960,147 @@ export interface components {
             source: "master_iec104_telemetry";
             /** Unit */
             unit: string;
+        };
+        /** ModulePosition */
+        ModulePosition: {
+            /** Inverter */
+            inverter: number;
+            /** Module */
+            module: number;
+            /** String */
+            string: number;
+            /** X M */
+            x_m: number;
+            /** Y M */
+            y_m: number;
+        };
+        /** PairList */
+        PairList: {
+            /** Pairs */
+            pairs: components["schemas"]["PairSummary"][];
+            /**
+             * Scope
+             * @default Oracle_experiment_management_never_M2_features
+             * @constant
+             */
+            scope: "Oracle_experiment_management_never_M2_features";
+            /** Total */
+            total: number;
+        };
+        /** PairMemberCurve */
+        PairMemberCurve: {
+            /** Cursor Utc Ns Exclusive */
+            cursor_utc_ns_exclusive: string;
+            /** Last Observation Age S */
+            last_observation_age_s: number | null;
+            /** Latest Value */
+            latest_value: number | null;
+            /** Member */
+            member: string;
+            /** Points */
+            points: components["schemas"]["Point"][];
+            /** Run Id */
+            run_id: string;
+            /**
+             * Source
+             * @default master_iec104_telemetry
+             * @constant
+             */
+            source: "master_iec104_telemetry";
+            /** Source Sha256 */
+            source_sha256: string;
+            /** Status */
+            status: string;
+        };
+        /** PairReplay */
+        PairReplay: {
+            /** Cursor S */
+            cursor_s: number;
+            /** Ioa */
+            ioa: number;
+            /**
+             * Limitations
+             * @default Oracle配对诊断；曲线仅主站已收遥测，600条源记录/240点展示预算；缺失、无效及超过1.5个周期的显示缺口不补值；固定窗口流量报告仅在游标走完整个分析窗口后显示；质量与匹配结论为全运行事后诊断；不作为M2模型输入
+             */
+            limitations: string;
+            /** Members */
+            members: components["schemas"]["PairMemberCurve"][];
+            /** Metric */
+            metric: string;
+            pair: components["schemas"]["PairSummary"];
+            /**
+             * Scope
+             * @default Oracle_experiment_management_never_M2_features
+             * @constant
+             */
+            scope: "Oracle_experiment_management_never_M2_features";
+            /** Station Id */
+            station_id: string;
+            /** Traffic Report */
+            traffic_report: {
+                [key: string]: unknown;
+            } | null;
+            /** Traffic Unavailable Reason */
+            traffic_unavailable_reason: string | null;
+            /** Unit */
+            unit: string;
+        };
+        /** PairSummary */
+        PairSummary: {
+            /** Business Contrast */
+            business_contrast: boolean | null;
+            /** Data Quality Passed */
+            data_quality_passed: boolean | null;
+            /** Duration S */
+            duration_s: number;
+            /** Hard Pair Selected */
+            hard_pair_selected: boolean | null;
+            /** Pair Id */
+            pair_id: string;
+            /** Pair Key */
+            pair_key: string;
+            /** Pair Type */
+            pair_type: string;
+            /** Station Ids */
+            station_ids: string[];
+            /** Statistical Match */
+            statistical_match: boolean | null;
+            /** Status */
+            status: string;
+        };
+        /** PhysicalSample */
+        PhysicalSample: {
+            /**
+             * Gap Before
+             * @default false
+             */
+            gap_before: boolean;
+            /** Ghi W M2 */
+            ghi_w_m2?: number | null;
+            /** Mismatch Loss Kw */
+            mismatch_loss_kw?: number | null;
+            /** Module Mpp Total Kw */
+            module_mpp_total_kw?: number | null;
+            /** Optical Transmittance */
+            optical_transmittance?: number | null;
+            /** P Actual Kw */
+            p_actual_kw?: number | null;
+            /** P Avail Kw */
+            p_avail_kw?: number | null;
+            /** P Set Accepted Kw */
+            p_set_accepted_kw?: number | null;
+            /** Sim Elapsed Ms */
+            sim_elapsed_ms: number;
+            /** Source Ghi W M2 */
+            source_ghi_w_m2?: number | null;
+            /** Source Interval Start */
+            source_interval_start?: string | null;
+            /** Source Weather Ts */
+            source_weather_ts?: string | null;
+            /** String Working Total Kw */
+            string_working_total_kw?: number | null;
+            /** Ts Event Utc Ns */
+            ts_event_utc_ns: string;
         };
         /** Point */
         Point: {
@@ -289,6 +1175,23 @@ export interface components {
         RunList: {
             /** Runs */
             runs?: components["schemas"]["RunSummary"][];
+        };
+        /** RunQuality */
+        RunQuality: {
+            /** Cleanup Errors */
+            cleanup_errors: string[];
+            /** Code Version */
+            code_version: string | null;
+            /** Reports */
+            reports: {
+                [key: string]: unknown;
+            }[];
+            /** Run Id */
+            run_id: string;
+            /** Run Key */
+            run_key: string;
+            /** Status */
+            status: string;
         };
         /** RunSnapshot */
         RunSnapshot: {
@@ -390,6 +1293,75 @@ export interface components {
             /** Y M */
             y_m?: number | null;
         };
+        /** TemplateCatalog */
+        TemplateCatalog: {
+            /**
+             * Execution
+             * @default separate_authorized_linux_worker
+             * @constant
+             */
+            execution: "separate_authorized_linux_worker";
+            /**
+             * Fault
+             * @default [
+             *       "A01",
+             *       "A02",
+             *       "A04",
+             *       "A05",
+             *       "A06",
+             *       "A08"
+             *     ]
+             */
+            fault: string[];
+            /**
+             * Normal
+             * @default [
+             *       "N01",
+             *       "N02",
+             *       "N03",
+             *       "N04",
+             *       "N05",
+             *       "N06",
+             *       "N07",
+             *       "N08",
+             *       "N09",
+             *       "N10"
+             *     ]
+             */
+            normal: string[];
+            /** Pair Submission Enabled */
+            pair_submission_enabled: boolean;
+            /**
+             * Pairs
+             * @default [
+             *       "P03",
+             *       "P04",
+             *       "P06",
+             *       "P03_recovery"
+             *     ]
+             */
+            pairs: string[];
+            /**
+             * Scope
+             * @default Oracle_experiment_management_never_M2_features
+             * @constant
+             */
+            scope: "Oracle_experiment_management_never_M2_features";
+            /**
+             * Site Counts
+             * @default [
+             *       3,
+             *       10
+             *     ]
+             */
+            site_counts: number[];
+            /** Strengths */
+            strengths: {
+                [key: string]: number[];
+            };
+            /** Submission Enabled */
+            submission_enabled: boolean;
+        };
         /** ValidationError */
         ValidationError: {
             /** Context */
@@ -432,6 +1404,490 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    experiments_api_diagnostics_experiments_get: {
+        parameters: {
+            query?: {
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExperimentList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_api_diagnostics_experiments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExperimentRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExperimentView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    catalog_api_diagnostics_experiments_catalog_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateCatalog"];
+                };
+            };
+        };
+    };
+    experiment_api_diagnostics_experiments__identity__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExperimentView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    quality_api_diagnostics_experiments__identity__quality_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExperimentQuality"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    inventory_api_diagnostics_experiments__identity__runs__run_key__export_get: {
+        parameters: {
+            query?: {
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                identity: string;
+                run_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportInventory"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_api_diagnostics_experiments__identity__runs__run_key__export__file_key__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+                run_key: string;
+                file_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    labels_api_diagnostics_experiments__identity__runs__run_key__labels_get: {
+        parameters: {
+            query?: {
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                identity: string;
+                run_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabelPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    evidence_api_diagnostics_experiments__identity__runs__run_key__labels__ordinal__evidence__key__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+                run_key: string;
+                ordinal: number;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvidenceView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listing_api_diagnostics_pairs_get: {
+        parameters: {
+            query?: {
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PairList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    replay_api_diagnostics_pairs__key__replay_get: {
+        parameters: {
+            query?: {
+                station_id?: string;
+                ioa?: number;
+                at_s?: number | null;
+            };
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PairReplay"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cloud_api_diagnostics_runs__run_key__cloud_get: {
+        parameters: {
+            query?: {
+                at_ns?: number | null;
+            };
+            header?: never;
+            path: {
+                run_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CloudReplay"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    components_window_api_diagnostics_runs__run_key__cloud_components_get: {
+        parameters: {
+            query: {
+                station: string;
+                start_s?: number;
+                span_s?: number;
+            };
+            header?: never;
+            path: {
+                run_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComponentWindow"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cloud_overview_api_diagnostics_runs__run_key__cloud_overview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CloudWindow"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cloud_window_api_diagnostics_runs__run_key__cloud_window_get: {
+        parameters: {
+            query?: {
+                start_s?: number;
+                span_s?: number;
+            };
+            header?: never;
+            path: {
+                run_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CloudWindow"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     resources_api_diagnostics_runs__run_key__resources_get: {
         parameters: {
             query?: never;
@@ -485,7 +1941,9 @@ export interface operations {
     };
     runs_api_runs_get: {
         parameters: {
-            query?: never;
+            query?: {
+                include_trials?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -499,6 +1957,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RunList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

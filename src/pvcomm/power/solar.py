@@ -4,15 +4,19 @@ import importlib
 import math
 
 from pvcomm.config.power import DeviceConfig, WeatherConfig
+from pvcomm.domain.power import AGGREGATE_SOURCE
 from pvcomm.weather import WeatherSample
 
 
 class SolarModel:
+    evidence_source = AGGREGATE_SOURCE
+
     def __init__(self, config: DeviceConfig, weather: WeatherConfig) -> None:
         self.config = config
         self.pvlib = importlib.import_module("pvlib")
         self.pandas = importlib.import_module("pandas")
         self.weather = weather
+        self.dc_available_kw = 0.0
 
     def calculate(self, sample: WeatherSample) -> dict[str, float]:
         cfg = self.config
@@ -55,6 +59,7 @@ class SolarModel:
         )
         if not all(math.isfinite(v) for v in (irradiance, cell_temp, ac)):
             raise ValueError("pvlib produced nonfinite electrical output")
+        self.dc_available_kw = max(0.0, dc) / 1000
         return {
             "poa_w_m2": irradiance,
             "cell_temp_c": cell_temp,

@@ -138,7 +138,7 @@
       "type": "number"
     },
     "duration_s": {
-      "maximum": 86400,
+      "maximum": 608400,
       "minimum": 5,
       "title": "Duration S",
       "type": "integer"

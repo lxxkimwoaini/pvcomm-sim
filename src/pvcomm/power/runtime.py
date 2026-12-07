@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import shutil
 import time
 from dataclasses import asdict
@@ -13,9 +14,11 @@ from typing import Any
 from pvcomm.clock import ClockOrigin, SceneClock
 from pvcomm.config.multisite import V03Config
 from pvcomm.config.power import DeviceConfig, V02Config, WeatherConfig
+from pvcomm.power.array import ComponentSolarModel, shaded_station_sample
 from pvcomm.power.device import Inverter
 from pvcomm.power.feeder import FeederNetwork
 from pvcomm.power.solar import SolarModel
+from pvcomm.power.spatial_station import SpatialStationSolarModel, footprint_samples
 from pvcomm.protocol.c104_runtime import RecordEvent
 from pvcomm.storage.jsonl import MAX_SNAPSHOT_BYTES, last_complete_record
 from pvcomm.weather import HistoricalWeather, station_weather
@@ -28,6 +31,13 @@ def append_snapshot(path: Path, value: dict[str, Any]) -> None:
     encoded = json.dumps(value, allow_nan=False) + "\n"
     if len(encoded.encode("utf-8")) > MAX_SNAPSHOT_BYTES:
         raise ValueError("IPC snapshot exceeds maximum size")
+    if os.name == "posix":
+        # Each station/feeder owns one IPC path. Immutable full physical evidence
+        # is separately recorded by RunRecorder; this file is only the latest state.
+        stage = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+        stage.write_text(encoded, encoding="utf-8")
+        stage.replace(path)
+        return
     with path.open("a", encoding="utf-8") as stream:
         stream.write(encoded)
         stream.flush()
@@ -40,7 +50,12 @@ def read_snapshot(path: Path) -> dict[str, Any] | None:
 def prepare_weather(destination: Path, config: WeatherConfig, duration_s: int) -> None:
     source = Path(config.directory).resolve()
     weather = HistoricalWeather(source / "weather.json", config)
-    weather.sample(duration_s + 120)
+    # The experiment interval is [0, duration_s), not the process teardown
+    # allowance. A run ending exactly at the source boundary needs no next hour.
+    if duration_s <= 0:
+        raise ValueError("weather preparation requires a positive duration")
+    weather.sample(0)
+    weather.sample(duration_s - 0.000001)
     metadata = json.loads((source / "source.json").read_text(encoding="utf-8"))
     if metadata["canonical_sha256"] != config.sha256:
         raise ValueError("weather provenance disagrees with configured hash")
@@ -84,6 +99,27 @@ def prepare_power(root: Path, config: V02Config | V03Config) -> None:
             )
     (root / "power_config.json").write_text(config.model_dump_json(indent=2), encoding="utf-8")
     (root / "truth/ipc").mkdir()
+    if isinstance(config, V03Config) and config.station_spatial_pv is not None:
+        (root / "truth/spatial_pv.json").write_text(
+            json.dumps(
+                {
+                    "scope": "Oracle_station_spatial_sampling_not_component_truth",
+                    "model": config.station_spatial_pv.model_dump(mode="json"),
+                    "cloud_field": config.cloud_field.model_dump(mode="json")
+                    if config.cloud_field
+                    else None,
+                    "time_origin_source": "scene.json",
+                    "weather_source_start": config.weather.source_start.isoformat(),
+                    "static_layout_source": "power_config.json:devices[].component_array",
+                    "station_local_samples_x_y_weight": {
+                        d.station_id: footprint_samples(d) for d in config.devices
+                    },
+                },
+                indent=2,
+            )
+            + "\n",
+            encoding="utf-8",
+        )
 
 
 class PhysicalStationState:
@@ -116,6 +152,16 @@ class PhysicalStationState:
             weather_directory(root, config, device.station_id) / "weather.json", weather_config
         )
         self.solar = SolarModel(device, weather_config)
+        if isinstance(config, V03Config) and config.cloud_field is not None:
+            site = next(s for s in config.protocol.stations if s.station_id == device.station_id)
+            spatial_model = (
+                SpatialStationSolarModel
+                if config.station_spatial_pv is not None
+                else ComponentSolarModel
+            )
+            self.solar = spatial_model(
+                device, weather_config, config.cloud_field, site.x_m, site.y_m
+            )
         now = time.monotonic()
         available = self.solar.calculate(self.weather.sample(self.elapsed(now)))["p_avail_kw"]
         self.inverter = Inverter(
@@ -148,6 +194,11 @@ class PhysicalStationState:
 
     def advance(self, now: float) -> None:
         elapsed = self.elapsed(now)
+        # RTUs stay alive while the master closes its real protocol session.
+        # Keep the final valid state during teardown instead of calculating
+        # outside the declared physical interval (or extrapolating weather).
+        if elapsed >= self.config.protocol.duration_s and self.sample:
+            return
         for operation in self._operations[self._applied_operations :]:
             if elapsed < operation.at_s:
                 break
@@ -163,6 +214,8 @@ class PhysicalStationState:
             )
         weather = self.weather.sample(elapsed)
         solar = self.solar.calculate(weather)
+        if isinstance(self.solar, (ComponentSolarModel, SpatialStationSolarModel)):
+            weather = shaded_station_sample(weather, solar)
         self.inverter.advance(
             solar["p_avail_kw"], self.elapsed(now) if self.scene_clock is not None else now
         )
@@ -183,11 +236,15 @@ class PhysicalStationState:
             "command_count": self.command_count,
             "model_mono_ns": int(now * 1e9),
             "constraint_reason": self.inverter.constraint_reason,
-            "source": "pvlib_pvwatts_inverter_v02",
+            "source": self.solar.evidence_source,
         }
         self.sample = values
         append_snapshot(self.root / f"truth/ipc/{self.device.station_id}.jsonl", values)
         self._record("electrical_state", values)
+        if isinstance(self.solar, ComponentSolarModel):
+            self._record(
+                "component_state", {"station_id": self.device.station_id, **self.solar.components}
+            )
 
     def accept(self, target: float, now: float) -> bool:
         # Account for the OLD target up to receipt; weather/model time is real 1x.

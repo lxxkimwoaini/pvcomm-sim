@@ -1,0 +1,159 @@
+{
+  "qc_version": "v11-event-mechanism-v1",
+  "run_id": "v11_rotation_f4666b0",
+  "events": [
+    {
+      "fault_event_id": "repeat_a04_0",
+      "station_id": "PV01",
+      "fault_type": "A04",
+      "profile": "coverage",
+      "event_qc_status": "valid",
+      "fault_applied": true,
+      "mechanism_passed": true,
+      "audited_window_utc_ns": [
+        1796274510133217208,
+        1796274630133217208
+      ],
+      "service_label_status": "not_evaluated",
+      "source_hashes": {
+        "truth/longrun/events/repeat_a04_0/admission.json": "5d19bd635486e4e8e624bfbcf8fdd98d012f7886e45638d379629a243c180d44",
+        "truth/longrun/events/repeat_a04_0/events.jsonl": "881583b5f5667a2f488030a90de89ceca62401237cbf8cd1386dbf79eafe0eac"
+      },
+      "admission": {
+        "fault_event_id": "repeat_a04_0",
+        "admitted": true,
+        "reason": "admitted",
+        "ts_mono_ns": 252279137504927,
+        "ts_event_utc_ns": 1796274569194689550
+      },
+      "operations": {
+        "passed": true
+      },
+      "communication_effects": {
+        "passed": true,
+        "stations": {
+          "PV01": {
+            "passed": true,
+            "duration_s": 24.032116218,
+            "begin_utc_ns": 1796274570175429598,
+            "end_utc_ns": 1796274594207545823,
+            "applied_event": "_rtu1-terminal-000000671",
+            "hold_event": "_rtu1-terminal-000000671",
+            "restored_event": "_rtu1-terminal-000000831",
+            "suppressed_ioas": [
+              1001,
+              1002,
+              1003,
+              1004,
+              1005,
+              1008,
+              1009,
+              1010,
+              1011,
+              2001
+            ],
+            "suppression": {
+              "p0": {
+                "unexpected_frame_refs": []
+              },
+              "p1": {
+                "unexpected_frame_refs": []
+              }
+            },
+            "recovery_frame_ref": 1924,
+            "recovery_utc_ns": 1796274595139637000
+          }
+        }
+      },
+      "reason": "mechanism_verified"
+    },
+    {
+      "fault_event_id": "repeat_a04_1",
+      "station_id": "PV01",
+      "fault_type": "A04",
+      "profile": "coverage",
+      "event_qc_status": "not_executed",
+      "fault_applied": false,
+      "mechanism_passed": false,
+      "audited_window_utc_ns": [
+        1796275170133217208,
+        1796275290133217208
+      ],
+      "service_label_status": "not_evaluated",
+      "source_hashes": {
+        "truth/longrun/events/repeat_a04_1/admission.json": "0b694f7fe2c6837a39dce55720bf2ed28b0f3ec5cd1297f365fa7e73e8a6ea04"
+      },
+      "admission": {
+        "fault_event_id": "repeat_a04_1",
+        "admitted": false,
+        "reason": "previous_business_not_recovered",
+        "ts_mono_ns": 252939079500326,
+        "ts_event_utc_ns": 1796275229136684949
+      },
+      "reason": "previous_business_not_recovered"
+    }
+  ],
+  "all_mechanisms_passed": false,
+  "captures": {
+    "primary": {
+      "packet_count": 17093,
+      "complete_apdu_count": 8596,
+      "incomplete_byte_count": 0,
+      "incomplete_streams": []
+    },
+    "diagnostic_rtu1": {
+      "packet_count": 9720,
+      "complete_apdu_count": 4976,
+      "incomplete_byte_count": 0,
+      "incomplete_streams": []
+    },
+    "diagnostic_rtu2": {
+      "packet_count": 4886,
+      "complete_apdu_count": 2410,
+      "incomplete_byte_count": 0,
+      "incomplete_streams": []
+    },
+    "diagnostic_rtu3": {
+      "packet_count": 2487,
+      "complete_apdu_count": 1210,
+      "incomplete_byte_count": 0,
+      "incomplete_streams": []
+    }
+  },
+  "source_hashes": {
+    "manifest.json": "b0417d7a3a3c4a1750842c320dfb10093076d0d97f2a8f25b265aabd933697cb",
+    "power_config.json": "ff47ffa9889c7ba4fd95c9797ebb5bcd34cd366607addfdda6aed2d6a548b4ab",
+    "truth/longrun/effective.json": "2bbf381195b78b06900bcb65a3aa8e803cb32850951185e8d65eca2be2b059ac",
+    "truth/longrun/source.yaml": "d67142396409ac336cb5c3a190770a4c4644b1df5eccfd4d6153c0fa7b960b78",
+    "truth/longrun/execution.json": "31b31322fa38ab3c7fe4b6b309015f853559daa9974bb531ae0e249c27328f88",
+    "observed/master_events_controller.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "observed/master_events_master.jsonl": "bb9aacf634be68f9f19e7f944feedf0b13beb475c00f6610b5bdee8c348f500b",
+    "observed/master_events_rtu1.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "observed/master_events_rtu2.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "observed/master_events_rtu3.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "truth/terminal_events_controller.jsonl": "74567fbe3a2820e67bf01c89145dd772f02b203e3ccc04466fb8d7c0c1b1c302",
+    "truth/terminal_events_master.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "truth/terminal_events_rtu1.jsonl": "8e9660ffb3de191b49d99d436f93b5f5e2d2842c825bbc1e1d07900f2263bbaf",
+    "truth/terminal_events_rtu2.jsonl": "ab98452b37db6afa87db8e81980eaaa69f94024b31959758c4bb7d5d50a8bbc7",
+    "truth/terminal_events_rtu3.jsonl": "194a5bece0c439e6cfe92f4ce06ba8d4f965a0a1326a78da11ec6685bab88676",
+    "truth/electrical_state_controller.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "truth/electrical_state_master.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "truth/electrical_state_rtu1.jsonl": "6ceaa5c1f494c65a20399b7581d0f2239b3c086ce0d5ec633395777cd9595be8",
+    "truth/electrical_state_rtu2.jsonl": "9f1f5a0c260eb00690abba58aff8ea3f6b044bb3db17b1c04393ff8507dc533b",
+    "truth/electrical_state_rtu3.jsonl": "4532438c58b41626831fde1560ca69291a4b979dde37507eade4a9b123a5c1b3",
+    "parsed/tshark-pdml-v2/iec104_objects.jsonl": "a34bfaa3a33ccbb4de41f71548730a7795e96de312f4a713f2998fb155232cf6",
+    "raw/pcap/primary/primary.pcap": "02385792cc56b06fdfc23bdfb3d116318895a1d30f4f131ab439523eaf3d699d",
+    "raw/pcap/primary/primary.pcap1": "cb3bb6db0f2eabdd549381bfae0bf0af84c876c69172a768846e24a3ec9f5c8b",
+    "raw/pcap/diagnostic_rtu1/diagnostic_rtu1.pcap": "5421ce6fb66cd28b15cb5a82f6a1121744315547ebed83cbeebcf21df3123f41",
+    "raw/pcap/diagnostic_rtu2/diagnostic_rtu2.pcap": "6fada749ad84e8b3ca3f3bb54372277118a61941cd32283cc78b02c725873ba6",
+    "raw/pcap/diagnostic_rtu3/diagnostic_rtu3.pcap": "4bb26d7f547e5f8e678e08e340abf7c45350e92ff28ee4a42b0bda8138e6c4e7"
+  },
+  "command_assessments": [],
+  "manifest_sha256": "b0417d7a3a3c4a1750842c320dfb10093076d0d97f2a8f25b265aabd933697cb",
+  "protocol_quality_status": "not_evaluated",
+  "service_labels_status": "not_evaluated",
+  "formal_release_eligible": false,
+  "engineering_gate_complete": false,
+  "code_version": "2d587c7d9de4466425d0471c9db0b4136d89970f",
+  "code_dirty": false
+}

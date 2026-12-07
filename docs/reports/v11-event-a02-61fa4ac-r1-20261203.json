@@ -1,0 +1,463 @@
+{
+  "qc_version": "v11-event-mechanism-v1",
+  "run_id": "v11_a02_61fa4ac_r1",
+  "events": [
+    {
+      "fault_event_id": "pv02_a02_coverage",
+      "station_id": "PV02",
+      "fault_type": "A02",
+      "profile": "coverage",
+      "event_qc_status": "valid",
+      "fault_applied": true,
+      "mechanism_passed": true,
+      "audited_window_utc_ns": [
+        1796279056179060381,
+        1796279186179060381
+      ],
+      "service_label_status": "not_evaluated",
+      "source_hashes": {
+        "truth/longrun/events/pv02_a02_coverage/admission.json": "7a6b476d01b3a1954d764b78e6e5801cf3858b6b321e02119af03b9ab28c6451",
+        "truth/longrun/events/pv02_a02_coverage/events.jsonl": "e2eca70802b4f50cbe4160c8647bd4eb86cdd66322add36d7d272cd1294d902d"
+      },
+      "admission": {
+        "fault_event_id": "pv02_a02_coverage",
+        "admitted": true,
+        "reason": "admitted",
+        "ts_mono_ns": 256825129216975,
+        "ts_event_utc_ns": 1796279115186401538
+      },
+      "operations": {
+        "passed": true,
+        "identity_and_time": true,
+        "capture_boundaries_valid": true,
+        "phases_valid": true,
+        "baseline_and_restoration": true,
+        "queue_drain": true,
+        "ports": [
+          {
+            "namespace": "pvcl-00ef850bb4-delay2",
+            "interface": "left",
+            "passed": true,
+            "event_refs": [
+              "fault-000000001",
+              "fault-000000002",
+              "fault-000000004",
+              "fault-000000005"
+            ]
+          }
+        ]
+      },
+      "communication_effects": {
+        "passed": true,
+        "windows_utc_ns": {
+          "baseline": [
+            1796279056179060381,
+            1796279115221744012
+          ],
+          "active": [
+            1796279121221744012,
+            1796279142260513963
+          ],
+          "recovered": [
+            1796279151986269433,
+            1796279186179060381
+          ]
+        },
+        "directions": [
+          {
+            "station_id": "PV01",
+            "direction": "master_to_rtu",
+            "targeted": false,
+            "passed": true,
+            "distributions": {
+              "baseline": {
+                "count": 37,
+                "median_ms": 7.574,
+                "minimum_ms": 5.086,
+                "maximum_ms": 8.946
+              },
+              "active": {
+                "count": 14,
+                "median_ms": 6.901,
+                "minimum_ms": 5.015,
+                "maximum_ms": 8.596
+              },
+              "recovered": {
+                "count": 21,
+                "median_ms": 7.205,
+                "minimum_ms": 5.041,
+                "maximum_ms": 8.798
+              }
+            },
+            "ambiguous": [],
+            "unmatched": []
+          },
+          {
+            "station_id": "PV01",
+            "direction": "rtu_to_master",
+            "targeted": false,
+            "passed": true,
+            "distributions": {
+              "baseline": {
+                "count": 300,
+                "median_ms": 11.0425,
+                "minimum_ms": 7.719,
+                "maximum_ms": 12.883
+              },
+              "active": {
+                "count": 110,
+                "median_ms": 11.5475,
+                "minimum_ms": 7.116,
+                "maximum_ms": 12.74
+              },
+              "recovered": {
+                "count": 170,
+                "median_ms": 11.4,
+                "minimum_ms": 8.156,
+                "maximum_ms": 12.616
+              }
+            },
+            "ambiguous": [],
+            "unmatched": []
+          },
+          {
+            "station_id": "PV02",
+            "direction": "master_to_rtu",
+            "targeted": false,
+            "passed": true,
+            "distributions": {
+              "baseline": {
+                "count": 15,
+                "median_ms": 38.098,
+                "minimum_ms": 30.068,
+                "maximum_ms": 43.23
+              },
+              "active": {
+                "count": 7,
+                "median_ms": 37.043,
+                "minimum_ms": 31.965,
+                "maximum_ms": 42.629
+              },
+              "recovered": {
+                "count": 9,
+                "median_ms": 35.699,
+                "minimum_ms": 31.398,
+                "maximum_ms": 42.134
+              }
+            },
+            "ambiguous": [],
+            "unmatched": []
+          },
+          {
+            "station_id": "PV02",
+            "direction": "rtu_to_master",
+            "targeted": true,
+            "passed": true,
+            "distributions": {
+              "baseline": {
+                "count": 120,
+                "median_ms": 44.798,
+                "minimum_ms": 33.411,
+                "maximum_ms": 47.197
+              },
+              "active": {
+                "count": 60,
+                "median_ms": 3045.876,
+                "minimum_ms": 3038.359,
+                "maximum_ms": 3047.094
+              },
+              "recovered": {
+                "count": 70,
+                "median_ms": 45.74250000000001,
+                "minimum_ms": 34.282,
+                "maximum_ms": 47.426
+              }
+            },
+            "ambiguous": [],
+            "unmatched": []
+          },
+          {
+            "station_id": "PV03",
+            "direction": "master_to_rtu",
+            "targeted": false,
+            "passed": true,
+            "distributions": {
+              "baseline": {
+                "count": 8,
+                "median_ms": 92.896,
+                "minimum_ms": 78.977,
+                "maximum_ms": 115.694
+              },
+              "active": {
+                "count": 3,
+                "median_ms": 99.592,
+                "minimum_ms": 80.813,
+                "maximum_ms": 108.916
+              },
+              "recovered": {
+                "count": 5,
+                "median_ms": 107.9,
+                "minimum_ms": 82.309,
+                "maximum_ms": 111.19
+              }
+            },
+            "ambiguous": [],
+            "unmatched": []
+          },
+          {
+            "station_id": "PV03",
+            "direction": "rtu_to_master",
+            "targeted": false,
+            "passed": true,
+            "distributions": {
+              "baseline": {
+                "count": 60,
+                "median_ms": 112.733,
+                "minimum_ms": 81.795,
+                "maximum_ms": 119.295
+              },
+              "active": {
+                "count": 20,
+                "median_ms": 111.846,
+                "minimum_ms": 95.324,
+                "maximum_ms": 117.847
+              },
+              "recovered": {
+                "count": 30,
+                "median_ms": 105.909,
+                "minimum_ms": 88.218,
+                "maximum_ms": 116.703
+              }
+            },
+            "ambiguous": [],
+            "unmatched": []
+          }
+        ],
+        "meaning": "complete_APDU_causal_delivery_delay_including_TCP_head_of_line_wait",
+        "retransmissions": "deduplicated_by_TCP_sequence_in_each_capture; not independent samples",
+        "scope": "Oracle_diagnostic_facts_not_service_labels"
+      },
+      "command_assessment": {
+        "task_id": "PV02-000000003-scheduled",
+        "passed": false,
+        "outcome": "confirmation_timeout",
+        "transaction_evidence_valid": true,
+        "command_event": "_master-master-000002885",
+        "accept_event": "_rtu2-terminal-000000644",
+        "response_event": null,
+        "wire_apdu": "primary-3019-5",
+        "wire_ack_apdu": null,
+        "negative_response_event": null,
+        "rejection_event": null,
+        "negative_ack_apdu": null,
+        "setpoint_feedback_event": "_master-master-000002971",
+        "power_feedback_event": null,
+        "confirmation_ms": null,
+        "deadline_ms": 3000,
+        "execution_end_mono_ns_exclusive": 256847169688522,
+        "confirmation_deadline_mono_ns": 256836122688522,
+        "execution_deadline_mono_ns": 256847169688522,
+        "evidence_observed_until_mono_ns": 257118504668082,
+        "method": "serialized_station_ioa_unique_evidence_half_open_intervals"
+      },
+      "command_inside_actual_activation": true,
+      "command_association_passed": true,
+      "physical_preconditions": {
+        "passed": true,
+        "checks": {
+          "available_power": true,
+          "power_change": true,
+          "target_bounds": true,
+          "device_available": true,
+          "feedback_deadline": true,
+          "prior_state": true
+        },
+        "state_event": "_rtu2-electrical-000000627",
+        "p_actual_kw": 50.466236686462125,
+        "p_avail_kw": 50.466236686462125,
+        "target_kw": 20.0,
+        "executable_target_kw": 20.0,
+        "execution_deadline_ms": 14047
+      },
+      "reason": "mechanism_verified"
+    }
+  ],
+  "all_mechanisms_passed": true,
+  "captures": {
+    "primary": {
+      "packet_count": 8516,
+      "complete_apdu_count": 4255,
+      "incomplete_byte_count": 0,
+      "incomplete_streams": []
+    },
+    "diagnostic_rtu1": {
+      "packet_count": 4937,
+      "complete_apdu_count": 2503,
+      "incomplete_byte_count": 0,
+      "incomplete_streams": []
+    },
+    "diagnostic_rtu2": {
+      "packet_count": 2379,
+      "complete_apdu_count": 1168,
+      "incomplete_byte_count": 0,
+      "incomplete_streams": []
+    },
+    "diagnostic_rtu3": {
+      "packet_count": 1200,
+      "complete_apdu_count": 584,
+      "incomplete_byte_count": 0,
+      "incomplete_streams": []
+    }
+  },
+  "source_hashes": {
+    "manifest.json": "d9ab99cb27065d3168ac5a7f65c9c1b88f706ee28c9e1adbf5b8318980fb55a9",
+    "power_config.json": "a56e1a6f2f88c475ee219837b959cc4402ff16497d50e9cb1a420094b9ef8d6e",
+    "truth/longrun/effective.json": "6208bd8f1bb488d07bcfe22b30687867fdcfe70a65fdbf8255a40511c8c8a917",
+    "truth/longrun/source.yaml": "20cd6f9b49c0ed538ce83c8c53a6f9abda9810a566ac6b2ec086d79ea51cad7d",
+    "truth/longrun/execution.json": "464a55249a6f190241d7be4ee583fd2078a6dcc33f89876bba82ab966930f09e",
+    "observed/master_events_controller.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "observed/master_events_master.jsonl": "097faa7b0872ca5c61d564f6bedf95a891372cf2fc135a724e402cd4ae7db8de",
+    "observed/master_events_rtu1.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "observed/master_events_rtu2.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "observed/master_events_rtu3.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "truth/terminal_events_controller.jsonl": "89542fa94428e2f876e4178de092166151d8b584b0567509384be03c17de5de2",
+    "truth/terminal_events_master.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "truth/terminal_events_rtu1.jsonl": "b96a4c8dc7dd7a01ec481df6c5cd4da2b77ea585ece26014bc10b76fb3f113f5",
+    "truth/terminal_events_rtu2.jsonl": "a6861f4cca4d7f0d19deee516394f2215a045be1d4005461f545a9543d114e28",
+    "truth/terminal_events_rtu3.jsonl": "01f73ae67614da88ee85127da2794653335033dd9884aed9c5dca30d32155bd0",
+    "truth/electrical_state_controller.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "truth/electrical_state_master.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "truth/electrical_state_rtu1.jsonl": "0e39f80986493ae71b66d59ea3cd865a2007fd34985f031ffef5946fb509092b",
+    "truth/electrical_state_rtu2.jsonl": "cbc794eb45088b7508c1d688a64dc81d56ea382c1b5d4368144fd578ac897d2e",
+    "truth/electrical_state_rtu3.jsonl": "65d7efd8dfc53365f4d16192219be105012e2a6ad79657d05af0efdb791e764b",
+    "parsed/tshark-pdml-v2/iec104_objects.jsonl": "7b397ec3497bc7ceb8785b927b4ebb9c1a07acb78eefcb02f77ee70e098672d2",
+    "raw/pcap/primary/primary.pcap": "50aa45ac27848a9cefa4bb3ac68dd8fe8f10d61af67bcbf5d906f7ad4f14933d",
+    "raw/pcap/diagnostic_rtu1/diagnostic_rtu1.pcap": "6bc05e363df90588c4ba16f2b05f8f5a0aaf0f22867dd1f7556e56cd744db0ff",
+    "raw/pcap/diagnostic_rtu2/diagnostic_rtu2.pcap": "5a6fd53e09043ffe0091fa43dfd76c9f3815dbff74a3ae1a14886c1df499cbbd",
+    "raw/pcap/diagnostic_rtu3/diagnostic_rtu3.pcap": "c6a738c89ac310333724748f021af3b9de8bb97ece915890573cbfa0c4666f04"
+  },
+  "command_assessments": [
+    {
+      "task_id": "PV02-000000001-scheduled",
+      "passed": true,
+      "outcome": "accepted_complete",
+      "transaction_evidence_valid": true,
+      "command_event": "_master-master-000000442",
+      "accept_event": "_rtu2-terminal-000000101",
+      "response_event": "_master-master-000000446",
+      "wire_apdu": "primary-447-5",
+      "wire_ack_apdu": "primary-449-5",
+      "negative_response_event": null,
+      "rejection_event": null,
+      "negative_ack_apdu": null,
+      "setpoint_feedback_event": "_master-master-000000449",
+      "power_feedback_event": "_master-master-000000557",
+      "confirmation_ms": 91.241795,
+      "deadline_ms": 3000,
+      "execution_end_mono_ns_exclusive": 256709250072141,
+      "confirmation_deadline_mono_ns": 256699123072141,
+      "execution_deadline_mono_ns": 256709250072141,
+      "evidence_observed_until_mono_ns": 257118504668082,
+      "method": "serialized_station_ioa_unique_evidence_half_open_intervals"
+    },
+    {
+      "task_id": "PV02-000000002-scheduled",
+      "passed": true,
+      "outcome": "accepted_complete",
+      "transaction_evidence_valid": true,
+      "command_event": "_master-master-000001621",
+      "accept_event": "_rtu2-terminal-000000357",
+      "response_event": "_master-master-000001626",
+      "wire_apdu": "primary-1689-5",
+      "wire_ack_apdu": "primary-1693-6",
+      "negative_response_event": null,
+      "rejection_event": null,
+      "negative_ack_apdu": null,
+      "setpoint_feedback_event": "_master-master-000001624",
+      "power_feedback_event": "_master-master-000001715",
+      "confirmation_ms": 93.690543,
+      "deadline_ms": 3000,
+      "execution_end_mono_ns_exclusive": 256780122728304,
+      "confirmation_deadline_mono_ns": 256764122728304,
+      "execution_deadline_mono_ns": 256780122728304,
+      "evidence_observed_until_mono_ns": 257118504668082,
+      "method": "serialized_station_ioa_unique_evidence_half_open_intervals"
+    },
+    {
+      "task_id": "PV02-000000003-scheduled",
+      "passed": false,
+      "outcome": "confirmation_timeout",
+      "transaction_evidence_valid": true,
+      "command_event": "_master-master-000002885",
+      "accept_event": "_rtu2-terminal-000000644",
+      "response_event": null,
+      "wire_apdu": "primary-3019-5",
+      "wire_ack_apdu": null,
+      "negative_response_event": null,
+      "rejection_event": null,
+      "negative_ack_apdu": null,
+      "setpoint_feedback_event": "_master-master-000002971",
+      "power_feedback_event": null,
+      "confirmation_ms": null,
+      "deadline_ms": 3000,
+      "execution_end_mono_ns_exclusive": 256847169688522,
+      "confirmation_deadline_mono_ns": 256836122688522,
+      "execution_deadline_mono_ns": 256847169688522,
+      "evidence_observed_until_mono_ns": 257118504668082,
+      "method": "serialized_station_ioa_unique_evidence_half_open_intervals"
+    },
+    {
+      "task_id": "PV02-000000004-scheduled",
+      "passed": true,
+      "outcome": "accepted_complete",
+      "transaction_evidence_valid": true,
+      "command_event": "_master-master-000005269",
+      "accept_event": "_rtu2-terminal-000001145",
+      "response_event": "_master-master-000005274",
+      "wire_apdu": "primary-5514-5",
+      "wire_ack_apdu": "primary-5517-6",
+      "negative_response_event": null,
+      "rejection_event": null,
+      "negative_ack_apdu": null,
+      "setpoint_feedback_event": "_master-master-000005272",
+      "power_feedback_event": "_master-master-000005448",
+      "confirmation_ms": 93.807376,
+      "deadline_ms": 3000,
+      "execution_end_mono_ns_exclusive": 256985122634249,
+      "confirmation_deadline_mono_ns": 256969122634249,
+      "execution_deadline_mono_ns": 256985122634249,
+      "evidence_observed_until_mono_ns": 257118504668082,
+      "method": "serialized_station_ioa_unique_evidence_half_open_intervals"
+    },
+    {
+      "task_id": "PV02-000000005-scheduled",
+      "passed": true,
+      "outcome": "accepted_complete",
+      "transaction_evidence_valid": true,
+      "command_event": "_master-master-000006449",
+      "accept_event": "_rtu2-terminal-000001401",
+      "response_event": "_master-master-000006453",
+      "wire_apdu": "primary-6741-5",
+      "wire_ack_apdu": "primary-6743-5",
+      "negative_response_event": null,
+      "rejection_event": null,
+      "negative_ack_apdu": null,
+      "setpoint_feedback_event": "_master-master-000006456",
+      "power_feedback_event": "_master-master-000006543",
+      "confirmation_ms": 93.190201,
+      "deadline_ms": 3000,
+      "execution_end_mono_ns_exclusive": 257045180141179,
+      "confirmation_deadline_mono_ns": 257034123141179,
+      "execution_deadline_mono_ns": 257045180141179,
+      "evidence_observed_until_mono_ns": 257118504668082,
+      "method": "serialized_station_ioa_unique_evidence_half_open_intervals"
+    }
+  ],
+  "manifest_sha256": "d9ab99cb27065d3168ac5a7f65c9c1b88f706ee28c9e1adbf5b8318980fb55a9",
+  "protocol_quality_status": "not_evaluated",
+  "service_labels_status": "not_evaluated",
+  "formal_release_eligible": false,
+  "engineering_gate_complete": false,
+  "code_version": "2d587c7d9de4466425d0471c9db0b4136d89970f",
+  "code_dirty": false
+}

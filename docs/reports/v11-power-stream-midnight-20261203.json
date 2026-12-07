@@ -1,0 +1,25 @@
+{
+  "run_id": "v11_midnight_c2dfd00",
+  "reference_commit": "0a714e6",
+  "full_physical_report_equal_within_existing_tolerance": true,
+  "diagnostic_rows": 165,
+  "diagnostics_sha256": "0baa111f1b9a6c96dc0070ad4321a9621f25339e0081f5b75a3440831c410d39",
+  "reference_passed": false,
+  "streamed_passed": false,
+  "differences": [],
+  "reference_duration_s": 5.743598394969013,
+  "streamed_duration_s": 5.104271260963287,
+  "manifest_sha256": "85e16f9473032e0d2b625247258c340eb1eebc8162985d09272fb0d83d936866",
+  "scope": "short_physical_qc_storage_equivalence_not_model_comparison_or_resource_gate",
+  "formal_release_eligible": false,
+  "code_version": "a25fce4696409f025b08ee7554d62337f5b03792",
+  "code_dirty": false,
+  "combined_reference_and_streamed_process_measurement": {
+    "wall_clock": "0:11.09",
+    "max_rss_kib": 293752,
+    "exit_status": 0,
+    "scope": "both_evaluators_in_one_process_not_streamed_only"
+  },
+  "original_report_sha256": "5c4521f960abfdda44dc7ee87c296852770e8aaa1915765c09446e3b164a50d4",
+  "timing_sha256": "6a1d3a82350c1289881a1b3b8503b9b1875e036edb7777ca47556beb56887fd7"
+}

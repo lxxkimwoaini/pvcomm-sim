@@ -1,0 +1,127 @@
+{
+  "manifest_sha256": "c4054c7623efed781259c6a029312b853c8fb757f8d9b3f3acec66c6f2c32d83",
+  "original_run_dir": "/home/zy/pvcomm-data/runs/v20_production/s2/item_000/v20_20240607_A01_00_positive/attempt_1/run_2dfde4796c70c32f849743776eec11d0",
+  "reference_commit": "fe857c22f1e8d5a4d593678ebfd4218500afefb8",
+  "legacy_socket": {
+    "passed": true,
+    "resolved": [
+      {
+        "raw_event_id": "_master-master_raw-000002026",
+        "send": {
+          "role": "master",
+          "ts_utc_ns": 1796105306224699000,
+          "operation": "sendto",
+          "fd": 8,
+          "socket": "10.204.1.1:37872->10.204.1.2:2404",
+          "evidence_ref": "truth/socket_audit/master.55142:66",
+          "data_hex": "680443000000",
+          "size": 6,
+          "returned": 6,
+          "error": null
+        },
+        "disconnected": {
+          "role": "master",
+          "ts_utc_ns": 1796105306680215000,
+          "operation": "shutdown",
+          "fd": 8,
+          "socket": "10.204.1.1:37872->10.204.1.2:2404",
+          "evidence_ref": "truth/socket_audit/master.55142:67",
+          "returned": -1,
+          "error": "ENOTCONN"
+        },
+        "closed": {
+          "role": "master",
+          "ts_utc_ns": 1796105306680254000,
+          "operation": "close",
+          "fd": 8,
+          "socket": "10.204.1.1:37872->10.204.1.2:2404",
+          "evidence_ref": "truth/socket_audit/master.55142:68",
+          "returned": 0,
+          "error": null
+        },
+        "classification": "kernel_accepted_TESTFR_attempt_not_observed_on_interface"
+      }
+    ],
+    "count": 1,
+    "syscall_count": 2148,
+    "scope": "A01_TESTFR_only_not_application_or_received_frames"
+  },
+  "windowed_socket": {
+    "passed": true,
+    "resolved": [
+      {
+        "raw_event_id": "_master-master_raw-000002026",
+        "send": {
+          "role": "master",
+          "ts_utc_ns": 1796105306224699000,
+          "operation": "sendto",
+          "fd": 8,
+          "socket": "10.204.1.1:37872->10.204.1.2:2404",
+          "evidence_ref": "truth/socket_audit/master.55142:66",
+          "data_hex": "680443000000",
+          "size": 6,
+          "returned": 6,
+          "error": null
+        },
+        "disconnected": {
+          "role": "master",
+          "ts_utc_ns": 1796105306680215000,
+          "operation": "shutdown",
+          "fd": 8,
+          "socket": "10.204.1.1:37872->10.204.1.2:2404",
+          "evidence_ref": "truth/socket_audit/master.55142:67",
+          "returned": -1,
+          "error": "ENOTCONN"
+        },
+        "closed": {
+          "role": "master",
+          "ts_utc_ns": 1796105306680254000,
+          "operation": "close",
+          "fd": 8,
+          "socket": "10.204.1.1:37872->10.204.1.2:2404",
+          "evidence_ref": "truth/socket_audit/master.55142:68",
+          "returned": 0,
+          "error": null
+        },
+        "classification": "kernel_accepted_TESTFR_attempt_not_observed_on_interface",
+        "fault_event_id": "event_1"
+      }
+    ],
+    "count": 1,
+    "syscall_count": 2148,
+    "actual_windows": [
+      {
+        "fault_event_id": "event_1",
+        "station_id": "PV01",
+        "address": "10.204.1.2",
+        "start_utc_ns": 1796105287271968999,
+        "end_utc_ns": 1796105347315549774
+      }
+    ],
+    "scope": "A01_TESTFR_only_not_application_or_received_frames"
+  },
+  "legacy_fragments": {
+    "passed": true,
+    "stations": {},
+    "scope": "A01_selected_downlink_S_control_gap_only_never_reassembled_or_application",
+    "incomplete_bytes_still_retained": true
+  },
+  "windowed_fragments": {
+    "passed": true,
+    "stations": {},
+    "scope": "A01_unique_actual_window_selected_downlink_S_only",
+    "incomplete_bytes_still_retained": true
+  },
+  "strict_normal_protocol_quality_passed": false,
+  "exact_socket_resolution_equal": true,
+  "passed": true,
+  "scope": "short_legacy_A01_equivalence_not_live_multievent_acceptance",
+  "formal_release_eligible": false,
+  "code_version": "5d7233871241e714942eb4ac2a934cb5f951b370",
+  "code_dirty": false,
+  "server_report": "/home/zy/pvcomm-tools/longrun/a01-window-5d72338.json",
+  "server_report_sha256": "0fe117b4bfbdd42b814a4ae0f63acd52c143778b1779394ffb02a99dd0e6bf4d",
+  "timing_path": "/home/zy/pvcomm-tools/longrun/a01-window-5d72338.time",
+  "timing_sha256": "01e02e2326a8d29cb721cdc8f9fb84898edd6ee784a5f82ee0bccbf40e3d6179",
+  "timing_text": "\tCommand being timed: \"/home/zy/pvcomm-sim/.venv/bin/python scripts/v11_a01_window_review.py --run-dir /home/zy/pvcomm-data/runs/v20_production/s2/item_000/v20_20240607_A01_00_positive/attempt_1/run_2dfde4796c70c32f849743776eec11d0 --output /home/zy/pvcomm-tools/longrun/a01-window-5d72338.json\"\n\tUser time (seconds): 3.18\n\tSystem time (seconds): 0.10\n\tPercent of CPU this job got: 78%\n\tElapsed (wall clock) time (h:mm:ss or m:ss): 0:04.17\n\tAverage shared text size (kbytes): 0\n\tAverage unshared data size (kbytes): 0\n\tAverage stack size (kbytes): 0\n\tAverage total size (kbytes): 0\n\tMaximum resident set size (kbytes): 161520\n\tAverage resident set size (kbytes): 0\n\tMajor (requiring I/O) page faults: 0\n\tMinor (reclaiming a frame) page faults: 30066\n\tVoluntary context switches: 1560\n\tInvoluntary context switches: 444\n\tSwaps: 0\n\tFile system inputs: 25056\n\tFile system outputs: 33192\n\tSocket messages sent: 0\n\tSocket messages received: 0\n\tSignals delivered: 0\n\tPage size (bytes): 4096\n\tExit status: 0\n"
+}

@@ -2,7 +2,6 @@
 
 import json
 import threading
-import time
 from dataclasses import asdict
 from datetime import UTC, datetime
 from pathlib import Path
@@ -48,8 +47,8 @@ class RunRecorder:
             if self._closed:
                 raise RuntimeError("event recorder already closed")
             self._index += 1
-            mono = time.monotonic_ns()
-            utc = time.time_ns()
+            anchor = ClockOrigin.capture()
+            mono, utc = anchor.ts_mono_ns, anchor.ts_utc_ns
             record = {
                 **payload,
                 "run_id": self.run_id,
@@ -57,6 +56,8 @@ class RunRecorder:
                 "ts_event": datetime.fromtimestamp(utc // 1_000_000_000, UTC).isoformat(),
                 "ts_event_utc_ns": utc,
                 "ts_mono_ns": mono,
+                "clock_uncertainty_ns": anchor.mapping_uncertainty_ns,
+                "clock_offset_from_origin_ns": utc - self.origin.utc_ns(mono),
                 "sim_elapsed_ms": int(self.scene_clock.elapsed(mono) * 1000)
                 if self.scene_clock is not None
                 else self.origin.elapsed_ms(mono),
@@ -71,6 +72,15 @@ class RunRecorder:
             stream = "master"
         elif event_type == "electrical_state":
             stream = "electrical"
+        elif event_type == "component_state":
+            stream = "components"
+            with self._lock:
+                if stream not in self._streams:
+                    electrical = Path(self._streams["electrical"].name)
+                    path = electrical.with_name(
+                        electrical.name.replace("electrical_state", "component_state")
+                    )
+                    self._streams[stream] = path.open("x", encoding="utf-8")
         elif event_type.startswith(("rtu_", "terminal_")):
             stream = "terminal"
         else:

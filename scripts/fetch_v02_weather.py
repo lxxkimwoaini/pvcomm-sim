@@ -1,5 +1,6 @@
 """Download the public historical development input; never commit external data."""
 
+import argparse
 import hashlib
 import json
 from datetime import UTC, datetime
@@ -23,10 +24,17 @@ SOURCES = {
 
 
 def main() -> None:
-    root = Path("data/nasa-power-huixian-202406-month")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--month", choices=("202406", "202407"), default="202406")
+    parser.add_argument("--output", type=Path)
+    args = parser.parse_args()
+    month = args.month
+    last = "30" if month == "202406" else "31"
+    root = args.output or Path(f"data/nasa-power-huixian-{month}-month")
     root.mkdir(parents=True, exist_ok=False)
     files = {}
-    for name, url in {"raw.json": URL, **{f"{k}.html": v for k, v in SOURCES.items()}}.items():
+    product = URL.replace("start=20240601&end=20240630", f"start={month}01&end={month}{last}")
+    for name, url in {"raw.json": product, **{f"{k}.html": v for k, v in SOURCES.items()}}.items():
         with urlopen(url, timeout=60) as response:
             data = response.read(10_000_001)
         if len(data) > 10_000_000:
@@ -39,7 +47,7 @@ def main() -> None:
     ).encode()
     (root / "weather.json").write_bytes(canonical)
     manifest = {
-        "source_id": "NASA_POWER_Hourly_huixian_20240601_30",
+        "source_id": f"NASA_POWER_Hourly_huixian_{month}01_{last}",
         "retrieved_at": datetime.now(UTC).isoformat(),
         "usage_basis": "NASA full and open Earth science data; POWER acknowledgment required",
         "source_kind": "historical_satellite_reanalysis_not_field_measurement",

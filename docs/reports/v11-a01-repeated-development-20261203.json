@@ -1,0 +1,765 @@
+{
+  "passed": true,
+  "checks": {
+    "protocol_physical": true,
+    "clocks": true,
+    "two_actual_A01_events": true,
+    "healthy_stations_have_no_business_violation": true,
+    "normal_tasks": true,
+    "repeated_maintenance": true,
+    "feature_readback": true
+  },
+  "run_dir": "/home/zy/pvcomm-data/runs/longrun/development-a01-3ef19da/v11_a01_3ef19da",
+  "manifest_sha256": "6e67dc4b75574f080a9069dbc2485a231bfa86079fc2735b3dc1a009b29bb9bf",
+  "plan_sha256": "a81ccfbb129c1eaddaa64224248be04eb542b21b7828594eb0133c7d0bf15e8b",
+  "event_reviews": [
+    {
+      "fault_event_id": "repeat_a01_0",
+      "station_id": "PV01",
+      "fault_type": "A01",
+      "event_qc_status": "valid",
+      "fault_applied": true,
+      "service_violation": true,
+      "negative_event_certified": false,
+      "evaluation_eligible": true,
+      "audit_interval_utc_ns": [
+        1796293003173173779,
+        1796293153173173779
+      ],
+      "audit_scope_bounded": true,
+      "finding_ids": [
+        "PV01:f_PV01_1001_000000",
+        "PV01:f_PV01_1002_000002",
+        "PV01:f_PV01_1003_000004",
+        "PV01:f_PV01_1008_000006",
+        "PV01:f_PV01_2001_000008"
+      ],
+      "positive_finding_ids": [
+        "PV01:f_PV01_1001_000000",
+        "PV01:f_PV01_1002_000002",
+        "PV01:f_PV01_1003_000004",
+        "PV01:f_PV01_1008_000006",
+        "PV01:f_PV01_2001_000008"
+      ],
+      "mask_ids": [],
+      "reasons": [],
+      "original_findings_modified": false,
+      "exclusive_causation_claimed": false
+    },
+    {
+      "fault_event_id": "repeat_a01_1",
+      "station_id": "PV01",
+      "fault_type": "A01",
+      "event_qc_status": "valid",
+      "fault_applied": true,
+      "service_violation": true,
+      "negative_event_certified": false,
+      "evaluation_eligible": true,
+      "audit_interval_utc_ns": [
+        1796293723173173779,
+        1796293873173173779
+      ],
+      "audit_scope_bounded": true,
+      "finding_ids": [
+        "PV01:f_PV01_1001_000001",
+        "PV01:f_PV01_1002_000003",
+        "PV01:f_PV01_1003_000005",
+        "PV01:f_PV01_1008_000007",
+        "PV01:f_PV01_2001_000009"
+      ],
+      "positive_finding_ids": [
+        "PV01:f_PV01_1001_000001",
+        "PV01:f_PV01_1002_000003",
+        "PV01:f_PV01_1003_000005",
+        "PV01:f_PV01_1008_000007",
+        "PV01:f_PV01_2001_000009"
+      ],
+      "mask_ids": [],
+      "reasons": [],
+      "original_findings_modified": false,
+      "exclusive_causation_claimed": false
+    }
+  ],
+  "feature_rows": 2793,
+  "scope": "real_1x_repeated_A01_development_not_full_18_matrix",
+  "engineering_gate_complete": false,
+  "formal_release_eligible": false,
+  "code_version": "3ef19da438e95c8bd99054c33902db662a713a9f",
+  "code_dirty": false,
+  "manifest_status": "completed",
+  "cleanup_errors": [],
+  "captures": [
+    {
+      "path": "raw/pcap/primary.pcap",
+      "exit_code": 0,
+      "statistics": {
+        "buffer_size_kib": 16384,
+        "packets_captured": 17321,
+        "packets_received_by_filter": 17321,
+        "packets_dropped_by_kernel": 0,
+        "drain_complete": 1
+      },
+      "sha256": null,
+      "shards": [
+        {
+          "path": "raw/pcap/primary/primary.pcap",
+          "sha256": "df670f53541fecf2b7650bccb76440b8ebbf64f0a8e8480ddfbd071ed3940e33"
+        },
+        {
+          "path": "raw/pcap/primary/primary.pcap1",
+          "sha256": "9da3e8240013603393fb23dde660c15ac83520a3d6e492c83fd944b4ffaf2151"
+        }
+      ]
+    },
+    {
+      "path": "raw/pcap/diagnostic_rtu1.pcap",
+      "exit_code": 0,
+      "statistics": {
+        "buffer_size_kib": 16384,
+        "packets_captured": 9299,
+        "packets_received_by_filter": 9299,
+        "packets_dropped_by_kernel": 0,
+        "drain_complete": 1
+      },
+      "sha256": null,
+      "shards": [
+        {
+          "path": "raw/pcap/diagnostic_rtu1/diagnostic_rtu1.pcap",
+          "sha256": "413f37a3a0c721b1046f47353c5bf15147bfb45145430c844892e123b5d42b10"
+        }
+      ]
+    },
+    {
+      "path": "raw/pcap/diagnostic_rtu2.pcap",
+      "exit_code": 0,
+      "statistics": {
+        "buffer_size_kib": 16384,
+        "packets_captured": 5231,
+        "packets_received_by_filter": 5231,
+        "packets_dropped_by_kernel": 0,
+        "drain_complete": 1
+      },
+      "sha256": null,
+      "shards": [
+        {
+          "path": "raw/pcap/diagnostic_rtu2/diagnostic_rtu2.pcap",
+          "sha256": "b47da8a17cfa5a86bd481b2cfc9586cf0d82b1ad535d3bf4709007b429b4bbb1"
+        }
+      ]
+    },
+    {
+      "path": "raw/pcap/diagnostic_rtu3.pcap",
+      "exit_code": 0,
+      "statistics": {
+        "buffer_size_kib": 16384,
+        "packets_captured": 2770,
+        "packets_received_by_filter": 2770,
+        "packets_dropped_by_kernel": 0,
+        "drain_complete": 1
+      },
+      "sha256": null,
+      "shards": [
+        {
+          "path": "raw/pcap/diagnostic_rtu3/diagnostic_rtu3.pcap",
+          "sha256": "3f0ca975b055fe0969a0a83a172c37a3ea25b1f95f13a8bd1e40ceef47249819"
+        }
+      ]
+    }
+  ],
+  "configured_real_duration_s": 961.999343034,
+  "source_hashes": {
+    "plan.json": "a81ccfbb129c1eaddaa64224248be04eb542b21b7828594eb0133c7d0bf15e8b",
+    "plan.freeze.json": "2841ae1fab222fdec4312713532dab549c106cbe8db9c6a889ee3046a3fa51e0",
+    "result.json": "e6e305d80629829ec9dedd8a640693f8a057d8b07d9494caab13eac8895e7830",
+    "run-manifest.json": "6e67dc4b75574f080a9069dbc2485a231bfa86079fc2735b3dc1a009b29bb9bf",
+    "resources.jsonl": "9f291da062bdea2c58fa84b895854c8c78ae541f697a4122954ef238fa8680ba",
+    "joint/clock-validity.json": "b52c9de71c6e56df07e36ab3f81a9cdbec6fe25f3f5d8e5e1f59fa13c27d84bb",
+    "joint/layers.json": "b675329cbb6c2bbb7eb6f3a95b971523bd7c9b40258d889fc2641c39602cef1f",
+    "joint/quality.json": "2e46f5be6e36d067b704f6325d02e21d0c86d0d037ac8444c5f6138d1acabd4f",
+    "joint/validity.json": "4af40a51ee91a4e3649904ea2c5b59dcd0f48c6821450141b754e96e70bc0abd",
+    "features-W30/report.json": "62f64c6125121b828256052970f3c78c3add50169a390a7357c1dacb0e859a49",
+    "schedule.json": "c6c6843ad996cacd54fdcf0392ff462a08a8460491665d0f4f1e4aee5ba44d03"
+  },
+  "quality_checks": {
+    "protocol_passed": true,
+    "physical_passed": true,
+    "failed_integrity_checks": [],
+    "failed_data_quality_checks": [],
+    "normal_regression_passed": false,
+    "normal_regression_retained": true
+  },
+  "a01_kernel_socket_evidence": {
+    "passed": true,
+    "resolved": [
+      {
+        "raw_event_id": "_master-master_raw-000002027",
+        "send": {
+          "role": "master",
+          "ts_utc_ns": 1796293082284643000,
+          "operation": "sendto",
+          "fd": 8,
+          "socket": "10.204.1.1:59672->10.204.1.2:2404",
+          "evidence_ref": "truth/socket_audit/master.2207699:62",
+          "data_hex": "680443000000",
+          "size": 6,
+          "payload_complete": true,
+          "payload_prefix_hex": "680443000000",
+          "returned": 6,
+          "error": null
+        },
+        "disconnected": {
+          "role": "master",
+          "ts_utc_ns": 1796293082743203000,
+          "operation": "shutdown",
+          "fd": 8,
+          "socket": "10.204.1.1:59672->10.204.1.2:2404",
+          "evidence_ref": "truth/socket_audit/master.2207699:63",
+          "returned": -1,
+          "error": "ENOTCONN"
+        },
+        "closed": {
+          "role": "master",
+          "ts_utc_ns": 1796293082743229000,
+          "operation": "close",
+          "fd": 8,
+          "socket": "10.204.1.1:59672->10.204.1.2:2404",
+          "evidence_ref": "truth/socket_audit/master.2207699:64",
+          "returned": 0,
+          "error": null
+        },
+        "classification": "kernel_accepted_TESTFR_attempt_not_observed_on_interface",
+        "fault_event_id": "repeat_a01_0"
+      },
+      {
+        "raw_event_id": "_master-master_raw-000014475",
+        "send": {
+          "role": "master",
+          "ts_utc_ns": 1796293802279674000,
+          "operation": "sendto",
+          "fd": 8,
+          "socket": "10.204.1.1:59932->10.204.1.2:2404",
+          "evidence_ref": "truth/socket_audit/master.2210506:284",
+          "data_hex": "680443000000",
+          "size": 6,
+          "payload_complete": true,
+          "payload_prefix_hex": "680443000000",
+          "returned": 6,
+          "error": null
+        },
+        "disconnected": {
+          "role": "master",
+          "ts_utc_ns": 1796293802743215000,
+          "operation": "shutdown",
+          "fd": 8,
+          "socket": "10.204.1.1:59932->10.204.1.2:2404",
+          "evidence_ref": "truth/socket_audit/master.2210506:285",
+          "returned": -1,
+          "error": "ENOTCONN"
+        },
+        "closed": {
+          "role": "master",
+          "ts_utc_ns": 1796293802743256000,
+          "operation": "close",
+          "fd": 8,
+          "socket": "10.204.1.1:59932->10.204.1.2:2404",
+          "evidence_ref": "truth/socket_audit/master.2210506:286",
+          "returned": 0,
+          "error": null
+        },
+        "classification": "kernel_accepted_TESTFR_attempt_not_observed_on_interface",
+        "fault_event_id": "repeat_a01_1"
+      }
+    ],
+    "count": 2,
+    "syscall_count": 8691,
+    "actual_windows": [
+      {
+        "fault_event_id": "repeat_a01_0",
+        "station_id": "PV01",
+        "address": "10.204.1.2",
+        "start_utc_ns": 1796293063244813693,
+        "end_utc_ns": 1796293123291258736
+      },
+      {
+        "fault_event_id": "repeat_a01_1",
+        "station_id": "PV01",
+        "address": "10.204.1.2",
+        "start_utc_ns": 1796293783240126489,
+        "end_utc_ns": 1796293843255599017
+      }
+    ],
+    "scope": "A01_TESTFR_only_not_application_or_received_frames"
+  },
+  "a01_control_gap_evidence": {
+    "passed": true,
+    "stations": {},
+    "scope": "A01_unique_actual_window_selected_downlink_S_only",
+    "incomplete_bytes_still_retained": true
+  },
+  "clock_sources": 13,
+  "clock_max_origin_offset_with_uncertainty_ns": 4395,
+  "station_timeline": {
+    "PV01": {
+      "requested_duration_ns": 960000000000,
+      "provisional_evaluable_duration_ns": 960000000000,
+      "excluded_duration_ns": 0,
+      "provisional_evaluable_intervals_utc_ns": [
+        [
+          1796292975173173779,
+          1796293935173173779
+        ]
+      ]
+    },
+    "PV02": {
+      "requested_duration_ns": 960000000000,
+      "provisional_evaluable_duration_ns": 960000000000,
+      "excluded_duration_ns": 0,
+      "provisional_evaluable_intervals_utc_ns": [
+        [
+          1796292975173173779,
+          1796293935173173779
+        ]
+      ]
+    },
+    "PV03": {
+      "requested_duration_ns": 960000000000,
+      "provisional_evaluable_duration_ns": 960000000000,
+      "excluded_duration_ns": 0,
+      "provisional_evaluable_intervals_utc_ns": [
+        [
+          1796292975173173779,
+          1796293935173173779
+        ]
+      ]
+    }
+  },
+  "unassociated_positive_finding_ids": [],
+  "feature_columns": {
+    "M0": 13,
+    "M1": 22,
+    "M2": 39,
+    "M2-without-rule-proxies": 30
+  },
+  "feature_provisional_business_positive_at_end": 116,
+  "feature_evaluation_eligible_rows": 0,
+  "feature_exact_readback": true,
+  "resource_samples": 954,
+  "sampled_peak_rss_bytes": 955600896,
+  "resource_scope": "controller_workers_capture_only; not postprocessing tree pressure measurement",
+  "total_wall_clock_s": 1015.95,
+  "time_v_maximum_resident_set_size_kib": 395084,
+  "time_v_scope": "maximum individual process from time-v, not concurrent sum",
+  "server_du_run_directory_bytes": 44916693,
+  "server_du_plan_and_derived_directory_bytes": 2508271,
+  "post_run_free_home_bytes": 102351900672,
+  "process_cleanup_check": "pgrep [p]vcomm.scenario.lab_worker returned no workers",
+  "pressure_168h_proven": false,
+  "actual_S_gap_branch_exercised": false,
+  "schedule_overall_passed": false,
+  "scheduled_business": {
+    "passed": true,
+    "plan_membership_valid": true,
+    "expected_commands": 6,
+    "actual_commands": 6,
+    "wire_commands": 6,
+    "commands_not_sent": [],
+    "tasks": [
+      {
+        "schedule_id": "prefix_control_0",
+        "started_event": "_master-master-000000401",
+        "finished_event": "_master-master-000000426",
+        "start_lateness_ms": 0,
+        "commands": [
+          {
+            "passed": true,
+            "assessment": {
+              "task_id": "PV01-000000001-scheduled",
+              "passed": true,
+              "outcome": "accepted_complete",
+              "transaction_evidence_valid": true,
+              "command_event": "_master-master-000000402",
+              "accept_event": "_rtu1-terminal-000000147",
+              "response_event": "_master-master-000000410",
+              "wire_apdu": "primary-398-5",
+              "wire_ack_apdu": "primary-403-5",
+              "negative_response_event": null,
+              "rejection_event": null,
+              "negative_ack_apdu": null,
+              "setpoint_feedback_event": "_master-master-000000412",
+              "power_feedback_event": "_master-master-000000507",
+              "confirmation_ms": 24.089561,
+              "deadline_ms": 3000,
+              "execution_end_mono_ns_exclusive": 270708116945953,
+              "confirmation_deadline_mono_ns": 270701116945953,
+              "execution_deadline_mono_ns": 270708116945953,
+              "evidence_observed_until_mono_ns": 271645404206188,
+              "method": "serialized_station_ioa_unique_evidence_half_open_intervals"
+            }
+          },
+          {
+            "passed": true,
+            "assessment": {
+              "task_id": "PV02-000000002-scheduled",
+              "passed": true,
+              "outcome": "accepted_complete",
+              "transaction_evidence_valid": true,
+              "command_event": "_master-master-000000404",
+              "accept_event": "_rtu2-terminal-000000085",
+              "response_event": "_master-master-000000416",
+              "wire_apdu": "primary-400-5",
+              "wire_ack_apdu": "primary-406-5",
+              "negative_response_event": null,
+              "rejection_event": null,
+              "negative_ack_apdu": null,
+              "setpoint_feedback_event": "_master-master-000000418",
+              "power_feedback_event": "_master-master-000000490",
+              "confirmation_ms": 87.18736,
+              "deadline_ms": 3000,
+              "execution_end_mono_ns_exclusive": 270710217505394,
+              "confirmation_deadline_mono_ns": 270701117505394,
+              "execution_deadline_mono_ns": 270710217505394,
+              "evidence_observed_until_mono_ns": 271645438781888,
+              "method": "serialized_station_ioa_unique_evidence_half_open_intervals"
+            }
+          },
+          {
+            "passed": true,
+            "assessment": {
+              "task_id": "PV03-000000003-scheduled",
+              "passed": true,
+              "outcome": "accepted_complete",
+              "transaction_evidence_valid": true,
+              "command_event": "_master-master-000000406",
+              "accept_event": "_rtu3-terminal-000000062",
+              "response_event": "_master-master-000000423",
+              "wire_apdu": "primary-399-5",
+              "wire_ack_apdu": "primary-414-6",
+              "negative_response_event": null,
+              "rejection_event": null,
+              "negative_ack_apdu": null,
+              "setpoint_feedback_event": "_master-master-000000422",
+              "power_feedback_event": "_master-master-000000553",
+              "confirmation_ms": 202.41682,
+              "deadline_ms": 3000,
+              "execution_end_mono_ns_exclusive": 270721076734285,
+              "confirmation_deadline_mono_ns": 270701117734285,
+              "execution_deadline_mono_ns": 270721076734285,
+              "evidence_observed_until_mono_ns": 271645439073917,
+              "method": "serialized_station_ioa_unique_evidence_half_open_intervals"
+            }
+          }
+        ],
+        "passed": true
+      },
+      {
+        "schedule_id": "prefix_control_1",
+        "started_event": "_master-master-000001617",
+        "finished_event": "_master-master-000001640",
+        "start_lateness_ms": 0,
+        "commands": [
+          {
+            "passed": true,
+            "assessment": {
+              "task_id": "PV01-000000004-scheduled",
+              "passed": true,
+              "outcome": "accepted_complete",
+              "transaction_evidence_valid": true,
+              "command_event": "_master-master-000001618",
+              "accept_event": "_rtu1-terminal-000000623",
+              "response_event": "_master-master-000001626",
+              "wire_apdu": "primary-1668-5",
+              "wire_ack_apdu": "primary-1673-6",
+              "negative_response_event": null,
+              "rejection_event": null,
+              "negative_ack_apdu": null,
+              "setpoint_feedback_event": "_master-master-000001627",
+              "power_feedback_event": "_master-master-000001723",
+              "confirmation_ms": 26.133343,
+              "deadline_ms": 3000,
+              "execution_end_mono_ns_exclusive": 270774783843717,
+              "confirmation_deadline_mono_ns": 270766116843717,
+              "execution_deadline_mono_ns": 270774783843717,
+              "evidence_observed_until_mono_ns": 271645404206188,
+              "method": "serialized_station_ioa_unique_evidence_half_open_intervals"
+            }
+          },
+          {
+            "passed": true,
+            "assessment": {
+              "task_id": "PV02-000000005-scheduled",
+              "passed": true,
+              "outcome": "accepted_complete",
+              "transaction_evidence_valid": true,
+              "command_event": "_master-master-000001619",
+              "accept_event": "_rtu2-terminal-000000328",
+              "response_event": "_master-master-000001632",
+              "wire_apdu": "primary-1670-5",
+              "wire_ack_apdu": "primary-1676-5",
+              "negative_response_event": null,
+              "rejection_event": null,
+              "negative_ack_apdu": null,
+              "setpoint_feedback_event": "_master-master-000001634",
+              "power_feedback_event": "_master-master-000001706",
+              "confirmation_ms": 78.722042,
+              "deadline_ms": 3000,
+              "execution_end_mono_ns_exclusive": 270781117193064,
+              "confirmation_deadline_mono_ns": 270766117193064,
+              "execution_deadline_mono_ns": 270781117193064,
+              "evidence_observed_until_mono_ns": 271645438781888,
+              "method": "serialized_station_ioa_unique_evidence_half_open_intervals"
+            }
+          },
+          {
+            "passed": true,
+            "assessment": {
+              "task_id": "PV03-000000006-scheduled",
+              "passed": true,
+              "outcome": "accepted_complete",
+              "transaction_evidence_valid": true,
+              "command_event": "_master-master-000001621",
+              "accept_event": "_rtu3-terminal-000000245",
+              "response_event": "_master-master-000001638",
+              "wire_apdu": "primary-1669-5",
+              "wire_ack_apdu": "primary-1680-5",
+              "negative_response_event": null,
+              "rejection_event": null,
+              "negative_ack_apdu": null,
+              "setpoint_feedback_event": "_master-master-000001641",
+              "power_feedback_event": "_master-master-000001791",
+              "confirmation_ms": 186.56772,
+              "deadline_ms": 3000,
+              "execution_end_mono_ns_exclusive": 270791118051204,
+              "confirmation_deadline_mono_ns": 270766118051204,
+              "execution_deadline_mono_ns": 270791118051204,
+              "evidence_observed_until_mono_ns": 271645439073917,
+              "method": "serialized_station_ioa_unique_evidence_half_open_intervals"
+            }
+          }
+        ],
+        "passed": true
+      },
+      {
+        "schedule_id": "a01_recovery_0",
+        "started_event": "_master-master-000002532",
+        "finished_event": "_master-master-000002608",
+        "start_lateness_ms": 0,
+        "interrogations": [
+          {
+            "station_id": "PV01",
+            "passed": true,
+            "request_event": "_master-master-000002533",
+            "response_apdus": [
+              "primary-2658-10",
+              "primary-2658-12",
+              "primary-2658-14",
+              "primary-2658-6",
+              "primary-2658-8",
+              "primary-2660-10",
+              "primary-2660-6",
+              "primary-2660-8",
+              "primary-2664-6",
+              "primary-2664-8",
+              "primary-2673-5",
+              "primary-2673-7"
+            ]
+          },
+          {
+            "station_id": "PV02",
+            "passed": true,
+            "request_event": "_master-master-000002534",
+            "response_apdus": [
+              "primary-2679-5",
+              "primary-2681-5",
+              "primary-2682-6",
+              "primary-2682-8"
+            ]
+          },
+          {
+            "station_id": "PV03",
+            "passed": true,
+            "request_event": "_master-master-000002535",
+            "response_apdus": [
+              "primary-2689-5",
+              "primary-2692-5",
+              "primary-2695-6",
+              "primary-2695-8"
+            ]
+          }
+        ],
+        "passed": true
+      },
+      {
+        "schedule_id": "a01_recovery_1",
+        "started_event": "_master-master-000015008",
+        "finished_event": "_master-master-000015084",
+        "start_lateness_ms": 0,
+        "interrogations": [
+          {
+            "station_id": "PV01",
+            "passed": true,
+            "request_event": "_master-master-000015009",
+            "response_apdus": [
+              "primary-15830-5",
+              "primary-15833-5",
+              "primary-15834-5",
+              "primary-15837-5"
+            ]
+          },
+          {
+            "station_id": "PV02",
+            "passed": true,
+            "request_event": "_master-master-000015010",
+            "response_apdus": [
+              "primary-15861-6",
+              "primary-15861-8",
+              "primary-15862-6",
+              "primary-15862-8"
+            ]
+          },
+          {
+            "station_id": "PV03",
+            "passed": true,
+            "request_event": "_master-master-000015011",
+            "response_apdus": [
+              "primary-15868-5",
+              "primary-15872-10",
+              "primary-15872-6",
+              "primary-15872-8"
+            ]
+          }
+        ],
+        "passed": true
+      }
+    ]
+  },
+  "authorized_maintenance": {
+    "passed": true,
+    "stations": {
+      "PV01": {
+        "passed": true,
+        "business_recovered_within_deadline": true,
+        "event_keys": [
+          "prefix_maintenance_0:PV01",
+          "prefix_maintenance_1:PV01"
+        ]
+      }
+    },
+    "events": {
+      "prefix_maintenance_0:PV01": {
+        "passed": true,
+        "authorized_plan_valid": true,
+        "lifecycle_valid": true,
+        "maintenance_id": "prefix_maintenance_0",
+        "station_id": "PV01",
+        "planned_interval_utc_ns": [
+          1796293273173173779,
+          1796293283173173779
+        ],
+        "recovery_deadline_utc_ns": 1796293298173173779,
+        "connection_recovered_utc_ns": 1796293283346246556,
+        "protocol_recovered_utc_ns": 1796293284198502000,
+        "business_recovered_utc_ns": 1796293284199316825,
+        "business_recovered_within_deadline": true,
+        "physical_continuity": {
+          "passed": true,
+          "samples": 10,
+          "maximum_gap_s": 1.003134483
+        },
+        "plan_event_refs": [
+          "_master-master-000000100"
+        ],
+        "terminal_event_refs": [
+          "_rtu1-terminal-000001875",
+          "_rtu1-terminal-000001887"
+        ],
+        "connection_event_refs": [
+          "_master-master-000004892",
+          "_master-master-000004962"
+        ],
+        "protocol_apdu_refs": [
+          "primary-5194-6",
+          "primary-5202-8"
+        ],
+        "business_event_refs": [
+          "_master-master-000004967",
+          "_master-master-000004973"
+        ]
+      },
+      "prefix_maintenance_1:PV01": {
+        "passed": true,
+        "authorized_plan_valid": true,
+        "lifecycle_valid": true,
+        "maintenance_id": "prefix_maintenance_1",
+        "station_id": "PV01",
+        "planned_interval_utc_ns": [
+          1796293323173173779,
+          1796293333173173779
+        ],
+        "recovery_deadline_utc_ns": 1796293348173173779,
+        "connection_recovered_utc_ns": 1796293333344399195,
+        "protocol_recovered_utc_ns": 1796293334199693000,
+        "business_recovered_utc_ns": 1796293334200612051,
+        "business_recovered_within_deadline": true,
+        "physical_continuity": {
+          "passed": true,
+          "samples": 10,
+          "maximum_gap_s": 1.003061197
+        },
+        "plan_event_refs": [
+          "_master-master-000000101"
+        ],
+        "terminal_event_refs": [
+          "_rtu1-terminal-000002186",
+          "_rtu1-terminal-000002198"
+        ],
+        "connection_event_refs": [
+          "_master-master-000005666",
+          "_master-master-000005737",
+          "_master-master-000014752"
+        ],
+        "protocol_apdu_refs": [
+          "primary-6007-5",
+          "primary-6021-8",
+          "primary-15830-5",
+          "primary-15837-5"
+        ],
+        "business_event_refs": [
+          "_master-master-000005742",
+          "_master-master-000005748"
+        ]
+      }
+    },
+    "scope": "authorized_plan_and_recovery_evidence_not_service_labels"
+  },
+  "original_quality_overall_passed": true,
+  "strict_callback_comparison": {
+    "passed": false,
+    "evidence": {
+      "matched": 8627,
+      "missing_callbacks": 0,
+      "extra_callbacks": 2,
+      "post_business_capture_tail": [],
+      "scope": "all application APDUs before master_business_finished; shutdown tail separately retained"
+    }
+  },
+  "complete_apdu_parse": {
+    "passed": true,
+    "evidence": {
+      "confirmed_complete_apdus": 8627,
+      "matched": 8627,
+      "rate": 1.0,
+      "incomplete_bytes": 0,
+      "unmatched_independent": 0,
+      "unexpected_parser": 0
+    }
+  },
+  "log_capture_alignment": {
+    "passed": true,
+    "evidence": {
+      "method": "exact_APDU_bytes_station_direction_FIFO",
+      "samples": 8627,
+      "p99_ms": 3.726808,
+      "max_ms": 20.260656
+    }
+  }
+}

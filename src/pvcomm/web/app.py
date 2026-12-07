@@ -10,18 +10,54 @@ from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
+from starlette.middleware.gzip import GZipMiddleware
 
 from pvcomm import __version__
 from pvcomm.config import ConfigError, config_sha256, validate_yaml
+from pvcomm.config.batch import MatchingInputs
 from pvcomm.logging import create_logger
+from pvcomm.web.cloud_replay import CloudReplay, CloudWindow, ComponentWindow
+from pvcomm.web.experiments import ExperimentRepository, experiment_router
+from pvcomm.web.pair_replay import PairReplayRepository, pair_replay_router
 from pvcomm.web.runs import EventsPage, ResourceView, RunList, RunRepository, RunSnapshot
 from pvcomm.web.schemas import Health, ValidationRequest, ValidationResult
 
 
-def create_app(run_root: Path | None = None) -> FastAPI:
+def create_app(run_root: Path | None = None, experiment_root: Path | None = None) -> FastAPI:
     app = FastAPI(title="PVComm foundation API", version=__version__)
-    repository = RunRepository(run_root or Path(os.environ.get("PVCOMM_RUN_ROOT", "outputs")))
+    app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=3)
+    trial_root = os.environ.get("PVCOMM_TRIAL_RUN_ROOT")
+    repository = RunRepository(
+        run_root or Path(os.environ.get("PVCOMM_RUN_ROOT", "outputs")),
+        trial_root=Path(trial_root) if trial_root else None,
+    )
     logger = create_logger("pvcomm.web.runs", sys.stderr)
+    configured_experiments = os.environ.get("PVCOMM_EXPERIMENT_ROOT")
+    policy = os.environ.get("PVCOMM_SIMILARITY_POLICY")
+    calibration = os.environ.get("PVCOMM_SIMILARITY_CALIBRATION")
+    if bool(policy) != bool(calibration):
+        raise ValueError("pair management requires both frozen policy and calibration")
+    matching = (
+        MatchingInputs.model_validate(
+            dict(
+                policy=json.loads(Path(policy).read_bytes()),
+                calibration=json.loads(Path(calibration).read_bytes()),
+            )
+        )
+        if policy and calibration
+        else None
+    )
+    experiments = ExperimentRepository(
+        experiment_root or (Path(configured_experiments) if configured_experiments else None),
+        matching,
+    )
+    app.include_router(experiment_router(experiments))
+    archive = os.environ.get("PVCOMM_PAIR_REPLAY_ROOT")
+    app.include_router(
+        pair_replay_router(
+            PairReplayRepository(experiments.root, Path(archive) if archive else None)
+        )
+    )
 
     @app.middleware("http")
     async def request_timing(
@@ -33,9 +69,9 @@ def create_app(run_root: Path | None = None) -> FastAPI:
         return response
 
     @app.get("/api/runs", response_model=RunList)
-    def runs() -> RunList:
+    def runs(include_trials: bool = False) -> RunList:
         try:
-            return repository.list_runs()
+            return repository.list_runs(include_trials=include_trials)
         except (OSError, ValueError) as exc:
             logger.exception("run listing failed", extra={"event": "run_list_failed"})
             raise HTTPException(status_code=409, detail="运行清单暂不可读取") from exc
@@ -90,7 +126,7 @@ def create_app(run_root: Path | None = None) -> FastAPI:
 
     @app.get("/api/health", response_model=Health)
     def health() -> Health:
-        return Health()
+        return Health(web_run_submission_available=experiments.root is not None)
 
     @app.get("/api/diagnostics/runs/{run_key}/resources", response_model=ResourceView)
     def resources(run_key: str) -> ResourceView:
@@ -100,6 +136,53 @@ def create_app(run_root: Path | None = None) -> FastAPI:
             raise HTTPException(status_code=404, detail="运行不存在") from exc
         except (OSError, ValueError) as exc:
             raise HTTPException(status_code=409, detail="资源诊断不可读取") from exc
+
+    @app.get("/api/diagnostics/runs/{run_key}/cloud", response_model=CloudReplay)
+    def cloud(run_key: str, at_ns: int | None = Query(default=None, ge=0)) -> CloudReplay:
+        try:
+            return repository.cloud_replay(run_key, at_ns)
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=404, detail="云影运行或证据不存在") from exc
+        except (OSError, ValueError, KeyError) as exc:
+            raise HTTPException(status_code=409, detail="云影诊断证据不可读取") from exc
+
+    @app.get("/api/diagnostics/runs/{run_key}/cloud/window", response_model=CloudWindow)
+    def cloud_window(
+        run_key: str,
+        start_s: float = Query(default=0, ge=0, allow_inf_nan=False),
+        span_s: float = Query(default=120, gt=0, le=180, allow_inf_nan=False),
+    ) -> CloudWindow:
+        try:
+            return repository.cloud_window(run_key, start_s, span_s)
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=404, detail="云影运行或证据不存在") from exc
+        except (OSError, ValueError, KeyError) as exc:
+            raise HTTPException(status_code=409, detail="云影时间段证据不可读取") from exc
+
+    @app.get("/api/diagnostics/runs/{run_key}/cloud/components", response_model=ComponentWindow)
+    def components_window(
+        run_key: str,
+        station: str = Query(pattern=r"^[A-Za-z][A-Za-z0-9_-]{0,63}$"),
+        start_s: float = Query(default=0, ge=0, allow_inf_nan=False),
+        span_s: float = Query(default=30, gt=0, le=60, allow_inf_nan=False),
+    ) -> ComponentWindow:
+        try:
+            return repository.component_window(run_key, station, start_s, span_s)
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=404, detail="组件站点或证据不存在") from exc
+        except (OSError, ValueError, KeyError) as exc:
+            raise HTTPException(status_code=409, detail="组件窗口不可读取或未完成组件试验") from exc
+
+    @app.get("/api/diagnostics/runs/{run_key}/cloud/overview", response_model=CloudWindow)
+    def cloud_overview(run_key: str) -> CloudWindow:
+        try:
+            return repository.cloud_overview(run_key)
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=404, detail="云影证据不存在") from exc
+        except (OSError, ValueError, KeyError) as exc:
+            raise HTTPException(
+                status_code=409, detail="全程曲线仅支持已完成的一小时内运行"
+            ) from exc
 
     @app.post("/api/scenarios/validate", response_model=ValidationResult)
     def validate(request: ValidationRequest) -> ValidationResult:

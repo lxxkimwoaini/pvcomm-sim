@@ -1,0 +1,2675 @@
+{
+  "run_id": "trial_v2_lite_30m_01",
+  "root": "/home/zy/pvcomm-web/v2-lite-30m-20261201",
+  "checked_utc_s": 1796101224.3089733,
+  "acceptance_passed": true,
+  "captures": [
+    {
+      "path": "raw/pcap/primary.pcap",
+      "sha256": "1b6764f8ac615bddd2ec52a8b900e30d4099cf72edfadcd002a8362489b450ef",
+      "hash_passed": true,
+      "buffer_size_kib": 16384,
+      "packets_captured": 37078,
+      "packets_received_by_filter": 37078,
+      "packets_dropped_by_kernel": 0,
+      "drain_complete": 1
+    },
+    {
+      "path": "raw/pcap/diagnostic_rtu1.pcap",
+      "sha256": "b7e5aa56aadd78689f41fd46be5b5e564273e58788ebfb36391f2605c3370554",
+      "hash_passed": true,
+      "buffer_size_kib": 16384,
+      "packets_captured": 19466,
+      "packets_received_by_filter": 19466,
+      "packets_dropped_by_kernel": 0,
+      "drain_complete": 1
+    },
+    {
+      "path": "raw/pcap/diagnostic_rtu2.pcap",
+      "sha256": "5af66ac84417ff940f75e4e8183158fc9e1dd50a190516594251b4a858959409",
+      "hash_passed": true,
+      "buffer_size_kib": 16384,
+      "packets_captured": 9708,
+      "packets_received_by_filter": 9708,
+      "packets_dropped_by_kernel": 0,
+      "drain_complete": 1
+    },
+    {
+      "path": "raw/pcap/diagnostic_rtu3.pcap",
+      "sha256": "773b699bb88e4dc575c6e138095dc7bac39d3dc317415a29cd0a6d5b05c832cd",
+      "hash_passed": true,
+      "buffer_size_kib": 16384,
+      "packets_captured": 7904,
+      "packets_received_by_filter": 7904,
+      "packets_dropped_by_kernel": 0,
+      "drain_complete": 1
+    }
+  ],
+  "audit_source_integrity": {
+    "V1": {
+      "files": 22,
+      "changed": [],
+      "passed": true
+    },
+    "component": {
+      "files": 25,
+      "changed": [],
+      "passed": true
+    },
+    "lite": {
+      "files": 23,
+      "changed": [],
+      "passed": true
+    }
+  },
+  "storage": {
+    "passed": true,
+    "model": "pvlib_station_spatial_v1",
+    "physical_rows": {
+      "PV01": 1809,
+      "PV02": 1809,
+      "PV03": 1809
+    },
+    "reconstruction_metadata_valid": true,
+    "required_fields_valid": true,
+    "component_timeseries_files": 0,
+    "samples_per_station": 9,
+    "metadata_sha256": "999775a45fce70ae729741b3cf6a2d8084bc44ff93552e58db88ec2816e4e3b0",
+    "scope": "Oracle_storage_and_model_capability_not_M2"
+  },
+  "comparison": {
+    "scope": "offline_Oracle_physical_comparison_not_M2_features",
+    "reference_run": "trial_correlated_cloud_20261130_02",
+    "lite_run": "trial_v2_lite_30m_01",
+    "unchanged_background": true,
+    "weather_snapshot_sha256": {
+      "api.html": "215f4dfc6ce964310a5827560afc2d3da42e6e94e74e18afab49a6a50699a7a4",
+      "policy.html": "cd555f149ba08f1c719a426ec607c3acb881ccc94541d54160ee3a0c53829ac1",
+      "raw.json": "26a9ae13e88950d37b62c8e0860511eb8dc7eb75dd1807d1052abf8cb095b21f",
+      "referencing.html": "796cb718b7929bde0de67496954d4761e8af4b517d5d9e0dba7fecd6856abf3a",
+      "source.json": "9f808c93622077484be18d37f4c1b16e494aefc6248af531689741721de37ef0",
+      "weather.json": "72a8d6275ef89029b6b34e73d0cc68708ee749eef69dcf59abe65d0fe13346bd"
+    },
+    "configuration_exceptions": [
+      "protocol.run_id",
+      "station_spatial_pv",
+      "weather.directory"
+    ],
+    "alignment": "model monotonic scene time; last duplicate retained; 1s linear grid",
+    "endpoint": "hold outside support for final boundary only; coverage reported",
+    "thresholds": {
+      "capacity_mae": 0.01,
+      "capacity_p95": 0.03,
+      "energy_relative": 0.02
+    },
+    "stations": {
+      "PV01": {
+        "capacity_kw": 30.0,
+        "passed": true,
+        "metrics": {
+          "p_actual_kw": {
+            "mae": 0.02036177321239898,
+            "rmse": 0.04251286399156947,
+            "absolute_p95": 0.10638577370937341,
+            "absolute_max": 0.1848811291412389,
+            "capacity_normalized_mae": 0.0006787257737466327,
+            "capacity_normalized_p95": 0.0035461924569791135,
+            "lite_energy_kwh": 10.308441614943627,
+            "component_energy_kwh": 10.298268378842655,
+            "relative_energy_bias": 0.0009878589027522454
+          },
+          "p_avail_kw": {
+            "mae": 0.027518918610442623,
+            "rmse": 0.04644671140748067,
+            "absolute_p95": 0.10618858590613911,
+            "absolute_max": 0.1390632339696687,
+            "capacity_normalized_mae": 0.0009172972870147542,
+            "capacity_normalized_p95": 0.003539619530204637,
+            "lite_energy_kwh": 10.463454684543441,
+            "component_energy_kwh": 10.44968758264601,
+            "relative_energy_bias": 0.0013174654063623737
+          },
+          "ghi_w_m2": {
+            "mae": 0.006362444480973909,
+            "absolute_p95": 0.025321440976540543,
+            "absolute_max": 0.04621415058409184
+          },
+          "optical_transmittance": {
+            "mae": 6.345501990658727e-06,
+            "absolute_p95": 2.5254012762432332e-05,
+            "absolute_max": 4.609108738085066e-05
+          },
+          "outside_dispatch_windows": {
+            "p_actual_kw": {
+              "capacity_normalized_mae": 0.0006080076403287582,
+              "capacity_normalized_p95": 0.0034266428309351156
+            },
+            "p_avail_kw": {
+              "capacity_normalized_mae": 0.0007976870624811529,
+              "capacity_normalized_p95": 0.0034266428309351156
+            }
+          }
+        },
+        "responses": {
+          "lite": {
+            "first_transmission_below_08_s": 156,
+            "minimum_ghi_s": 259,
+            "absolute_power_rate_p95_kw_s": 0.15790765348499586,
+            "absolute_power_rate_max_kw_s": 3.0,
+            "dispatch": {
+              "limit": {
+                "accepted_s": 600.015210146,
+                "sampled_settled_s": 601.118101131,
+                "sampled_response_s": 1.1028909850000446
+              },
+              "release": {
+                "accepted_s": 900.01361298,
+                "sampled_settled_s": 903.10905215,
+                "sampled_response_s": 3.095439170000077
+              }
+            }
+          },
+          "component": {
+            "first_transmission_below_08_s": 156,
+            "minimum_ghi_s": 259,
+            "absolute_power_rate_p95_kw_s": 0.15645694037320462,
+            "absolute_power_rate_max_kw_s": 3.0,
+            "dispatch": {
+              "limit": {
+                "accepted_s": 600.015956788,
+                "sampled_settled_s": 601.020183574,
+                "sampled_response_s": 1.0042267860000038
+              },
+              "release": {
+                "accepted_s": 900.014410296,
+                "sampled_settled_s": 903.04146166,
+                "sampled_response_s": 3.027051363999931
+              }
+            }
+          }
+        },
+        "coverage": {
+          "lite": {
+            "first_s": 0.0,
+            "last_s": 1800.137670449,
+            "unique_samples": 1804,
+            "end_hold_s": 0
+          },
+          "component": {
+            "first_s": 0.0,
+            "last_s": 1800.012246021,
+            "unique_samples": 1804,
+            "end_hold_s": 0
+          }
+        }
+      },
+      "PV02": {
+        "capacity_kw": 100.0,
+        "passed": true,
+        "metrics": {
+          "p_actual_kw": {
+            "mae": 0.076523553238176,
+            "rmse": 0.1424125477136954,
+            "absolute_p95": 0.3547076196666268,
+            "absolute_max": 0.49267358970624997,
+            "capacity_normalized_mae": 0.0007652355323817601,
+            "capacity_normalized_p95": 0.003547076196666268,
+            "lite_energy_kwh": 30.612665101318743,
+            "component_energy_kwh": 30.574404995591337,
+            "relative_energy_bias": 0.0012513769518302472
+          },
+          "p_avail_kw": {
+            "mae": 0.10671996229179707,
+            "rmse": 0.1657947557301623,
+            "absolute_p95": 0.3531495759615879,
+            "absolute_max": 0.49267358970624997,
+            "capacity_normalized_mae": 0.0010671996229179707,
+            "capacity_normalized_p95": 0.0035314957596158793,
+            "lite_energy_kwh": 34.14626313084541,
+            "component_energy_kwh": 34.09289566980966,
+            "relative_energy_bias": 0.0015653543058536284
+          },
+          "ghi_w_m2": {
+            "mae": 0.0218787597214409,
+            "absolute_p95": 0.06527770958007295,
+            "absolute_max": 0.16852279693080163
+          },
+          "optical_transmittance": {
+            "mae": 2.1820498989138974e-05,
+            "absolute_p95": 6.510388221458996e-05,
+            "absolute_max": 0.00016807403924601338
+          },
+          "outside_dispatch_windows": {
+            "p_actual_kw": {
+              "capacity_normalized_mae": 0.0007365435361994331,
+              "capacity_normalized_p95": 0.0033291136716218092
+            },
+            "p_avail_kw": {
+              "capacity_normalized_mae": 0.00102401667723581,
+              "capacity_normalized_p95": 0.0033291136716218092
+            }
+          }
+        },
+        "responses": {
+          "lite": {
+            "first_transmission_below_08_s": 0,
+            "minimum_ghi_s": 689,
+            "absolute_power_rate_p95_kw_s": 0.44031069322808186,
+            "absolute_power_rate_max_kw_s": 10.0,
+            "dispatch": {
+              "limit": {
+                "accepted_s": 600.049968852,
+                "sampled_settled_s": 605.129191951,
+                "sampled_response_s": 5.079223099000046
+              },
+              "release": {
+                "accepted_s": 900.041671707,
+                "sampled_settled_s": 908.094665915,
+                "sampled_response_s": 8.052994207999973
+              }
+            }
+          },
+          "component": {
+            "first_transmission_below_08_s": 0,
+            "minimum_ghi_s": 689,
+            "absolute_power_rate_p95_kw_s": 0.4367275010531049,
+            "absolute_power_rate_max_kw_s": 10.0,
+            "dispatch": {
+              "limit": {
+                "accepted_s": 600.077936359,
+                "sampled_settled_s": 605.038241959,
+                "sampled_response_s": 4.96030559999997
+              },
+              "release": {
+                "accepted_s": 900.088100208,
+                "sampled_settled_s": 908.061041618,
+                "sampled_response_s": 7.972941409999976
+              }
+            }
+          }
+        },
+        "coverage": {
+          "lite": {
+            "first_s": 0.0,
+            "last_s": 1800.117958948,
+            "unique_samples": 1804,
+            "end_hold_s": 0
+          },
+          "component": {
+            "first_s": 0.0,
+            "last_s": 1800.032456887,
+            "unique_samples": 1804,
+            "end_hold_s": 0
+          }
+        }
+      },
+      "PV03": {
+        "capacity_kw": 300.0,
+        "passed": true,
+        "metrics": {
+          "p_actual_kw": {
+            "mae": 0.2632773846597842,
+            "rmse": 0.5530288040930808,
+            "absolute_p95": 1.2108387857328466,
+            "absolute_max": 3.6087638100025288,
+            "capacity_normalized_mae": 0.0008775912821992806,
+            "capacity_normalized_p95": 0.004036129285776156,
+            "lite_energy_kwh": 87.27829967375808,
+            "component_energy_kwh": 87.16035006553453,
+            "relative_energy_bias": 0.0013532484453638608
+          },
+          "p_avail_kw": {
+            "mae": 0.2351847211336321,
+            "rmse": 0.4587166613261331,
+            "absolute_p95": 1.1892857903942229,
+            "absolute_max": 1.5439093857923467,
+            "capacity_normalized_mae": 0.0007839490704454403,
+            "capacity_normalized_p95": 0.003964285967980743,
+            "lite_energy_kwh": 106.62917552198309,
+            "component_energy_kwh": 106.51151784174547,
+            "relative_energy_bias": 0.0011046474843446389
+          },
+          "ghi_w_m2": {
+            "mae": 0.04280222803717111,
+            "absolute_p95": 0.21980516082828672,
+            "absolute_max": 0.4604074450422786
+          },
+          "optical_transmittance": {
+            "mae": 4.2688250408579236e-05,
+            "absolute_p95": 0.00021921984384520865,
+            "absolute_max": 0.0004591814306224018
+          },
+          "outside_dispatch_windows": {
+            "p_actual_kw": {
+              "capacity_normalized_mae": 0.0008409126006741034,
+              "capacity_normalized_p95": 0.003990571460010206
+            },
+            "p_avail_kw": {
+              "capacity_normalized_mae": 0.0008409126083097386,
+              "capacity_normalized_p95": 0.003990571460010206
+            }
+          }
+        },
+        "responses": {
+          "lite": {
+            "first_transmission_below_08_s": 442,
+            "minimum_ghi_s": 1526,
+            "absolute_power_rate_p95_kw_s": 2.325700496225329,
+            "absolute_power_rate_max_kw_s": 30.0,
+            "dispatch": {
+              "limit": {
+                "accepted_s": 600.120930341,
+                "sampled_settled_s": 608.137647902,
+                "sampled_response_s": 8.016717561000064
+              },
+              "release": {
+                "accepted_s": 900.100703952,
+                "sampled_settled_s": 908.13823177,
+                "sampled_response_s": 8.037527817999944
+              }
+            }
+          },
+          "component": {
+            "first_transmission_below_08_s": 442,
+            "minimum_ghi_s": 1526,
+            "absolute_power_rate_p95_kw_s": 2.3063792168951847,
+            "absolute_power_rate_max_kw_s": 30.0,
+            "dispatch": {
+              "limit": {
+                "accepted_s": 600.243151066,
+                "sampled_settled_s": 608.091327064,
+                "sampled_response_s": 7.848175997999988
+              },
+              "release": {
+                "accepted_s": 900.234963319,
+                "sampled_settled_s": 908.059826881,
+                "sampled_response_s": 7.824863562000019
+              }
+            }
+          }
+        },
+        "coverage": {
+          "lite": {
+            "first_s": 0.0,
+            "last_s": 1800.117542621,
+            "unique_samples": 1804,
+            "end_hold_s": 0
+          },
+          "component": {
+            "first_s": 0.0,
+            "last_s": 1800.09724239,
+            "unique_samples": 1804,
+            "end_hold_s": 0
+          }
+        }
+      }
+    },
+    "fixed_sampling_diagnostic": {
+      "PV01": {
+        "samples": 1804,
+        "sampling_points": 9,
+        "transmittance_mae": 7.28874068266715e-06,
+        "transmittance_max": 5.166479499407739e-05,
+        "ghi_mae_w_m2": 0.007308201620289873,
+        "ghi_max_w_m2": 0.051802739996711575
+      },
+      "PV02": {
+        "samples": 1804,
+        "sampling_points": 9,
+        "transmittance_mae": 2.303868341311135e-05,
+        "transmittance_max": 0.00018804303708408465,
+        "ghi_mae_w_m2": 0.023100196697824333,
+        "ghi_max_w_m2": 0.18854511199309915
+      },
+      "PV03": {
+        "samples": 1804,
+        "sampling_points": 9,
+        "transmittance_mae": 4.355844843468939e-05,
+        "transmittance_max": 0.0004713486511234155,
+        "ghi_mae_w_m2": 0.04367474949201002,
+        "ghi_max_w_m2": 0.472607152021915
+      }
+    },
+    "passed": true
+  },
+  "compatibility": {
+    "passed": true,
+    "run_id": "trial_v2_lite_30m_01",
+    "scope": "single_run_compatibility_no_training_validation_test_partition",
+    "feature_contract_unchanged": true,
+    "oracle_features": false,
+    "scales": {
+      "W10": {
+        "passed": true,
+        "window_s": 10,
+        "step_s": 1,
+        "rows_per_mode": 5367,
+        "columns": {
+          "M0": 13,
+          "M1": 22,
+          "M2": 39
+        },
+        "positive_windows": 0,
+        "uncertain_or_invalid": 0,
+        "future_inputs": 0,
+        "independent_evidence": {
+          "passed": true,
+          "checked_samples": 45,
+          "checked_apdus": 18868,
+          "segmented_apdus": 14088,
+          "failures": [],
+          "sampling": "each run/station first,middle,last and nearest event boundaries",
+          "input_sources": "P0 protocol tables and observed/master_events only"
+        },
+        "sha256": {
+          "M0.parquet": "351e1926be16b1c7328be85791a6394c632459dffb5c5689ca60326afa04c4f6",
+          "M1.parquet": "859c367f89cf17f3586078627cc61df47281ba3a00cad5babee34735daa94e4f",
+          "M2.parquet": "52fe60d8d9790d301c11c5dd9af5752018aeb4a2eed405482aebb701a57d21e4",
+          "labels.parquet": "12d2ad7738cc2d7f538400b1e6f98e1ae98bf04d766e5ebfc35c8703e5186c5d",
+          "rules.parquet": "fac4b5447c2bc90a55136969b2fef153983efe0dab2222709ebb529ea2e9d7fd",
+          "index.parquet": "520c08a27671eaf201c7f34aafc89b8f3938e126ee4dd4706605535c5669108e"
+        }
+      },
+      "W30": {
+        "passed": true,
+        "window_s": 30,
+        "step_s": 1,
+        "rows_per_mode": 5307,
+        "columns": {
+          "M0": 13,
+          "M1": 22,
+          "M2": 39
+        },
+        "positive_windows": 0,
+        "uncertain_or_invalid": 0,
+        "future_inputs": 0,
+        "independent_evidence": {
+          "passed": true,
+          "checked_samples": 45,
+          "checked_apdus": 18868,
+          "segmented_apdus": 14088,
+          "failures": [],
+          "sampling": "each run/station first,middle,last and nearest event boundaries",
+          "input_sources": "P0 protocol tables and observed/master_events only"
+        },
+        "sha256": {
+          "M0.parquet": "aa993ea6516ac0458919294cb938e7c1549a92b74aa065a3c5ab0fd9e8a5dd28",
+          "M1.parquet": "893b91055e65974bd880931d9568086f6fd142c06acc4023d6f75308a4c1fc87",
+          "M2.parquet": "76cb416f1cd5ee80743b2d947e1e0370a5ac91125f3da96cb6d78accc81854dc",
+          "labels.parquet": "cdbae42b382e157e1c0036839da180e216524ac2c2b90326d73fecefda90277f",
+          "rules.parquet": "5de2495e0534d90d738c14c0fe4cbc7feafb56017dbf048b5191149fc3318ea1",
+          "index.parquet": "9102b96258fc769d43d6a53fb50cc5bb7c093d1d0ff3bde3a10daf7c344906e7"
+        }
+      },
+      "W60": {
+        "passed": true,
+        "window_s": 60,
+        "step_s": 5,
+        "rows_per_mode": 1044,
+        "columns": {
+          "M0": 13,
+          "M1": 22,
+          "M2": 39
+        },
+        "positive_windows": 0,
+        "uncertain_or_invalid": 0,
+        "future_inputs": 0,
+        "independent_evidence": {
+          "passed": true,
+          "checked_samples": 36,
+          "checked_apdus": 18868,
+          "segmented_apdus": 14088,
+          "failures": [],
+          "sampling": "each run/station first,middle,last and nearest event boundaries",
+          "input_sources": "P0 protocol tables and observed/master_events only"
+        },
+        "sha256": {
+          "M0.parquet": "83c58494cd6651d3afdd1ff9b7d4c75ac68a74c75c9af1b1eb09aed53961a3ea",
+          "M1.parquet": "f4491b41ee904f86d22e59045ddb646cf0231d315dc443deefd6a9f58d54bedd",
+          "M2.parquet": "7b6754dc55e9b9256e5c6ff8c1032d71444bbe30a61ef20f64e90da89e5e7bdc",
+          "labels.parquet": "acd5d274222c75f869132d12ca89b0cc106c2f4b5a7019bd44fc779f5feb391a",
+          "rules.parquet": "ae1fb0ba19e14fc36adfa1ccbaccf787c32bd20703514823325bfb46ba134773",
+          "index.parquet": "72bf084435da3bcb2276e18353061ec61b64f1cd7ea87c10afb97f3699d51468"
+        }
+      }
+    },
+    "whitelist": {
+      "M0": [
+        "up_packets",
+        "down_packets",
+        "up_bytes",
+        "down_bytes",
+        "payload_bytes",
+        "packet_length_mean",
+        "packet_length_std",
+        "iat_mean_s",
+        "iat_p95_s",
+        "packet_rate",
+        "retransmission_fraction",
+        "burst_fraction",
+        "active_span_s"
+      ],
+      "M1": [
+        "up_packets",
+        "down_packets",
+        "up_bytes",
+        "down_bytes",
+        "payload_bytes",
+        "packet_length_mean",
+        "packet_length_std",
+        "iat_mean_s",
+        "iat_p95_s",
+        "packet_rate",
+        "retransmission_fraction",
+        "burst_fraction",
+        "active_span_s",
+        "i_frames",
+        "s_frames",
+        "u_frames",
+        "negative_confirmations",
+        "commands",
+        "interrogations",
+        "clock_syncs",
+        "telemetry_objects",
+        "invalid_quality_objects"
+      ],
+      "M2": [
+        "up_packets",
+        "down_packets",
+        "up_bytes",
+        "down_bytes",
+        "payload_bytes",
+        "packet_length_mean",
+        "packet_length_std",
+        "iat_mean_s",
+        "iat_p95_s",
+        "packet_rate",
+        "retransmission_fraction",
+        "burst_fraction",
+        "active_span_s",
+        "i_frames",
+        "s_frames",
+        "u_frames",
+        "negative_confirmations",
+        "commands",
+        "interrogations",
+        "clock_syncs",
+        "telemetry_objects",
+        "invalid_quality_objects",
+        "power_kw",
+        "available_kw",
+        "voltage_kv",
+        "power_age_s",
+        "available_age_s",
+        "power_quality_known",
+        "power_age_budget_ratio",
+        "fresh_point_coverage",
+        "last_target_kw",
+        "command_age_s",
+        "confirmation_wait_s",
+        "execution_wait_s",
+        "known_maintenance_active",
+        "maintenance_recovery_remaining_s",
+        "peer_fresh_power_coverage",
+        "peer_mean_power_kw",
+        "peer_mean_power_age_s"
+      ]
+    },
+    "formal_dataset_modified": false,
+    "formal_inventory_eligible": true,
+    "grouping_keys": [
+      "pair:v2_lite_component_comparison_01",
+      "source:weather_72a8d6275ef8_20240623",
+      "weather:72a8d6275ef89029b6b34e73d0cc68708ee749eef69dcf59abe65d0fe13346bd:2024-06-23"
+    ]
+  },
+  "resources": {
+    "V1": {
+      "disk_bytes": {
+        "total": 73533117,
+        "pcap": 6448130,
+        "jsonl": 63086601,
+        "parquet": 2627840,
+        "other": 1370546
+      },
+      "duration_s": 1802,
+      "wall_s": 1807.6923279762268,
+      "rss_bytes": {
+        "count": 1784,
+        "min": 890978304.0,
+        "mean": 947234781.5605382,
+        "p05": 934060851.2,
+        "median": 945012736.0,
+        "p95": 962117632.0,
+        "p99": 962707456.0,
+        "max": 962904064.0
+      },
+      "cpu_percent_one_core": {
+        "count": 1783,
+        "min": 0.0,
+        "mean": 3.519735617252558,
+        "p05": 0.0,
+        "median": 1.9960395740478927,
+        "p95": 10.977984511519278,
+        "p99": 20.13622665087411,
+        "max": 30.652951160577484
+      },
+      "resource_samples": 1784,
+      "max_sampling_gap_s": 1.080206704,
+      "disk_168h_bytes_linear": 24679705417.09212
+    },
+    "component": {
+      "disk_bytes": {
+        "total": 213542092,
+        "pcap": 7387968,
+        "jsonl": 201657074,
+        "parquet": 3224515,
+        "other": 1272535
+      },
+      "duration_s": 1800,
+      "wall_s": 1805.5162689685822,
+      "rss_bytes": {
+        "count": 1779,
+        "min": 879910912.0,
+        "mean": 933515100.5283867,
+        "p05": 922574848.0,
+        "median": 933654528.0,
+        "p95": 944094412.8,
+        "p99": 944467968.0,
+        "max": 944467968.0
+      },
+      "cpu_percent_one_core": {
+        "count": 1778,
+        "min": 0.0,
+        "mean": 7.124020864149585,
+        "p05": 0.997224717621039,
+        "median": 3.9921750795166546,
+        "p95": 24.953563124826207,
+        "p99": 31.89417902570496,
+        "max": 43.00659642676222
+      },
+      "resource_samples": 1779,
+      "max_sampling_gap_s": 1.100692823,
+      "disk_168h_bytes_linear": 71750142912.0
+    },
+    "lite": {
+      "disk_bytes": {
+        "total": 82479820,
+        "pcap": 7399712,
+        "jsonl": 69681744,
+        "parquet": 3123382,
+        "other": 2274982
+      },
+      "duration_s": 1800,
+      "wall_s": 1805.4557099342346,
+      "rss_bytes": {
+        "count": 1782,
+        "min": 878657536.0,
+        "mean": 934588317.1627384,
+        "p05": 921527910.4,
+        "median": 934129664.0,
+        "p95": 947302400.0,
+        "p99": 948285440.0,
+        "max": 948285440.0
+      },
+      "cpu_percent_one_core": {
+        "count": 1781,
+        "min": 0.0,
+        "mean": 5.6318607006744905,
+        "p05": 0.0,
+        "median": 2.9942905915029563,
+        "p95": 22.956882497944854,
+        "p99": 29.935964014664314,
+        "max": 36.09969546097546
+      },
+      "resource_samples": 1782,
+      "max_sampling_gap_s": 1.099704969,
+      "disk_168h_bytes_linear": 27713219520.0
+    }
+  },
+  "communication": {
+    "V1": {
+      "iec104": {
+        "apdus": 16369,
+        "objects": 14557,
+        "frame_type_counts": {
+          "U": 16,
+          "I": 14494,
+          "S": 1859
+        },
+        "type_id_counts": {
+          "None": 1875,
+          "100": 21,
+          "1": 1452,
+          "13": 13011,
+          "103": 6,
+          "50": 4
+        },
+        "cot_counts": {
+          "None": 1875,
+          "6": 12,
+          "7": 12,
+          "20": 14,
+          "10": 7,
+          "1": 14417,
+          "3": 32
+        },
+        "type_cot_counts": {
+          "None/None": 1875,
+          "100/6": 7,
+          "100/7": 7,
+          "1/20": 7,
+          "13/20": 7,
+          "100/10": 7,
+          "103/6": 3,
+          "103/7": 3,
+          "13/1": 12975,
+          "1/1": 1442,
+          "50/6": 2,
+          "50/7": 2,
+          "13/3": 29,
+          "1/3": 3
+        }
+      },
+      "traffic": {
+        "primary_packets": 32289,
+        "primary_packet_bytes": 2804260,
+        "gap_ms": {
+          "count": 32288,
+          "min": 0.0,
+          "mean": 55.88437924306244,
+          "p05": 0.039,
+          "median": 0.6,
+          "p95": 75.62759999999959,
+          "p99": 1919.1962200000005,
+          "max": 3003.9
+        }
+      },
+      "stations": {
+        "PV01": {
+          "telemetry_reason_counts": {
+            "periodic": 901,
+            "power_deadband": 3
+          },
+          "ioa": {
+            "1001": {
+              "master_received": 907,
+              "p0_objects": 907,
+              "quality_valid_counts": {
+                "True": 907
+              },
+              "quality_raw_counts": {
+                "0": 907
+              },
+              "cot_counts": {
+                "INTERROGATED_BY_STATION": 2,
+                "PERIODIC": 902,
+                "SPONTANEOUS": 3
+              },
+              "receive_gaps_s": {
+                "count": 906,
+                "min": 0.001056678,
+                "mean": 1.9881415767980133,
+                "p05": 1.02032581775,
+                "median": 2.023352041,
+                "p95": 2.94410815575,
+                "p99": 3.0256164722,
+                "max": 3.046931176
+              },
+              "last_value_age_s_at_1hz": {
+                "count": 1802,
+                "min": 7.7395e-05,
+                "mean": 1.4684813484245283,
+                "p05": 0.8928022681000001,
+                "median": 0.9985091605,
+                "p95": 2.0083400433999996,
+                "p99": 2.94724697528,
+                "max": 2.975026088
+              },
+              "freshness_budget_s": 5,
+              "unknown_seconds": 0,
+              "stale_seconds": 0,
+              "missing_available_at": 0
+            },
+            "1005": {
+              "master_received": 907,
+              "p0_objects": 907,
+              "quality_valid_counts": {
+                "True": 907
+              },
+              "quality_raw_counts": {
+                "0": 907
+              },
+              "cot_counts": {
+                "INTERROGATED_BY_STATION": 2,
+                "PERIODIC": 902,
+                "SPONTANEOUS": 3
+              },
+              "receive_gaps_s": {
+                "count": 906,
+                "min": 0.001139015,
+                "mean": 1.9881441269492273,
+                "p05": 1.0212968279999999,
+                "median": 2.0234376835,
+                "p95": 2.9428875705,
+                "p99": 3.0256979654,
+                "max": 3.046216883
+              },
+              "last_value_age_s_at_1hz": {
+                "count": 1802,
+                "min": 0.000224596,
+                "mean": 1.473206585200333,
+                "p05": 0.8915290278,
+                "median": 0.998102286,
+                "p95": 2.87079757665,
+                "p99": 2.94629881644,
+                "max": 2.971256771
+              },
+              "freshness_budget_s": 5,
+              "unknown_seconds": 0,
+              "stale_seconds": 0,
+              "missing_available_at": 0
+            },
+            "1008": {
+              "master_received": 907,
+              "p0_objects": 907,
+              "quality_valid_counts": {
+                "True": 907
+              },
+              "quality_raw_counts": {
+                "0": 907
+              },
+              "cot_counts": {
+                "INTERROGATED_BY_STATION": 2,
+                "PERIODIC": 902,
+                "SPONTANEOUS": 3
+              },
+              "receive_gaps_s": {
+                "count": 906,
+                "min": 0.018028598,
+                "mean": 1.9881440356799116,
+                "p05": 1.022143184,
+                "median": 2.023968496,
+                "p95": 2.939095961,
+                "p99": 3.0277881236999997,
+                "max": 3.049681436
+              },
+              "last_value_age_s_at_1hz": {
+                "count": 1802,
+                "min": 0.000199624,
+                "mean": 1.4720312084517202,
+                "p05": 0.88655486775,
+                "median": 0.997368093,
+                "p95": 2.862677304549999,
+                "p99": 2.9422759208500002,
+                "max": 2.971190328
+              },
+              "freshness_budget_s": 5,
+              "unknown_seconds": 0,
+              "stale_seconds": 0,
+              "missing_available_at": 0
+            }
+          },
+          "power_rate_kw_s": {
+            "count": 1802,
+            "min": -3.0,
+            "mean": -0.0015979155348033677,
+            "p05": 0.0,
+            "median": 0.00019680810884404088,
+            "p95": 0.00024263455845903353,
+            "p99": 0.00024503441961011807,
+            "max": 3.0
+          },
+          "active_report_timing": {
+            "model_to_send_lag_s": {
+              "count": 3,
+              "min": 0.0016898779999792168,
+              "mean": 0.0016980016666631552,
+              "p05": 0.0016910783999833257,
+              "median": 0.001701882000020305,
+              "p95": 0.0017022086999929798,
+              "p99": 0.001702237739990551,
+              "max": 0.0017022449999899436
+            },
+            "diagnostic_context_counts": {
+              "within_30s_after_command": 3
+            },
+            "interpretation": "Descriptive association; nearest next receive is not frame matching"
+          },
+          "apdus": 10204,
+          "type_counts": {
+            "None": 1136,
+            "100": 6,
+            "1": 907,
+            "13": 8149,
+            "103": 2,
+            "50": 4
+          },
+          "cot_counts": {
+            "None": 1136,
+            "6": 5,
+            "7": 5,
+            "20": 4,
+            "10": 2,
+            "1": 9020,
+            "3": 32
+          },
+          "packets": 19684,
+          "packet_bytes": 1707656
+        },
+        "PV02": {
+          "telemetry_reason_counts": {
+            "periodic": 358
+          },
+          "ioa": {
+            "1001": {
+              "master_received": 362,
+              "p0_objects": 362,
+              "quality_valid_counts": {
+                "True": 362
+              },
+              "quality_raw_counts": {
+                "0": 362
+              },
+              "cot_counts": {
+                "INTERROGATED_BY_STATION": 3,
+                "PERIODIC": 359
+              },
+              "receive_gaps_s": {
+                "count": 361,
+                "min": 0.087553977,
+                "mean": 4.994926469706371,
+                "p05": 3.980770237,
+                "median": 4.991412205,
+                "p95": 5.990960688,
+                "p99": 5.997643089,
+                "max": 23.995880074
+              },
+              "last_value_age_s_at_1hz": {
+                "count": 1802,
+                "min": 0.000701889,
+                "mean": 3.076744127552719,
+                "p05": 0.8958984041500001,
+                "median": 2.921913564,
+                "p95": 4.9888984173,
+                "p99": 5.94999047219,
+                "max": 23.938214473
+              },
+              "freshness_budget_s": 11,
+              "unknown_seconds": 0,
+              "stale_seconds": 13,
+              "missing_available_at": 0
+            },
+            "1005": {
+              "master_received": 362,
+              "p0_objects": 362,
+              "quality_valid_counts": {
+                "True": 362
+              },
+              "quality_raw_counts": {
+                "0": 362
+              },
+              "cot_counts": {
+                "INTERROGATED_BY_STATION": 3,
+                "PERIODIC": 359
+              },
+              "receive_gaps_s": {
+                "count": 361,
+                "min": 0.083144954,
+                "mean": 4.9949441359501385,
+                "p05": 3.982262865,
+                "median": 4.991038772,
+                "p95": 5.992379468,
+                "p99": 5.9977780438,
+                "max": 24.000181082
+              },
+              "last_value_age_s_at_1hz": {
+                "count": 1802,
+                "min": 0.789742013,
+                "mean": 3.072428332246393,
+                "p05": 0.8893296240999999,
+                "median": 2.9152371945,
+                "p95": 4.983089532299999,
+                "p99": 5.94955192737,
+                "max": 23.937964924
+              },
+              "freshness_budget_s": 11,
+              "unknown_seconds": 0,
+              "stale_seconds": 13,
+              "missing_available_at": 0
+            },
+            "1008": {
+              "master_received": 362,
+              "p0_objects": 362,
+              "quality_valid_counts": {
+                "True": 362
+              },
+              "quality_raw_counts": {
+                "0": 362
+              },
+              "cot_counts": {
+                "INTERROGATED_BY_STATION": 3,
+                "PERIODIC": 359
+              },
+              "receive_gaps_s": {
+                "count": 361,
+                "min": 0.083097813,
+                "mean": 4.995006449052632,
+                "p05": 3.983708238,
+                "median": 4.991555269,
+                "p95": 5.995524649,
+                "p99": 6.0742515306,
+                "max": 24.000218467
+              },
+              "last_value_age_s_at_1hz": {
+                "count": 1802,
+                "min": 0.778778592,
+                "mean": 3.055067481844062,
+                "p05": 0.8687453701,
+                "median": 2.9009854045,
+                "p95": 4.981955797599999,
+                "p99": 5.9411582026300005,
+                "max": 23.93790859
+              },
+              "freshness_budget_s": 11,
+              "unknown_seconds": 0,
+              "stale_seconds": 13,
+              "missing_available_at": 0
+            }
+          },
+          "power_rate_kw_s": {
+            "count": 1801,
+            "min": -0.7707499914783509,
+            "mean": 0.0003049169372513535,
+            "p05": 0.0006388470724761953,
+            "median": 0.0007336688278320778,
+            "p95": 0.0008264951649946505,
+            "p99": 0.0008346413541426478,
+            "max": 0.0008366935702529679
+          },
+          "active_report_timing": {
+            "model_to_send_lag_s": {
+              "count": 0,
+              "min": null,
+              "mean": null,
+              "p05": null,
+              "median": null,
+              "p95": null,
+              "p99": null,
+              "max": null
+            },
+            "diagnostic_context_counts": {},
+            "interpretation": "Descriptive association; nearest next receive is not frame matching"
+          },
+          "apdus": 4068,
+          "type_counts": {
+            "None": 464,
+            "100": 9,
+            "1": 362,
+            "13": 3231,
+            "103": 2
+          },
+          "cot_counts": {
+            "None": 464,
+            "6": 4,
+            "7": 4,
+            "20": 6,
+            "10": 3,
+            "1": 3587
+          },
+          "packets": 8253,
+          "packet_bytes": 716452
+        },
+        "PV03": {
+          "telemetry_reason_counts": {
+            "periodic": 181
+          },
+          "ioa": {
+            "1001": {
+              "master_received": 183,
+              "p0_objects": 183,
+              "quality_valid_counts": {
+                "True": 183
+              },
+              "quality_raw_counts": {
+                "0": 183
+              },
+              "cot_counts": {
+                "INTERROGATED_BY_STATION": 2,
+                "PERIODIC": 181
+              },
+              "receive_gaps_s": {
+                "count": 182,
+                "min": 0.007041892,
+                "mean": 9.895186957857144,
+                "p05": 8.99321052205,
+                "median": 9.998064071,
+                "p95": 11.03509903435,
+                "p99": 11.049162703030001,
+                "max": 11.066062055
+              },
+              "last_value_age_s_at_1hz": {
+                "count": 1802,
+                "min": 0.777074012,
+                "mean": 5.380856377545505,
+                "p05": 0.85425536415,
+                "median": 4.9207176225,
+                "p95": 9.87796012165,
+                "p99": 10.860927649810002,
+                "max": 10.912353608
+              },
+              "freshness_budget_s": 21,
+              "unknown_seconds": 0,
+              "stale_seconds": 0,
+              "missing_available_at": 0
+            },
+            "1005": {
+              "master_received": 183,
+              "p0_objects": 183,
+              "quality_valid_counts": {
+                "True": 183
+              },
+              "quality_raw_counts": {
+                "0": 183
+              },
+              "cot_counts": {
+                "INTERROGATED_BY_STATION": 2,
+                "PERIODIC": 181
+              },
+              "receive_gaps_s": {
+                "count": 182,
+                "min": 0.01320049,
+                "mean": 9.895267805934065,
+                "p05": 9.0038871375,
+                "median": 10.002939566,
+                "p95": 11.03698848035,
+                "p99": 11.04749905962,
+                "max": 11.066698285
+              },
+              "last_value_age_s_at_1hz": {
+                "count": 1802,
+                "min": 0.775338718,
+                "mean": 5.365817195190345,
+                "p05": 0.8378968293500001,
+                "median": 4.9005106835,
+                "p95": 9.861628504399999,
+                "p99": 10.84970541061,
+                "max": 10.878431713
+              },
+              "freshness_budget_s": 21,
+              "unknown_seconds": 0,
+              "stale_seconds": 0,
+              "missing_available_at": 0
+            },
+            "1008": {
+              "master_received": 183,
+              "p0_objects": 183,
+              "quality_valid_counts": {
+                "True": 183
+              },
+              "quality_raw_counts": {
+                "0": 183
+              },
+              "cot_counts": {
+                "INTERROGATED_BY_STATION": 2,
+                "PERIODIC": 181
+              },
+              "receive_gaps_s": {
+                "count": 182,
+                "min": 0.166893779,
+                "mean": 9.89526787037912,
+                "p05": 9.007490098749999,
+                "median": 10.006898592,
+                "p95": 11.037079809,
+                "p99": 11.04616701034,
+                "max": 11.051230181
+              },
+              "last_value_age_s_at_1hz": {
+                "count": 1802,
+                "min": 0.637227861,
+                "mean": 5.364192088155939,
+                "p05": 0.83705300985,
+                "median": 4.9004612995,
+                "p95": 9.861378923199998,
+                "p99": 10.84934406742,
+                "max": 10.878352283
+              },
+              "freshness_budget_s": 21,
+              "unknown_seconds": 0,
+              "stale_seconds": 0,
+              "missing_available_at": 0
+            }
+          },
+          "power_rate_kw_s": {
+            "count": 1801,
+            "min": -2.0810348107720458,
+            "mean": 0.0010757175622490788,
+            "p05": 0.0019450154475342998,
+            "median": 0.002233904739624709,
+            "p95": 0.002516413226589328,
+            "p99": 0.0025411984900200538,
+            "max": 0.0025474676528251996
+          },
+          "active_report_timing": {
+            "model_to_send_lag_s": {
+              "count": 0,
+              "min": null,
+              "mean": null,
+              "p05": null,
+              "median": null,
+              "p95": null,
+              "p99": null,
+              "max": null
+            },
+            "diagnostic_context_counts": {},
+            "interpretation": "Descriptive association; nearest next receive is not frame matching"
+          },
+          "apdus": 2097,
+          "type_counts": {
+            "None": 275,
+            "100": 6,
+            "1": 183,
+            "13": 1631,
+            "103": 2
+          },
+          "cot_counts": {
+            "None": 275,
+            "6": 3,
+            "7": 3,
+            "20": 4,
+            "10": 2,
+            "1": 1810
+          },
+          "packets": 4352,
+          "packet_bytes": 380152
+        }
+      }
+    },
+    "component": {
+      "iec104": {
+        "apdus": 18862,
+        "objects": 16766,
+        "frame_type_counts": {
+          "U": 12,
+          "I": 16739,
+          "S": 2111
+        },
+        "type_id_counts": {
+          "None": 2123,
+          "100": 9,
+          "1": 1673,
+          "13": 15039,
+          "103": 6,
+          "50": 12
+        },
+        "cot_counts": {
+          "None": 2123,
+          "6": 12,
+          "7": 12,
+          "20": 6,
+          "10": 3,
+          "1": 14410,
+          "3": 2296
+        },
+        "type_cot_counts": {
+          "None/None": 2123,
+          "100/6": 3,
+          "100/7": 3,
+          "1/20": 3,
+          "13/20": 3,
+          "100/10": 3,
+          "103/6": 3,
+          "103/7": 3,
+          "13/1": 12969,
+          "1/1": 1441,
+          "13/3": 2067,
+          "1/3": 229,
+          "50/6": 6,
+          "50/7": 6
+        }
+      },
+      "traffic": {
+        "primary_packets": 37026,
+        "primary_packet_bytes": 3212598,
+        "gap_ms": {
+          "count": 37025,
+          "min": 0.0,
+          "mean": 48.67729045239703,
+          "p05": 0.044,
+          "median": 0.701,
+          "p95": 74.79039999999996,
+          "p99": 1896.3253600000003,
+          "max": 2002.922
+        }
+      },
+      "stations": {
+        "PV01": {
+          "telemetry_reason_counts": {
+            "periodic": 900,
+            "power_deadband": 3
+          },
+          "ioa": {
+            "1001": {
+              "master_received": 904,
+              "p0_objects": 904,
+              "quality_valid_counts": {
+                "True": 904
+              },
+              "quality_raw_counts": {
+                "0": 904
+              },
+              "cot_counts": {
+                "INTERROGATED_BY_STATION": 1,
+                "PERIODIC": 900,
+                "SPONTANEOUS": 3
+              },
+              "receive_gaps_s": {
+                "count": 903,
+                "min": 0.924437226,
+                "mean": 1.9924812122779625,
+                "p05": 1.9219536489,
+                "median": 2.023159048,
+                "p95": 2.0454105841,
+                "p99": 2.04739291384,
+                "max": 2.050013882
+              },
+              "last_value_age_s_at_1hz": {
+                "count": 1800,
+                "min": 0.826816492,
+                "mean": 1.3986535600855556,
+                "p05": 0.85620589705,
+                "median": 0.9706790765,
+                "p95": 1.94413773695,
+                "p99": 1.96313060176,
+                "max": 1.974718045
+              },
+              "freshness_budget_s": 5,
+              "unknown_seconds": 0,
+              "stale_seconds": 0,
+              "missing_available_at": 0
+            },
+            "1005": {
+              "master_received": 904,
+              "p0_objects": 904,
+              "quality_valid_counts": {
+                "True": 904
+              },
+              "quality_raw_counts": {
+                "0": 904
+              },
+              "cot_counts": {
+                "INTERROGATED_BY_STATION": 1,
+                "PERIODIC": 900,
+                "SPONTANEOUS": 3
+              },
+              "receive_gaps_s": {
+                "count": 903,
+                "min": 0.92203432,
+                "mean": 1.9924824457685493,
+                "p05": 1.9229028135000001,
+                "median": 2.023607232,
+                "p95": 2.0451160248,
+                "p99": 2.04748407374,
+                "max": 2.050248479
+              },
+              "last_value_age_s_at_1hz": {
+                "count": 1800,
+                "min": 0.813214005,
+                "mean": 1.3953434532266666,
+                "p05": 0.85324238525,
+                "median": 0.969271789,
+                "p95": 1.9416072522499999,
+                "p99": 1.9618834752399998,
+                "max": 1.97233245
+              },
+              "freshness_budget_s": 5,
+              "unknown_seconds": 0,
+              "stale_seconds": 0,
+              "missing_available_at": 0
+            },
+            "1008": {
+              "master_received": 904,
+              "p0_objects": 904,
+              "quality_valid_counts": {
+                "True": 904
+              },
+              "quality_raw_counts": {
+                "0": 904
+              },
+              "cot_counts": {
+                "INTERROGATED_BY_STATION": 1,
+                "PERIODIC": 900,
+                "SPONTANEOUS": 3
+              },
+              "receive_gaps_s": {
+                "count": 903,
+                "min": 0.922011082,
+                "mean": 1.992482356469546,
+                "p05": 1.9232291041,
+                "median": 2.024023067,
+                "p95": 2.0442598993,
+                "p99": 2.04679923246,
+                "max": 2.049321206
+              },
+              "last_value_age_s_at_1hz": {
+                "count": 1800,
+                "min": 0.812449725,
+                "mean": 1.392030130735,
+                "p05": 0.8495063623,
+                "median": 0.969212879,
+                "p95": 1.93930604895,
+                "p99": 1.9598467576199998,
+                "max": 1.97231103
+              },
+              "freshness_budget_s": 5,
+              "unknown_seconds": 0,
+              "stale_seconds": 0,
+              "missing_available_at": 0
+            }
+          },
+          "power_rate_kw_s": {
+            "count": 1801,
+            "min": -3.0,
+            "mean": 2.18730809292007e-05,
+            "p05": -0.15221958873332314,
+            "median": 1.3362598255121885e-05,
+            "p95": 0.12450402424670678,
+            "p99": 0.15190014679796876,
+            "max": 3.0
+          },
+          "active_report_timing": {
+            "model_to_send_lag_s": {
+              "count": 3,
+              "min": 0.0023009819999515457,
+              "mean": 0.002833099999975275,
+              "p05": 0.0023802625999564953,
+              "median": 0.003093788000001041,
+              "p95": 0.0031034557999760183,
+              "p99": 0.003104315159973794,
+              "max": 0.003104529999973238
+            },
+            "diagnostic_context_counts": {
+              "within_30s_after_command": 3
+            },
+            "interpretation": "Descriptive association; nearest next receive is not frame matching"
+          },
+          "apdus": 10177,
+          "type_counts": {
+            "None": 1134,
+            "100": 3,
+            "1": 904,
+            "13": 8130,
+            "103": 2,
+            "50": 4
+          },
+          "cot_counts": {
+            "None": 1134,
+            "6": 4,
+            "7": 4,
+            "20": 2,
+            "10": 1,
+            "1": 9000,
+            "3": 32
+          },
+          "packets": 19473,
+          "packet_bytes": 1688416
+        },
+        "PV02": {
+          "telemetry_reason_counts": {
+            "periodic": 360,
+            "power_deadband": 67
+          },
+          "ioa": {
+            "1001": {
+              "master_received": 429,
+              "p0_objects": 429,
+              "quality_valid_counts": {
+                "True": 429
+              },
+              "quality_raw_counts": {
+                "0": 429
+              },
+              "cot_counts": {
+                "INTERROGATED_BY_STATION": 1,
+                "PERIODIC": 361,
+                "SPONTANEOUS": 67
+              },
+              "receive_gaps_s": {
+                "count": 428,
+                "min": 0.086404907,
+                "mean": 4.1989483944252335,
+                "p05": 0.9904838686,
+                "median": 4.9824937135,
+                "p95": 5.08759048055,
+                "p99": 5.09933859819,
+                "max": 5.104696004
+              },
+              "last_value_age_s_at_1hz": {
+                "count": 1800,
+                "min": 0.795824661,
+                "mean": 2.7040110702499995,
+                "p05": 0.8377866402999999,
+                "median": 2.839914427,
+                "p95": 4.88484927655,
+                "p99": 4.916114341959999,
+                "max": 4.938647133
+              },
+              "freshness_budget_s": 11,
+              "unknown_seconds": 0,
+              "stale_seconds": 0,
+              "missing_available_at": 0
+            },
+            "1005": {
+              "master_received": 429,
+              "p0_objects": 429,
+              "quality_valid_counts": {
+                "True": 429
+              },
+              "quality_raw_counts": {
+                "0": 429
+              },
+              "cot_counts": {
+                "INTERROGATED_BY_STATION": 1,
+                "PERIODIC": 361,
+                "SPONTANEOUS": 67
+              },
+              "receive_gaps_s": {
+                "count": 428,
+                "min": 0.090953499,
+                "mean": 4.19896995313785,
+                "p05": 0.9890138574,
+                "median": 4.9847374124999995,
+                "p95": 5.0920430799,
+                "p99": 5.156455401280001,
+                "max": 5.166113549
+              },
+              "last_value_age_s_at_1hz": {
+                "count": 1800,
+                "min": 0.72894239,
+                "mean": 2.692861601174444,
+                "p05": 0.8252616478,
+                "median": 2.829984519,
+                "p95": 4.87891904585,
+                "p99": 4.910643416939999,
+                "max": 4.934063198
+              },
+              "freshness_budget_s": 11,
+              "unknown_seconds": 0,
+              "stale_seconds": 0,
+              "missing_available_at": 0
+            },
+            "1008": {
+              "master_received": 429,
+              "p0_objects": 429,
+              "quality_valid_counts": {
+                "True": 429
+              },
+              "quality_raw_counts": {
+                "0": 429
+              },
+              "cot_counts": {
+                "INTERROGATED_BY_STATION": 1,
+                "PERIODIC": 361,
+                "SPONTANEOUS": 67
+              },
+              "receive_gaps_s": {
+                "count": 428,
+                "min": 0.090921653,
+                "mean": 4.198969938154206,
+                "p05": 0.99069844805,
+                "median": 4.9855391635,
+                "p95": 5.0948250833,
+                "p99": 5.17105428337,
+                "max": 5.182432282
+              },
+              "last_value_age_s_at_1hz": {
+                "count": 1800,
+                "min": 0.719321525,
+                "mean": 2.6794695978505554,
+                "p05": 0.8041394842,
+                "median": 2.811890254,
+                "p95": 4.8697179918,
+                "p99": 4.9080521588499995,
+                "max": 4.934002631
+              },
+              "freshness_budget_s": 11,
+              "unknown_seconds": 0,
+              "stale_seconds": 0,
+              "missing_available_at": 0
+            }
+          },
+          "power_rate_kw_s": {
+            "count": 1801,
+            "min": -10.0,
+            "mean": 0.008972907004951281,
+            "p05": -0.39956611150012766,
+            "median": 3.4615105702157916e-05,
+            "p95": 0.2683964534354832,
+            "p99": 0.3814309297565262,
+            "max": 10.0
+          },
+          "active_report_timing": {
+            "model_to_send_lag_s": {
+              "count": 67,
+              "min": 0.0036770110000361456,
+              "mean": 0.0045565335522393035,
+              "p05": 0.0036970143999042193,
+              "median": 0.003886164000050485,
+              "p95": 0.006551532599996788,
+              "p99": 0.009389071059913498,
+              "max": 0.013570210000125371
+            },
+            "diagnostic_context_counts": {
+              "outside_command_window": 57,
+              "within_30s_after_command": 10
+            },
+            "interpretation": "Descriptive association; nearest next receive is not frame matching"
+          },
+          "apdus": 4832,
+          "type_counts": {
+            "None": 539,
+            "100": 3,
+            "1": 429,
+            "13": 3855,
+            "103": 2,
+            "50": 4
+          },
+          "cot_counts": {
+            "None": 539,
+            "6": 4,
+            "7": 4,
+            "20": 2,
+            "10": 1,
+            "1": 3610,
+            "3": 672
+          },
+          "packets": 9724,
+          "packet_bytes": 844194
+        },
+        "PV03": {
+          "telemetry_reason_counts": {
+            "periodic": 180,
+            "power_deadband": 159
+          },
+          "ioa": {
+            "1001": {
+              "master_received": 340,
+              "p0_objects": 340,
+              "quality_valid_counts": {
+                "True": 340
+              },
+              "quality_raw_counts": {
+                "0": 340
+              },
+              "cot_counts": {
+                "INTERROGATED_BY_STATION": 1,
+                "PERIODIC": 180,
+                "SPONTANEOUS": 159
+              },
+              "receive_gaps_s": {
+                "count": 339,
+                "min": 0.909403291,
+                "mean": 5.282859240330384,
+                "p05": 1.0046316859,
+                "median": 3.895433469,
+                "p95": 10.0404693406,
+                "p99": 10.10101649958,
+                "max": 10.143951248
+              },
+              "last_value_age_s_at_1hz": {
+                "count": 1800,
+                "min": 0.679045277,
+                "mean": 4.2097782857083335,
+                "p05": 0.74011316315,
+                "median": 3.7474280195,
+                "p95": 9.746376801,
+                "p99": 9.81005165937,
+                "max": 9.844336895
+              },
+              "freshness_budget_s": 21,
+              "unknown_seconds": 0,
+              "stale_seconds": 0,
+              "missing_available_at": 0
+            },
+            "1005": {
+              "master_received": 340,
+              "p0_objects": 340,
+              "quality_valid_counts": {
+                "True": 340
+              },
+              "quality_raw_counts": {
+                "0": 340
+              },
+              "cot_counts": {
+                "INTERROGATED_BY_STATION": 1,
+                "PERIODIC": 180,
+                "SPONTANEOUS": 159
+              },
+              "receive_gaps_s": {
+                "count": 339,
+                "min": 0.736144197,
+                "mean": 5.282893507174041,
+                "p05": 1.0092436946999999,
+                "median": 3.727539294,
+                "p95": 10.0395833337,
+                "p99": 10.16542340884,
+                "max": 10.235562235
+              },
+              "last_value_age_s_at_1hz": {
+                "count": 1800,
+                "min": 0.488651933,
+                "mean": 4.183804442223889,
+                "p05": 0.7169247819,
+                "median": 3.7296166729999998,
+                "p95": 9.727620170400002,
+                "p99": 9.79155932255,
+                "max": 9.818907196
+              },
+              "freshness_budget_s": 21,
+              "unknown_seconds": 0,
+              "stale_seconds": 0,
+              "missing_available_at": 0
+            },
+            "1008": {
+              "master_received": 340,
+              "p0_objects": 340,
+              "quality_valid_counts": {
+                "True": 340
+              },
+              "quality_raw_counts": {
+                "0": 340
+              },
+              "cot_counts": {
+                "INTERROGATED_BY_STATION": 1,
+                "PERIODIC": 180,
+                "SPONTANEOUS": 159
+              },
+              "receive_gaps_s": {
+                "count": 339,
+                "min": 0.725363194,
+                "mean": 5.2828934157699114,
+                "p05": 0.9868352257000002,
+                "median": 3.718345404,
+                "p95": 10.043377812800001,
+                "p99": 10.22138772358,
+                "max": 10.302757911
+              },
+              "last_value_age_s_at_1hz": {
+                "count": 1800,
+                "min": 0.47698314,
+                "mean": 4.168264122625001,
+                "p05": 0.70610575445,
+                "median": 3.7170236450000003,
+                "p95": 9.721449773049999,
+                "p99": 9.79104109793,
+                "max": 9.818862548
+              },
+              "freshness_budget_s": 21,
+              "unknown_seconds": 0,
+              "stale_seconds": 0,
+              "missing_available_at": 0
+            }
+          },
+          "power_rate_kw_s": {
+            "count": 1801,
+            "min": -30.0,
+            "mean": 0.0008708401274954615,
+            "p05": -1.7850550518123296,
+            "median": 0.00035816413937156795,
+            "p95": 1.3197907434353813,
+            "p99": 2.6074645499813256,
+            "max": 30.0
+          },
+          "active_report_timing": {
+            "model_to_send_lag_s": {
+              "count": 159,
+              "min": 0.007359803999975156,
+              "mean": 0.00895493779245271,
+              "p05": 0.007583810200037533,
+              "median": 0.007953614000143716,
+              "p95": 0.014000017000080333,
+              "p99": 0.016460552819983144,
+              "max": 0.01844224100000247
+            },
+            "diagnostic_context_counts": {
+              "outside_command_window": 143,
+              "within_30s_after_command": 16
+            },
+            "interpretation": "Descriptive association; nearest next receive is not frame matching"
+          },
+          "apdus": 3853,
+          "type_counts": {
+            "None": 450,
+            "100": 3,
+            "1": 340,
+            "13": 3054,
+            "103": 2,
+            "50": 4
+          },
+          "cot_counts": {
+            "None": 450,
+            "6": 4,
+            "7": 4,
+            "20": 2,
+            "10": 1,
+            "1": 1800,
+            "3": 1592
+          },
+          "packets": 7829,
+          "packet_bytes": 679988
+        }
+      }
+    },
+    "lite": {
+      "iec104": {
+        "apdus": 18868,
+        "objects": 16766,
+        "frame_type_counts": {
+          "U": 12,
+          "I": 16739,
+          "S": 2117
+        },
+        "type_id_counts": {
+          "None": 2129,
+          "100": 9,
+          "1": 1673,
+          "13": 15039,
+          "103": 6,
+          "50": 12
+        },
+        "cot_counts": {
+          "None": 2129,
+          "6": 12,
+          "7": 12,
+          "20": 6,
+          "10": 3,
+          "1": 14410,
+          "3": 2296
+        },
+        "type_cot_counts": {
+          "None/None": 2129,
+          "100/6": 3,
+          "100/7": 3,
+          "1/20": 3,
+          "13/20": 3,
+          "100/10": 3,
+          "103/6": 3,
+          "103/7": 3,
+          "13/1": 12969,
+          "1/1": 1441,
+          "13/3": 2067,
+          "1/3": 229,
+          "50/6": 6,
+          "50/7": 6
+        }
+      },
+      "traffic": {
+        "primary_packets": 37078,
+        "primary_packet_bytes": 3217794,
+        "gap_ms": {
+          "count": 37077,
+          "min": 0.0,
+          "mean": 48.609699328424625,
+          "p05": 0.043,
+          "median": 0.689,
+          "p95": 70.17159999999996,
+          "p99": 1894.0049199999994,
+          "max": 2002.742
+        }
+      },
+      "stations": {
+        "PV01": {
+          "telemetry_reason_counts": {
+            "periodic": 900,
+            "power_deadband": 3
+          },
+          "ioa": {
+            "1001": {
+              "master_received": 904,
+              "p0_objects": 904,
+              "quality_valid_counts": {
+                "True": 904
+              },
+              "quality_raw_counts": {
+                "0": 904
+              },
+              "cot_counts": {
+                "INTERROGATED_BY_STATION": 1,
+                "PERIODIC": 900,
+                "SPONTANEOUS": 3
+              },
+              "receive_gaps_s": {
+                "count": 903,
+                "min": 0.922857659,
+                "mean": 1.9926313439413068,
+                "p05": 1.9220353177,
+                "median": 2.022881019,
+                "p95": 2.0449734364,
+                "p99": 2.0476229556,
+                "max": 2.050321566
+              },
+              "last_value_age_s_at_1hz": {
+                "count": 1800,
+                "min": 0.75053117,
+                "mean": 1.320397279158889,
+                "p05": 0.7802306918999999,
+                "median": 0.8937059075,
+                "p95": 1.86614623775,
+                "p99": 1.88059795532,
+                "max": 1.895348778
+              },
+              "freshness_budget_s": 5,
+              "unknown_seconds": 0,
+              "stale_seconds": 0,
+              "missing_available_at": 0
+            },
+            "1005": {
+              "master_received": 904,
+              "p0_objects": 904,
+              "quality_valid_counts": {
+                "True": 904
+              },
+              "quality_raw_counts": {
+                "0": 904
+              },
+              "cot_counts": {
+                "INTERROGATED_BY_STATION": 1,
+                "PERIODIC": 900,
+                "SPONTANEOUS": 3
+              },
+              "receive_gaps_s": {
+                "count": 903,
+                "min": 0.924272773,
+                "mean": 1.992631289047619,
+                "p05": 1.9225692558,
+                "median": 2.023358281,
+                "p95": 2.0446596631,
+                "p99": 2.04705223184,
+                "max": 2.048030807
+              },
+              "last_value_age_s_at_1hz": {
+                "count": 1800,
+                "min": 0.736190902,
+                "mean": 1.3170699703722224,
+                "p05": 0.7760574793,
+                "median": 0.891971183,
+                "p95": 1.86258992265,
+                "p99": 1.8792649632999998,
+                "max": 1.893497807
+              },
+              "freshness_budget_s": 5,
+              "unknown_seconds": 0,
+              "stale_seconds": 0,
+              "missing_available_at": 0
+            },
+            "1008": {
+              "master_received": 904,
+              "p0_objects": 904,
+              "quality_valid_counts": {
+                "True": 904
+              },
+              "quality_raw_counts": {
+                "0": 904
+              },
+              "cot_counts": {
+                "INTERROGATED_BY_STATION": 1,
+                "PERIODIC": 900,
+                "SPONTANEOUS": 3
+              },
+              "receive_gaps_s": {
+                "count": 903,
+                "min": 0.92425129,
+                "mean": 1.9926311762790698,
+                "p05": 1.9229221762,
+                "median": 2.023792731,
+                "p95": 2.0439886279,
+                "p99": 2.04640179632,
+                "max": 2.053453603
+              },
+              "last_value_age_s_at_1hz": {
+                "count": 1800,
+                "min": 0.72889617,
+                "mean": 1.3137567588605557,
+                "p05": 0.7715575124,
+                "median": 0.8856318990000001,
+                "p95": 1.85909267715,
+                "p99": 1.87633528354,
+                "max": 1.893434162
+              },
+              "freshness_budget_s": 5,
+              "unknown_seconds": 0,
+              "stale_seconds": 0,
+              "missing_available_at": 0
+            }
+          },
+          "power_rate_kw_s": {
+            "count": 1801,
+            "min": -3.0,
+            "mean": 6.636850376470008e-05,
+            "p05": -0.15329678606837638,
+            "median": 1.3438888961233038e-05,
+            "p95": 0.12440795213738039,
+            "p99": 0.15216702147341077,
+            "max": 3.0
+          },
+          "active_report_timing": {
+            "model_to_send_lag_s": {
+              "count": 3,
+              "min": 0.0017236630000070363,
+              "mean": 0.001756047666693424,
+              "p05": 0.001726994700004525,
+              "median": 0.0017569799999819224,
+              "p95": 0.0017844480000803742,
+              "p99": 0.0017868896000891254,
+              "max": 0.0017875000000913133
+            },
+            "diagnostic_context_counts": {
+              "within_30s_after_command": 3
+            },
+            "interpretation": "Descriptive association; nearest next receive is not frame matching"
+          },
+          "apdus": 10177,
+          "type_counts": {
+            "None": 1134,
+            "100": 3,
+            "1": 904,
+            "13": 8130,
+            "103": 2,
+            "50": 4
+          },
+          "cot_counts": {
+            "None": 1134,
+            "6": 4,
+            "7": 4,
+            "20": 2,
+            "10": 1,
+            "1": 9000,
+            "3": 32
+          },
+          "packets": 19466,
+          "packet_bytes": 1687748
+        },
+        "PV02": {
+          "telemetry_reason_counts": {
+            "periodic": 360,
+            "power_deadband": 67
+          },
+          "ioa": {
+            "1001": {
+              "master_received": 429,
+              "p0_objects": 429,
+              "quality_valid_counts": {
+                "True": 429
+              },
+              "quality_raw_counts": {
+                "0": 429
+              },
+              "cot_counts": {
+                "INTERROGATED_BY_STATION": 1,
+                "PERIODIC": 361,
+                "SPONTANEOUS": 67
+              },
+              "receive_gaps_s": {
+                "count": 428,
+                "min": 0.295967625,
+                "mean": 4.199128716981308,
+                "p05": 0.9877780835,
+                "median": 4.9827926265,
+                "p95": 5.0888068459,
+                "p99": 5.1026667341300005,
+                "max": 5.1058154
+              },
+              "last_value_age_s_at_1hz": {
+                "count": 1800,
+                "min": 0.722797131,
+                "mean": 2.6313158587288887,
+                "p05": 0.7644579230999999,
+                "median": 2.7686778,
+                "p95": 4.8138654183,
+                "p99": 4.844796172320001,
+                "max": 4.863974211
+              },
+              "freshness_budget_s": 11,
+              "unknown_seconds": 0,
+              "stale_seconds": 0,
+              "missing_available_at": 0
+            },
+            "1005": {
+              "master_received": 429,
+              "p0_objects": 429,
+              "quality_valid_counts": {
+                "True": 429
+              },
+              "quality_raw_counts": {
+                "0": 429
+              },
+              "cot_counts": {
+                "INTERROGATED_BY_STATION": 1,
+                "PERIODIC": 361,
+                "SPONTANEOUS": 67
+              },
+              "receive_gaps_s": {
+                "count": 428,
+                "min": 0.300533355,
+                "mean": 4.199138243883178,
+                "p05": 0.9889735223,
+                "median": 4.984931059,
+                "p95": 5.09187624015,
+                "p99": 5.0993432139,
+                "max": 5.164060568
+              },
+              "last_value_age_s_at_1hz": {
+                "count": 1800,
+                "min": 0.646061468,
+                "mean": 2.6196559365333334,
+                "p05": 0.7531047846,
+                "median": 2.758839145,
+                "p95": 4.80716410045,
+                "p99": 4.838007899789999,
+                "max": 4.857988514
+              },
+              "freshness_budget_s": 11,
+              "unknown_seconds": 0,
+              "stale_seconds": 0,
+              "missing_available_at": 0
+            },
+            "1008": {
+              "master_received": 429,
+              "p0_objects": 429,
+              "quality_valid_counts": {
+                "True": 429
+              },
+              "quality_raw_counts": {
+                "0": 429
+              },
+              "cot_counts": {
+                "INTERROGATED_BY_STATION": 1,
+                "PERIODIC": 361,
+                "SPONTANEOUS": 67
+              },
+              "receive_gaps_s": {
+                "count": 428,
+                "min": 0.300455069,
+                "mean": 4.199301517165887,
+                "p05": 0.9900341625,
+                "median": 4.9854273355,
+                "p95": 5.0949758749,
+                "p99": 5.17026121091,
+                "max": 5.182151926
+              },
+              "last_value_age_s_at_1hz": {
+                "count": 1800,
+                "min": 0.639469553,
+                "mean": 2.606360232182222,
+                "p05": 0.7299114022,
+                "median": 2.737444546,
+                "p95": 4.8001522016000004,
+                "p99": 4.83568360018,
+                "max": 4.85793956
+              },
+              "freshness_budget_s": 11,
+              "unknown_seconds": 0,
+              "stale_seconds": 0,
+              "missing_available_at": 0
+            }
+          },
+          "power_rate_kw_s": {
+            "count": 1801,
+            "min": -10.0,
+            "mean": 0.009486538293886185,
+            "p05": -0.39762365751741596,
+            "median": 3.45916468240234e-05,
+            "p95": 0.2656159214694338,
+            "p99": 0.3791285052293259,
+            "max": 10.0
+          },
+          "active_report_timing": {
+            "model_to_send_lag_s": {
+              "count": 67,
+              "min": 0.0016037709999636718,
+              "mean": 0.0017051645820857356,
+              "p05": 0.0016459971999438494,
+              "median": 0.0016994410000279458,
+              "p95": 0.0017801546000100644,
+              "p99": 0.0018003804200111518,
+              "max": 0.0018058340000379758
+            },
+            "diagnostic_context_counts": {
+              "outside_command_window": 56,
+              "within_30s_after_command": 11
+            },
+            "interpretation": "Descriptive association; nearest next receive is not frame matching"
+          },
+          "apdus": 4833,
+          "type_counts": {
+            "None": 540,
+            "100": 3,
+            "1": 429,
+            "13": 3855,
+            "103": 2,
+            "50": 4
+          },
+          "cot_counts": {
+            "None": 540,
+            "6": 4,
+            "7": 4,
+            "20": 2,
+            "10": 1,
+            "1": 3610,
+            "3": 672
+          },
+          "packets": 9708,
+          "packet_bytes": 842180
+        },
+        "PV03": {
+          "telemetry_reason_counts": {
+            "periodic": 180,
+            "power_deadband": 159
+          },
+          "ioa": {
+            "1001": {
+              "master_received": 340,
+              "p0_objects": 340,
+              "quality_valid_counts": {
+                "True": 340
+              },
+              "quality_raw_counts": {
+                "0": 340
+              },
+              "cot_counts": {
+                "INTERROGATED_BY_STATION": 1,
+                "PERIODIC": 180,
+                "SPONTANEOUS": 159
+              },
+              "receive_gaps_s": {
+                "count": 339,
+                "min": 0.915559084,
+                "mean": 5.283244279820059,
+                "p05": 1.0090805728,
+                "median": 3.9000735,
+                "p95": 10.0390801243,
+                "p99": 10.06350824978,
+                "max": 10.144405923
+              },
+              "last_value_age_s_at_1hz": {
+                "count": 1800,
+                "min": 0.65608753,
+                "mean": 4.177132676052778,
+                "p05": 0.70442007905,
+                "median": 3.7118329064999998,
+                "p95": 9.71159154285,
+                "p99": 9.771675924010001,
+                "max": 9.808873775
+              },
+              "freshness_budget_s": 21,
+              "unknown_seconds": 0,
+              "stale_seconds": 0,
+              "missing_available_at": 0
+            },
+            "1005": {
+              "master_received": 340,
+              "p0_objects": 340,
+              "quality_valid_counts": {
+                "True": 340
+              },
+              "quality_raw_counts": {
+                "0": 340
+              },
+              "cot_counts": {
+                "INTERROGATED_BY_STATION": 1,
+                "PERIODIC": 180,
+                "SPONTANEOUS": 159
+              },
+              "receive_gaps_s": {
+                "count": 339,
+                "min": 0.904578918,
+                "mean": 5.283298765238938,
+                "p05": 1.0168883307999999,
+                "median": 3.922093923,
+                "p95": 10.0343020778,
+                "p99": 10.08288608552,
+                "max": 10.189866559
+              },
+              "last_value_age_s_at_1hz": {
+                "count": 1800,
+                "min": 0.45069007,
+                "mean": 4.157411525460556,
+                "p05": 0.6906178508999999,
+                "median": 3.6956372835,
+                "p95": 9.698187364199999,
+                "p99": 9.76006574125,
+                "max": 9.788321246
+              },
+              "freshness_budget_s": 21,
+              "unknown_seconds": 0,
+              "stale_seconds": 0,
+              "missing_available_at": 0
+            },
+            "1008": {
+              "master_received": 340,
+              "p0_objects": 340,
+              "quality_valid_counts": {
+                "True": 340
+              },
+              "quality_raw_counts": {
+                "0": 340
+              },
+              "cot_counts": {
+                "INTERROGATED_BY_STATION": 1,
+                "PERIODIC": 180,
+                "SPONTANEOUS": 159
+              },
+              "receive_gaps_s": {
+                "count": 339,
+                "min": 0.795040854,
+                "mean": 5.283298448654867,
+                "p05": 1.019465971,
+                "median": 3.753286086,
+                "p95": 10.0428545958,
+                "p99": 10.20880314878,
+                "max": 10.248766848
+              },
+              "last_value_age_s_at_1hz": {
+                "count": 1800,
+                "min": 0.446922329,
+                "mean": 4.13522251871,
+                "p05": 0.6743199682,
+                "median": 3.690230319,
+                "p95": 9.690384518250001,
+                "p99": 9.75796814036,
+                "max": 9.78830171
+              },
+              "freshness_budget_s": 21,
+              "unknown_seconds": 0,
+              "stale_seconds": 0,
+              "missing_available_at": 0
+            }
+          },
+          "power_rate_kw_s": {
+            "count": 1801,
+            "min": -30.0,
+            "mean": 0.016940207686406368,
+            "p05": -1.7946189571661113,
+            "median": 0.00036075637698632177,
+            "p95": 1.3457292989873886,
+            "p99": 2.630812761079756,
+            "max": 30.0
+          },
+          "active_report_timing": {
+            "model_to_send_lag_s": {
+              "count": 159,
+              "min": 0.0016405759999997827,
+              "mean": 0.0017329990000010316,
+              "p05": 0.001661969099967564,
+              "median": 0.0017284399999653033,
+              "p95": 0.001813524600072469,
+              "p99": 0.001835279099982472,
+              "max": 0.0022776350000413004
+            },
+            "diagnostic_context_counts": {
+              "outside_command_window": 143,
+              "within_30s_after_command": 16
+            },
+            "interpretation": "Descriptive association; nearest next receive is not frame matching"
+          },
+          "apdus": 3858,
+          "type_counts": {
+            "None": 455,
+            "100": 3,
+            "1": 340,
+            "13": 3054,
+            "103": 2,
+            "50": 4
+          },
+          "cot_counts": {
+            "None": 455,
+            "6": 4,
+            "7": 4,
+            "20": 2,
+            "10": 1,
+            "1": 1800,
+            "3": 1592
+          },
+          "packets": 7904,
+          "packet_bytes": 687866
+        }
+      }
+    }
+  },
+  "phase_resources": {
+    "audit": {
+      "samples": 6,
+      "span_s": 2.534200429916382,
+      "rss_peak_bytes": 344403968,
+      "cpu_mean_one_core_percent": 82.54691788087075,
+      "cpu_peak_one_core_percent": 100.9090678312734
+    },
+    "comparison": {
+      "samples": 1,
+      "span_s": 0.0,
+      "rss_peak_bytes": 32833536,
+      "cpu_mean_one_core_percent": 3.956979786988591,
+      "cpu_peak_one_core_percent": 3.956979786988591
+    },
+    "compatibility": {
+      "samples": 66,
+      "span_s": 32.8629035949707,
+      "rss_peak_bytes": 424525824,
+      "cpu_mean_one_core_percent": 99.52572163699801,
+      "cpu_peak_one_core_percent": 102.85184185055978
+    },
+    "final-audit": {
+      "samples": 4,
+      "span_s": 1.5153331756591797,
+      "rss_peak_bytes": 219611136,
+      "cpu_mean_one_core_percent": 11.37706723861157,
+      "cpu_peak_one_core_percent": 45.50826895444628
+    },
+    "finished": {
+      "samples": 1,
+      "span_s": 0.0,
+      "rss_peak_bytes": 0,
+      "cpu_mean_one_core_percent": 0.0,
+      "cpu_peak_one_core_percent": 0.0
+    },
+    "label": {
+      "samples": 3,
+      "span_s": 1.0101704597473145,
+      "rss_peak_bytes": 88186880,
+      "cpu_mean_one_core_percent": 93.68840449494168,
+      "cpu_peak_one_core_percent": 99.00989942286873
+    },
+    "label_qc": {
+      "samples": 4,
+      "span_s": 1.5166330337524414,
+      "rss_peak_bytes": 89522176,
+      "cpu_mean_one_core_percent": 85.99828089925444,
+      "cpu_peak_one_core_percent": 100.90970734364217
+    },
+    "parse": {
+      "samples": 28,
+      "span_s": 13.641990661621094,
+      "rss_peak_bytes": 253820928,
+      "cpu_mean_one_core_percent": 95.56489595305557,
+      "cpu_peak_one_core_percent": 102.97349593564043
+    },
+    "power_qc": {
+      "samples": 53,
+      "span_s": 26.277663946151733,
+      "rss_peak_bytes": 672186368,
+      "cpu_mean_one_core_percent": 98.15923606153359,
+      "cpu_peak_one_core_percent": 101.00282396688
+    },
+    "protocol_qc": {
+      "samples": 3,
+      "span_s": 1.0114099979400635,
+      "rss_peak_bytes": 503209984,
+      "cpu_mean_one_core_percent": 90.96501710286547,
+      "cpu_peak_one_core_percent": 102.82638813963739
+    },
+    "run": {
+      "samples": 394,
+      "span_s": 198.48547387123108,
+      "rss_peak_bytes": 970698752,
+      "cpu_mean_one_core_percent": 5.621921941444304,
+      "cpu_peak_one_core_percent": 55.40837606703148
+    },
+    "schedule_qc": {
+      "samples": 52,
+      "span_s": 25.776880502700806,
+      "rss_peak_bytes": 683311104,
+      "cpu_mean_one_core_percent": 99.76059299136264,
+      "cpu_peak_one_core_percent": 101.71466732838806
+    }
+  },
+  "phase_resource_scope": "late_run_and_complete_postprocessing_recursive_process_tree; 0.5s samples may miss short peaks",
+  "cleanup": {
+    "run_cleanup_errors": [],
+    "remaining_workers": [],
+    "remaining_trial_namespace_refs": [],
+    "host_netns_exit": 0,
+    "host_netns": "",
+    "temporary_trial_directories": [],
+    "passed": true
+  },
+  "source_freeze": {
+    "sha": "0be193c852b20f265c4b22421e895fbb20f10248",
+    "status": ""
+  },
+  "qc": {
+    "v04-normal-schedule-v2": {
+      "passed": true
+    },
+    "v01-evidence-v5": {
+      "passed": true,
+      "complete_apdu_parse_rate": {
+        "confirmed_complete_apdus": 18868,
+        "matched": 18868,
+        "rate": 1.0,
+        "incomplete_bytes": 0,
+        "unmatched_independent": 0,
+        "unexpected_parser": 0
+      }
+    },
+    "v03-power-v5": {
+      "passed": true
+    },
+    "v04-label-qc-v4": {
+      "qc_version": "v04-label-qc-v4",
+      "run_id": "trial_v2_lite_30m_01",
+      "label_version": "v04-label-v3",
+      "label_sha256": "75677f6d74c457eab0cc3d5aefc40b08c95cb636fd3ac2e2f525d377439e6dfc",
+      "label_manifest_sha256": "f0d4627020c1ee921330aaa317129c26143b2d7629a581847e2b7c487d0b349c",
+      "evidence_integrity": true,
+      "arrow_roundtrip": true,
+      "checks": {
+        "identity_and_coverage": true,
+        "evidence_references": true,
+        "required_evidence_coverage": true,
+        "online_causality": true,
+        "command_deadlines_and_evidence": true,
+        "freshness_and_maintenance": true,
+        "independent_layers": true,
+        "diagnostic_intervals_and_full_recovery": true
+      },
+      "passed": true,
+      "evaluation_code_version": "0be193c852b20f265c4b22421e895fbb20f10248",
+      "evaluation_code_dirty": false,
+      "valid_labels": 3,
+      "uncertain_labels": 0,
+      "invalid_labels": 0,
+      "service_violation_stations": []
+    }
+  },
+  "commands": [
+    {
+      "phase": "run",
+      "exit_code": 0,
+      "wall_s": 1805.6833112239838
+    },
+    {
+      "phase": "parse",
+      "exit_code": 0,
+      "wall_s": 13.827305555343628
+    },
+    {
+      "phase": "protocol_qc",
+      "exit_code": 0,
+      "wall_s": 1.8652570247650146
+    },
+    {
+      "phase": "power_qc",
+      "exit_code": 0,
+      "wall_s": 26.353049755096436
+    },
+    {
+      "phase": "schedule_qc",
+      "exit_code": 0,
+      "wall_s": 26.25503444671631
+    },
+    {
+      "phase": "label",
+      "exit_code": 0,
+      "wall_s": 1.7090098857879639
+    },
+    {
+      "phase": "label_qc",
+      "exit_code": 0,
+      "wall_s": 2.256653308868408
+    },
+    {
+      "phase": "audit",
+      "exit_code": 0,
+      "wall_s": 2.953540563583374
+    },
+    {
+      "phase": "final-audit",
+      "exit_code": 0,
+      "wall_s": 0.6029183864593506
+    },
+    {
+      "phase": "storage",
+      "exit_code": 0,
+      "wall_s": 0.1234893798828125
+    },
+    {
+      "phase": "comparison",
+      "exit_code": 1,
+      "wall_s": 0.09064340591430664
+    },
+    {
+      "phase": "compatibility",
+      "exit_code": 0,
+      "wall_s": 33.788421869277954
+    }
+  ],
+  "comparison_recheck": {
+    "exit_code": 0,
+    "wall_s": 0.9782683849334717,
+    "cpu_s": 0.9780709999999999,
+    "child_max_rss_bytes": 60502016,
+    "command": [
+      "/home/zy/pvcomm-sim/.venv/bin/python",
+      "/home/zy/pvcomm-web/v2-lite-30m-20261201/compare_lite_trial_recheck.py",
+      "--lite-run",
+      "/home/zy/pvcomm-web/v2-lite-30m-20261201/runs/trial_v2_lite_30m_01",
+      "--component-run",
+      "/home/zy/pvcomm-web/dual-scale-trial-20261130/runs/trial_correlated_cloud_20261130_02",
+      "--output",
+      "/home/zy/pvcomm-web/v2-lite-30m-20261201/analysis/comparison-recheck"
+    ],
+    "script_sha256": "8acc33a220d193b7575d99a8113c6202f6e0827756acf1403a762d38f3bd4ac0"
+  },
+  "source_commits": {
+    "runtime": "0be193c852b20f265c4b22421e895fbb20f10248",
+    "initial_acceptance": "6e8c8d1cd34d544e05c1f21b6852395793dfcc9a"
+  },
+  "limits": [
+    "single normal run, no new anomalies",
+    "no formal dataset split or V1.0 modification",
+    "V1 cost reference differs in context",
+    "no parallel throughput validation",
+    "old comparison failure retained; content-verified weather path alias only",
+    "no full temporary-disk peak measured"
+  ]
+}

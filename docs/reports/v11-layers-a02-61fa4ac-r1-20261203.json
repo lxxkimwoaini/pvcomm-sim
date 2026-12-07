@@ -1,0 +1,246 @@
+{
+  "association_version": "v11-layer-association-v1",
+  "run_id": "v11_a02_61fa4ac_r1",
+  "finding_associations": [
+    {
+      "finding_id": "PV02:c_000000",
+      "station_id": "PV02",
+      "fault_event_id": null,
+      "candidate_event_ids": [],
+      "association_status": "unassociated",
+      "basis": "no_unique_verified_match",
+      "exclusive_causation_claimed": false
+    },
+    {
+      "finding_id": "PV02:c_000001",
+      "station_id": "PV02",
+      "fault_event_id": null,
+      "candidate_event_ids": [],
+      "association_status": "unassociated",
+      "basis": "no_unique_verified_match",
+      "exclusive_causation_claimed": false
+    },
+    {
+      "finding_id": "PV02:c_000002",
+      "station_id": "PV02",
+      "fault_event_id": "pv02_a02_coverage",
+      "candidate_event_ids": [
+        "pv02_a02_coverage"
+      ],
+      "association_status": "associated",
+      "basis": "actual_task_transaction",
+      "exclusive_causation_claimed": false
+    },
+    {
+      "finding_id": "PV02:c_000003",
+      "station_id": "PV02",
+      "fault_event_id": null,
+      "candidate_event_ids": [],
+      "association_status": "unassociated",
+      "basis": "no_unique_verified_match",
+      "exclusive_causation_claimed": false
+    },
+    {
+      "finding_id": "PV02:c_000004",
+      "station_id": "PV02",
+      "fault_event_id": null,
+      "candidate_event_ids": [],
+      "association_status": "unassociated",
+      "basis": "no_unique_verified_match",
+      "exclusive_causation_claimed": false
+    }
+  ],
+  "independent_association_audit": {
+    "checks": {
+      "unique_source_identity": true,
+      "complete_finding_coverage": true,
+      "independent_evidence_association": true
+    },
+    "passed": true,
+    "scope": "finding_association_only_not_clock_protocol_or_observable_certification",
+    "formal_release_eligible": false
+  },
+  "events": [
+    {
+      "fault_event_id": "pv02_a02_coverage",
+      "station_id": "PV02",
+      "fault_type": "A02",
+      "event_qc_status": "valid",
+      "fault_applied": true,
+      "actual_intervals_utc_ns": {
+        "activation": [
+          1796279116221744012,
+          1796279146267638499
+        ],
+        "communication_impact": [
+          1796279121221744012,
+          1796279142260513963
+        ],
+        "impact_basis": "measured_dual_capture_inner_delay_window"
+      },
+      "association_interval_utc_ns": [
+        1796279116221744012,
+        1796279146267638499
+      ],
+      "finding_ids": [
+        "PV02:c_000002"
+      ],
+      "positive_finding_ids": [
+        "PV02:c_000002"
+      ],
+      "service_violation": true,
+      "negative_event_certified": false,
+      "first_service_violation_utc_ns": 1796279126179873471,
+      "pre_service_communication_degradation_interval_utc_ns": [
+        1796279121221744012,
+        1796279126179873471
+      ],
+      "business_recovery_utc_ns": 1796279126532445000,
+      "business_recovery_censored": false,
+      "uncertainty_reasons": [
+        "clock_and_protocol_coverage_not_certified"
+      ],
+      "observable_overlap": {
+        "station_nanoseconds": {
+          "true": 2000000000,
+          "false": 28045894487,
+          "unknown": 0
+        },
+        "first_true_utc_ns": 1796279125179060381,
+        "first_true_evidence": {
+          "station_id": "PV02",
+          "start_utc_ns": 1796279125179060381,
+          "evaluated_at_utc_ns": 1796279125179060381,
+          "latest_input_available_at": 1796279124287352604,
+          "observable_anomaly": "true",
+          "rules": {
+            "connection_absence": {
+              "state": "false",
+              "applicable": true,
+              "reason": "unplanned_connection_state",
+              "evidence_refs": [
+                "_master-master-000000014"
+              ]
+            },
+            "periodic_gap": {
+              "state": "false",
+              "applicable": true,
+              "reason": "configured_periodic_arrival_gap",
+              "evidence_refs": [
+                "_master-master-000002842"
+              ]
+            },
+            "response_delay": {
+              "state": "true",
+              "applicable": true,
+              "reason": "actual_sent_task_wait",
+              "evidence_refs": [
+                "_master-master-000002885"
+              ]
+            },
+            "feedback_gap": {
+              "state": "false",
+              "applicable": false,
+              "reason": "positive_confirmation_followed_by_new_point_gap",
+              "evidence_refs": [
+                "_master-master-000001624",
+                "_master-master-000002842"
+              ]
+            },
+            "post_maintenance_gap": {
+              "state": "false",
+              "applicable": false,
+              "reason": "known_maintenance_end_followed_by_business_gap",
+              "evidence_refs": []
+            }
+          },
+          "end_utc_ns": 1796279127179060381
+        },
+        "role": "offline_cooccurrence_not_causal_attribution"
+      }
+    }
+  ],
+  "observable_timeline": {
+    "intervals": 7,
+    "canonical_timeline_sha256": "f4753076fc0481d1ab73761222965dfe86b421a30ef27f8c9c991fafc80cd808",
+    "station_nanoseconds": {
+      "PV02": {
+        "true": 2000000000,
+        "false": 438000000000,
+        "unknown": 0
+      },
+      "PV01": {
+        "true": 0,
+        "false": 440000000000,
+        "unknown": 0
+      },
+      "PV03": {
+        "true": 0,
+        "false": 440000000000,
+        "unknown": 0
+      }
+    },
+    "station_intervals_utc_ns": {
+      "PV02": [
+        1796278968179060381,
+        1796279408179060381
+      ],
+      "PV01": [
+        1796278968179060381,
+        1796279408179060381
+      ],
+      "PV03": [
+        1796278968179060381,
+        1796279408179060381
+      ]
+    },
+    "full_master_timeline_evaluated": true,
+    "injection_identity_used_for_observable": false,
+    "input_coverage": "provisional_until_clock_and_protocol_coverage_are_certified"
+  },
+  "observable_rules_sha256": "66765ea6a2b27bc744682d4298b1fa7c138bdc8840208b8d3c94b402c9856327",
+  "observable_rules_version": "1.1-observable-rules.1",
+  "unassociated_positive_finding_ids": [],
+  "scope": "offline_layer_association_development_diagnostic",
+  "formal_release_eligible": false,
+  "engineering_gate_complete": false,
+  "validity_masks_status": "not_evaluated",
+  "code_version": "16d2ec7746775cedb7241e8371486f1866b21df9",
+  "code_dirty": false,
+  "source_hashes": {
+    "manifest.json": "d9ab99cb27065d3168ac5a7f65c9c1b88f706ee28c9e1adbf5b8318980fb55a9",
+    "power_config.json": "a56e1a6f2f88c475ee219837b959cc4402ff16497d50e9cb1a420094b9ef8d6e",
+    "truth/longrun/effective.json": "6208bd8f1bb488d07bcfe22b30687867fdcfe70a65fdbf8255a40511c8c8a917",
+    "truth/longrun/source.yaml": "20cd6f9b49c0ed538ce83c8c53a6f9abda9810a566ac6b2ec086d79ea51cad7d",
+    "truth/longrun/execution.json": "464a55249a6f190241d7be4ee583fd2078a6dcc33f89876bba82ab966930f09e",
+    "observed/master_events_controller.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "observed/master_events_master.jsonl": "097faa7b0872ca5c61d564f6bedf95a891372cf2fc135a724e402cd4ae7db8de",
+    "observed/master_events_rtu1.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "observed/master_events_rtu2.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "observed/master_events_rtu3.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "truth/terminal_events_controller.jsonl": "89542fa94428e2f876e4178de092166151d8b584b0567509384be03c17de5de2",
+    "truth/terminal_events_master.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "truth/terminal_events_rtu1.jsonl": "b96a4c8dc7dd7a01ec481df6c5cd4da2b77ea585ece26014bc10b76fb3f113f5",
+    "truth/terminal_events_rtu2.jsonl": "a6861f4cca4d7f0d19deee516394f2215a045be1d4005461f545a9543d114e28",
+    "truth/terminal_events_rtu3.jsonl": "01f73ae67614da88ee85127da2794653335033dd9884aed9c5dca30d32155bd0",
+    "truth/electrical_state_controller.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "truth/electrical_state_master.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "truth/electrical_state_rtu1.jsonl": "0e39f80986493ae71b66d59ea3cd865a2007fd34985f031ffef5946fb509092b",
+    "truth/electrical_state_rtu2.jsonl": "cbc794eb45088b7508c1d688a64dc81d56ea382c1b5d4368144fd578ac897d2e",
+    "truth/electrical_state_rtu3.jsonl": "65d7efd8dfc53365f4d16192219be105012e2a6ad79657d05af0efdb791e764b",
+    "parsed/tshark-pdml-v2/iec104_objects.jsonl": "7b397ec3497bc7ceb8785b927b4ebb9c1a07acb78eefcb02f77ee70e098672d2",
+    "raw/pcap/primary/primary.pcap": "50aa45ac27848a9cefa4bb3ac68dd8fe8f10d61af67bcbf5d906f7ad4f14933d",
+    "raw/pcap/diagnostic_rtu1/diagnostic_rtu1.pcap": "6bc05e363df90588c4ba16f2b05f8f5a0aaf0f22867dd1f7556e56cd744db0ff",
+    "raw/pcap/diagnostic_rtu2/diagnostic_rtu2.pcap": "5a6fd53e09043ffe0091fa43dfd76c9f3815dbff74a3ae1a14886c1df499cbbd",
+    "raw/pcap/diagnostic_rtu3/diagnostic_rtu3.pcap": "c6a738c89ac310333724748f021af3b9de8bb97ece915890573cbfa0c4666f04"
+  },
+  "full_report_sha256": "343fcfb2f610404a91a5dea0f07b67062df8e4088c7cba8324131a1b50f4372b",
+  "business_ledger_unchanged_except_processing_code": true,
+  "measurement": {
+    "wall_clock": "0:02.06",
+    "max_rss_kib": 62412,
+    "exit_status": 0
+  },
+  "timing_sha256": "a27f8a61d5f5581ba08a9de178af602cf71f1373d32891b9f2430de8ab811bc5",
+  "server_report": "/home/zy/pvcomm-data/plans/longrun/development-a02-61fa4ac-r1/layers-review-16d2ec7.json"
+}

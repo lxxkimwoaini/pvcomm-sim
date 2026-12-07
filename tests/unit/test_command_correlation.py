@@ -1,10 +1,13 @@
 """Synthetic event fixtures only; no manufactured simulation evidence."""
 
+import tracemalloc
+from pathlib import Path
 from typing import Any
 
 import pytest
 
 from pvcomm.qc.commands import audit_commands
+from pvcomm.storage.evidence_index import EvidenceIndex, EvidenceRows
 
 
 def fixture() -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
@@ -157,9 +160,18 @@ def test_rejection_timeout_and_missing_feedback_are_distinct() -> None:
     assert result["transaction_evidence_valid"] and not result["passed"]
     data = fixture()
     data[0].pop(1)
+    data[2].pop(1)  # A real timeout has no valid on-time wire confirmation either.
     assert audit(data)[0]["outcome"] == "confirmation_timeout"
     data = fixture()
     data[0].pop(3)
+    data[0][:] = data[0][:3]  # Keep a complete execution window without a superseding task.
+    data[0].append(
+        {
+            "event_type": "master_business_finished",
+            "station_id": "PV01",
+            "ts_mono_ns": 10_000_000_000,
+        }
+    )
     assert audit(data)[0]["outcome"] == "feedback_missing"
 
 
@@ -167,6 +179,20 @@ def test_another_run_cannot_supply_missing_transaction_evidence() -> None:
     data = fixture()
     data[0][1]["run_id"] = "other-run"
     assert not audit(data)[0]["passed"]
+
+
+def test_another_run_with_overlapping_monotonic_time_cannot_supersede_task() -> None:
+    master, terminal, wire = fixture()
+    # Separate boots/runs can reuse the same monotonic range. Neither run owns
+    # the other's execution boundary, even with the same station and IOA.
+    for rows in (master[4:], terminal[1:], wire[2:]):
+        for record in rows:
+            record["run_id"] = "other-run"
+            for key in ("ts_mono_ns", "ts_event_utc_ns", "available_at"):
+                if key in record:
+                    record[key] -= 5_000_000_000
+                    record[key] += 1
+    assert all(result["passed"] for result in audit((master, terminal, wire)))
 
 
 def test_physical_shortage_uses_reachable_power_only_in_oracle_audit() -> None:
@@ -183,29 +209,169 @@ def test_physical_shortage_uses_reachable_power_only_in_oracle_audit() -> None:
     )
 
 
-def test_repeated_action_uses_new_application_task_id() -> None:
+@pytest.mark.parametrize("connection_ready", [True, False])
+def test_repeated_action_uses_new_application_task_id(
+    monkeypatch: pytest.MonkeyPatch, connection_ready: bool
+) -> None:
     import threading
     from pathlib import Path
     from types import ModuleType, SimpleNamespace
 
     from pvcomm.config.lab import load_v01_config
     from pvcomm.protocol.c104_runtime import C104Master
+    from pvcomm.protocol.confirmation import Confirmation, ConfirmationTracker
 
     # Test double only for the local application ID/serialization contract.
-    point = SimpleNamespace(value=10.0, transmit=lambda **_: True)
     endpoint = C104Master.__new__(C104Master)
+    endpoint._confirmations = ConfirmationTracker()
+    endpoint._confirmations.state("PV01", "OPEN")
+    endpoint._observations = {}
+    endpoint._invalid_observations = set()
+    endpoint._observation_lock = threading.Lock()
+
+    def transmit(**_: Any) -> bool:
+        import time
+
+        assert type(point.value) is float  # c104's native setter requires float even for 10 kW.
+        assert connection.state == "OPEN"
+        endpoint._confirmations.observe(
+            "PV01", Confirmation(1, 3001, 10, True, "unit"), time.monotonic_ns()
+        )
+        return True
+
+    point = SimpleNamespace(value=10.0, transmit=transmit)
     endpoint._command_lock = threading.Lock()
     endpoint._command_sequence = 0
     endpoint._station_locks = {"PV01": threading.Lock()}
     endpoint._c104 = ModuleType("synthetic_unit_c104")
     endpoint._c104.__dict__["Cot"] = SimpleNamespace(ACTIVATION=6)
+    endpoint._c104.__dict__["ConnectionState"] = SimpleNamespace(
+        OPEN="OPEN", OPEN_MUTED="OPEN_MUTED"
+    )
+    connection = SimpleNamespace(state="OPEN_MUTED")
+    startdt = []
+
+    def unmute() -> bool:
+        startdt.append("STARTDT")
+        if connection_ready:
+            connection.state = "OPEN"
+        return True
+
+    connection.unmute = unmute
+    endpoint._connections = {"PV01": connection}
+    clock = [0.0]
+    monkeypatch.setattr("pvcomm.protocol.c104_runtime.time.monotonic", lambda: clock[0])
+    monkeypatch.setattr(
+        "pvcomm.protocol.c104_runtime.time.sleep",
+        lambda seconds: clock.__setitem__(0, clock[0] + seconds),
+    )
     config = load_v01_config(Path("configs/v0.1-lab-smoke.yaml")).stations[0]
     endpoint._remote_stations = {config.station_id: SimpleNamespace(get_point=lambda **_: point)}
     records: list[dict[str, Any]] = []
     endpoint._record_event = lambda kind, data: records.append({"kind": kind, **data})
-    endpoint.send_setpoint(config, 10, "limit")
-    endpoint.send_setpoint(config, 10, "limit")
+    endpoint.send_setpoint(config, 10, "limit", raise_on_failure=False)
+    endpoint.send_setpoint(config, 10, "limit", raise_on_failure=False)
     sends = [r for r in records if r["kind"] == "master_command_sent"]
     responses = [r for r in records if r["kind"] == "master_command_response"]
+    if not connection_ready:
+        assert not sends
+        assert all(r["outcome"] == "connection_unavailable" for r in responses)
+        assert not endpoint._confirmations.pending
+        return
+    assert startdt == ["STARTDT"]
     assert sends[0]["task_id"] != sends[1]["task_id"]
     assert [r["task_id"] for r in sends] == [r["task_id"] for r in responses]
+
+
+def test_on_time_wire_ack_with_missing_application_callback_is_incomplete_evidence() -> None:
+    data = fixture()
+    data[0].pop(1)
+    first = audit(data)[0]
+    assert first["outcome"] == "incomplete_or_ambiguous"
+    assert not first["transaction_evidence_valid"]
+
+
+def test_invalid_quality_cannot_complete_power_feedback() -> None:
+    data = fixture()
+    data[0][3]["quality_valid"] = False
+    assert audit(data)[0]["power_feedback_event"] is None
+
+
+def test_superseded_command_does_not_become_missing_feedback_violation() -> None:
+    data = fixture()
+    data[0].pop(3)
+    data[0].append(
+        dict(event_type="master_connection_state", station_id="PV01", ts_mono_ns=20_000_000_000)
+    )
+    first = audit(data)[0]
+    assert first["execution_end_mono_ns_exclusive"] < first["execution_deadline_mono_ns"]
+    assert first["outcome"] == "incomplete_or_ambiguous"
+
+
+@pytest.mark.parametrize("missing", [None, "accept", "ack", "response", "power"])
+def test_disk_command_windows_equal_memory_for_repeats_and_missing_evidence(
+    tmp_path: Path, missing: str | None
+) -> None:
+    data = fixture()
+    if missing == "accept":
+        data[1].pop(0)
+    elif missing == "ack":
+        data[2].pop(1)
+    elif missing in ("response", "power"):
+        data[0].pop(1 if missing == "response" else 3)
+    # Two independent runs reuse the same task IDs and monotonic range.
+    for group in data:
+        for row in group:
+            row["run_id"] = "first"
+        group.extend(dict(r, run_id="second") for r in list(group))
+    data[0].append(dict(event_type="master_business_finished", run_id="first", ts_mono_ns=10**15))
+    with EvidenceIndex(tmp_path) as index:
+        for group_id, rows in enumerate(data):
+            for ordinal, row in enumerate(rows):
+                index.add(
+                    f"{group_id}:{ordinal}", "synthetic", group_id, row.get("station_id"), row
+                )
+        index.freeze()
+        actual = audit_commands(
+            EvidenceRows(index, 0), EvidenceRows(index, 1), EvidenceRows(index, 2), "PV01", 1, "rtu"
+        )
+        assert actual == audit(data)
+
+
+def test_disk_command_queries_do_not_materialize_station_history(tmp_path: Path) -> None:
+    data = fixture()
+    with EvidenceIndex(tmp_path) as index:
+        for group, rows in enumerate(data):
+            for ordinal, row in enumerate(rows):
+                index.add(f"{group}:{ordinal}", "synthetic", group, row.get("station_id"), row)
+        for i in range(20000):
+            index.add(
+                f"history:{i}",
+                "synthetic",
+                0,
+                "PV01",
+                dict(
+                    event_type="master_observed_point",
+                    station_id="PV01",
+                    ts_mono_ns=-20000 + i,
+                    value=0,
+                    ioa=1001,
+                    payload="x" * 256,
+                ),
+            )
+        index.freeze()
+        tracemalloc.start()
+        try:
+            actual = audit_commands(
+                EvidenceRows(index, 0),
+                EvidenceRows(index, 1),
+                EvidenceRows(index, 2),
+                "PV01",
+                1,
+                "rtu",
+            )
+            peak = tracemalloc.get_traced_memory()[1]
+        finally:
+            tracemalloc.stop()
+        assert actual == audit(data)
+        assert peak < 2 * 1024**2

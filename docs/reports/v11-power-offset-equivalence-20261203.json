@@ -1,0 +1,589 @@
+{
+  "passed": true,
+  "reference_passed": false,
+  "actual_passed": false,
+  "profile": "existing_experiment_quality_not_legacy_fixed_normal_command_script",
+  "experiment_quality": {
+    "reference": true,
+    "indexed": true
+  },
+  "reference_failed_checks": {
+    "independent_protocol_evidence": {
+      "passed": false,
+      "evidence": {
+        "qc_version": "v01-evidence-v5",
+        "run_id": "v11_midnight_c2dfd00",
+        "code_version": "c2dfd00c886ef788cf8aecdff7410056af349767",
+        "run_code_dirty": false,
+        "checks": {
+          "raw_integrity": {
+            "passed": true,
+            "evidence": {
+              "raw/pcap/primary.pcap": "84819205467f4ef1718434595eff464aa87135c453cbb5e9baad6ad9d46618a8",
+              "raw/pcap/diagnostic_rtu1.pcap": "ef0aeeec3fc7cb505ce9f126b4145ae889a33d509130288a09edccbd71009c39",
+              "raw/pcap/diagnostic_rtu2.pcap": "f15027d822e56e886e5e38f09a9d713c8bfad16ce5ef7fb07951ed10d5aed73c",
+              "raw/pcap/diagnostic_rtu3.pcap": "059d894e4e379a791c0a05792eb7b9ca5af2a7c9962db7f93ca1594b226c9e23"
+            }
+          },
+          "isolated_capture_topology": {
+            "passed": true,
+            "evidence": "isolated_master_P0_and_RTU_P1"
+          },
+          "completed_and_cleaned": {
+            "passed": true,
+            "evidence": "completed"
+          },
+          "zero_capture_drops": {
+            "passed": true,
+            "evidence": {
+              "raw/pcap/primary.pcap": {
+                "buffer_size_kib": 16384,
+                "packets_captured": 4806,
+                "packets_received_by_filter": 4806,
+                "packets_dropped_by_kernel": 0,
+                "drain_complete": 1
+              },
+              "raw/pcap/diagnostic_rtu1.pcap": {
+                "buffer_size_kib": 16384,
+                "packets_captured": 2806,
+                "packets_received_by_filter": 2806,
+                "packets_dropped_by_kernel": 0,
+                "drain_complete": 1
+              },
+              "raw/pcap/diagnostic_rtu2.pcap": {
+                "buffer_size_kib": 16384,
+                "packets_captured": 1314,
+                "packets_received_by_filter": 1314,
+                "packets_dropped_by_kernel": 0,
+                "drain_complete": 1
+              },
+              "raw/pcap/diagnostic_rtu3.pcap": {
+                "buffer_size_kib": 16384,
+                "packets_captured": 686,
+                "packets_received_by_filter": 686,
+                "packets_dropped_by_kernel": 0,
+                "drain_complete": 1
+              }
+            }
+          },
+          "configuration_integrity": {
+            "passed": true,
+            "evidence": "e074f0a81e363aab5f7acc96db095b891e3816a989538c55d5188fa8906670b2"
+          },
+          "complete_apdu_parse_rate": {
+            "passed": true,
+            "evidence": {
+              "confirmed_complete_apdus": 2388,
+              "matched": 2388,
+              "rate": 1.0,
+              "incomplete_bytes": 0,
+              "unmatched_independent": 0,
+              "unexpected_parser": 0
+            }
+          },
+          "business_callback_correspondence": {
+            "passed": true,
+            "evidence": {
+              "matched": 2388,
+              "missing_callbacks": 0,
+              "extra_callbacks": 0,
+              "post_business_capture_tail": [],
+              "scope": "all application APDUs before master_business_finished; shutdown tail separately retained"
+            }
+          },
+          "log_capture_alignment": {
+            "passed": true,
+            "evidence": {
+              "method": "exact_APDU_bytes_station_direction_FIFO",
+              "samples": 2388,
+              "p99_ms": 3.792411,
+              "max_ms": 3.979009
+            }
+          },
+          "dual_endpoint_correspondence": {
+            "passed": true,
+            "evidence": {
+              "PV01": {
+                "p0_apdus": 1412,
+                "p1_apdus": 1412,
+                "same_bytes": true,
+                "terminal_callback_match": true,
+                "lifecycle_transport_controls": [],
+                "incomplete_bytes": 0
+              },
+              "PV02": {
+                "p0_apdus": 646,
+                "p1_apdus": 646,
+                "same_bytes": true,
+                "terminal_callback_match": true,
+                "lifecycle_transport_controls": [],
+                "incomplete_bytes": 0
+              },
+              "PV03": {
+                "p0_apdus": 330,
+                "p1_apdus": 330,
+                "same_bytes": true,
+                "terminal_callback_match": true,
+                "lifecycle_transport_controls": [],
+                "incomplete_bytes": 0
+              }
+            }
+          },
+          "three_station_business_loop": {
+            "passed": false,
+            "evidence": {
+              "PV01": {
+                "telemetry_ioas": [
+                  1001,
+                  1002,
+                  1003,
+                  1004,
+                  1005,
+                  1006,
+                  1008,
+                  1009,
+                  1010,
+                  1011,
+                  2001
+                ],
+                "gi_cots": [
+                  6,
+                  7,
+                  10
+                ],
+                "accepted_count": 1,
+                "commands": [
+                  {
+                    "task_id": "PV01-000000001-scheduled",
+                    "passed": true,
+                    "outcome": "accepted_complete",
+                    "transaction_evidence_valid": true,
+                    "command_event": "_master-master-000000273",
+                    "accept_event": "_rtu1-terminal-000000092",
+                    "response_event": "_master-master-000000278",
+                    "wire_apdu": "primary-264-5",
+                    "wire_ack_apdu": "primary-267-6",
+                    "negative_response_event": null,
+                    "rejection_event": null,
+                    "negative_ack_apdu": null,
+                    "setpoint_feedback_event": "_master-master-000000276",
+                    "power_feedback_event": "_master-master-000000369",
+                    "confirmation_ms": 30.197118,
+                    "deadline_ms": 3000,
+                    "execution_end_mono_ns_exclusive": 250563586985369,
+                    "confirmation_deadline_mono_ns": 250556586985369,
+                    "execution_deadline_mono_ns": 250563586985369,
+                    "evidence_observed_until_mono_ns": 250814179202598,
+                    "method": "serialized_station_ioa_unique_evidence_half_open_intervals"
+                  }
+                ],
+                "passed": false
+              },
+              "PV02": {
+                "telemetry_ioas": [
+                  1001,
+                  1002,
+                  1003,
+                  1004,
+                  1005,
+                  1006,
+                  1008,
+                  1009,
+                  1010,
+                  1011,
+                  2001
+                ],
+                "gi_cots": [
+                  6,
+                  7,
+                  10
+                ],
+                "accepted_count": 0,
+                "commands": [],
+                "passed": false
+              },
+              "PV03": {
+                "telemetry_ioas": [
+                  1001,
+                  1002,
+                  1003,
+                  1004,
+                  1005,
+                  1006,
+                  1008,
+                  1009,
+                  1010,
+                  1011,
+                  2001
+                ],
+                "gi_cots": [
+                  6,
+                  7,
+                  10
+                ],
+                "accepted_count": 0,
+                "commands": [],
+                "passed": false
+              }
+            }
+          },
+          "protocol_model_power_bounds": {
+            "passed": true,
+            "evidence": {
+              "samples": 832,
+              "physical_model": "pvlib_v02"
+            }
+          },
+          "event_identity_and_causality": {
+            "passed": true,
+            "evidence": {
+              "events": 5992
+            }
+          },
+          "configured_real_duration": {
+            "passed": true,
+            "evidence": 269.999672878
+          },
+          "parquet_export": {
+            "passed": true,
+            "evidence": {
+              "passed": true,
+              "source_hashes_match": true,
+              "tables": {
+                "packets": {
+                  "passed": true,
+                  "rows": 4806
+                },
+                "iec104_apdu": {
+                  "passed": true,
+                  "rows": 2388
+                },
+                "iec104_objects": {
+                  "passed": true,
+                  "rows": 2172
+                },
+                "master_events": {
+                  "passed": true,
+                  "rows": 2206
+                },
+                "terminal_events": {
+                  "passed": true,
+                  "rows": 566
+                },
+                "electrical_state": {
+                  "passed": true,
+                  "rows": 832
+                }
+              }
+            }
+          }
+        },
+        "passed": false,
+        "business_duration_s": 269.999672878,
+        "normal_30min_candidate": false,
+        "interruption_audit": null
+      }
+    }
+  },
+  "actual_failed_checks": {
+    "independent_protocol_evidence": {
+      "passed": false,
+      "evidence": {
+        "qc_version": "v01-evidence-v5",
+        "run_id": "v11_midnight_c2dfd00",
+        "code_version": "c2dfd00c886ef788cf8aecdff7410056af349767",
+        "run_code_dirty": false,
+        "checks": {
+          "raw_integrity": {
+            "passed": true,
+            "evidence": {
+              "raw/pcap/primary.pcap": "84819205467f4ef1718434595eff464aa87135c453cbb5e9baad6ad9d46618a8",
+              "raw/pcap/diagnostic_rtu1.pcap": "ef0aeeec3fc7cb505ce9f126b4145ae889a33d509130288a09edccbd71009c39",
+              "raw/pcap/diagnostic_rtu2.pcap": "f15027d822e56e886e5e38f09a9d713c8bfad16ce5ef7fb07951ed10d5aed73c",
+              "raw/pcap/diagnostic_rtu3.pcap": "059d894e4e379a791c0a05792eb7b9ca5af2a7c9962db7f93ca1594b226c9e23"
+            }
+          },
+          "isolated_capture_topology": {
+            "passed": true,
+            "evidence": "isolated_master_P0_and_RTU_P1"
+          },
+          "completed_and_cleaned": {
+            "passed": true,
+            "evidence": "completed"
+          },
+          "zero_capture_drops": {
+            "passed": true,
+            "evidence": {
+              "raw/pcap/primary.pcap": {
+                "buffer_size_kib": 16384,
+                "packets_captured": 4806,
+                "packets_received_by_filter": 4806,
+                "packets_dropped_by_kernel": 0,
+                "drain_complete": 1
+              },
+              "raw/pcap/diagnostic_rtu1.pcap": {
+                "buffer_size_kib": 16384,
+                "packets_captured": 2806,
+                "packets_received_by_filter": 2806,
+                "packets_dropped_by_kernel": 0,
+                "drain_complete": 1
+              },
+              "raw/pcap/diagnostic_rtu2.pcap": {
+                "buffer_size_kib": 16384,
+                "packets_captured": 1314,
+                "packets_received_by_filter": 1314,
+                "packets_dropped_by_kernel": 0,
+                "drain_complete": 1
+              },
+              "raw/pcap/diagnostic_rtu3.pcap": {
+                "buffer_size_kib": 16384,
+                "packets_captured": 686,
+                "packets_received_by_filter": 686,
+                "packets_dropped_by_kernel": 0,
+                "drain_complete": 1
+              }
+            }
+          },
+          "configuration_integrity": {
+            "passed": true,
+            "evidence": "e074f0a81e363aab5f7acc96db095b891e3816a989538c55d5188fa8906670b2"
+          },
+          "complete_apdu_parse_rate": {
+            "passed": true,
+            "evidence": {
+              "confirmed_complete_apdus": 2388,
+              "matched": 2388,
+              "rate": 1.0,
+              "incomplete_bytes": 0,
+              "unmatched_independent": 0,
+              "unexpected_parser": 0
+            }
+          },
+          "business_callback_correspondence": {
+            "passed": true,
+            "evidence": {
+              "matched": 2388,
+              "missing_callbacks": 0,
+              "extra_callbacks": 0,
+              "post_business_capture_tail": [],
+              "scope": "all application APDUs before master_business_finished; shutdown tail separately retained"
+            }
+          },
+          "log_capture_alignment": {
+            "passed": true,
+            "evidence": {
+              "method": "exact_APDU_bytes_station_direction_FIFO",
+              "samples": 2388,
+              "p99_ms": 3.792411,
+              "max_ms": 3.979009
+            }
+          },
+          "dual_endpoint_correspondence": {
+            "passed": true,
+            "evidence": {
+              "PV01": {
+                "p0_apdus": 1412,
+                "p1_apdus": 1412,
+                "same_bytes": true,
+                "terminal_callback_match": true,
+                "lifecycle_transport_controls": [],
+                "incomplete_bytes": 0
+              },
+              "PV02": {
+                "p0_apdus": 646,
+                "p1_apdus": 646,
+                "same_bytes": true,
+                "terminal_callback_match": true,
+                "lifecycle_transport_controls": [],
+                "incomplete_bytes": 0
+              },
+              "PV03": {
+                "p0_apdus": 330,
+                "p1_apdus": 330,
+                "same_bytes": true,
+                "terminal_callback_match": true,
+                "lifecycle_transport_controls": [],
+                "incomplete_bytes": 0
+              }
+            }
+          },
+          "three_station_business_loop": {
+            "passed": false,
+            "evidence": {
+              "PV01": {
+                "telemetry_ioas": [
+                  1001,
+                  1002,
+                  1003,
+                  1004,
+                  1005,
+                  1006,
+                  1008,
+                  1009,
+                  1010,
+                  1011,
+                  2001
+                ],
+                "gi_cots": [
+                  6,
+                  7,
+                  10
+                ],
+                "accepted_count": 1,
+                "commands": [
+                  {
+                    "task_id": "PV01-000000001-scheduled",
+                    "passed": true,
+                    "outcome": "accepted_complete",
+                    "transaction_evidence_valid": true,
+                    "command_event": "_master-master-000000273",
+                    "accept_event": "_rtu1-terminal-000000092",
+                    "response_event": "_master-master-000000278",
+                    "wire_apdu": "primary-264-5",
+                    "wire_ack_apdu": "primary-267-6",
+                    "negative_response_event": null,
+                    "rejection_event": null,
+                    "negative_ack_apdu": null,
+                    "setpoint_feedback_event": "_master-master-000000276",
+                    "power_feedback_event": "_master-master-000000369",
+                    "confirmation_ms": 30.197118,
+                    "deadline_ms": 3000,
+                    "execution_end_mono_ns_exclusive": 250563586985369,
+                    "confirmation_deadline_mono_ns": 250556586985369,
+                    "execution_deadline_mono_ns": 250563586985369,
+                    "evidence_observed_until_mono_ns": 250814179202598,
+                    "method": "serialized_station_ioa_unique_evidence_half_open_intervals"
+                  }
+                ],
+                "passed": false
+              },
+              "PV02": {
+                "telemetry_ioas": [
+                  1001,
+                  1002,
+                  1003,
+                  1004,
+                  1005,
+                  1006,
+                  1008,
+                  1009,
+                  1010,
+                  1011,
+                  2001
+                ],
+                "gi_cots": [
+                  6,
+                  7,
+                  10
+                ],
+                "accepted_count": 0,
+                "commands": [],
+                "passed": false
+              },
+              "PV03": {
+                "telemetry_ioas": [
+                  1001,
+                  1002,
+                  1003,
+                  1004,
+                  1005,
+                  1006,
+                  1008,
+                  1009,
+                  1010,
+                  1011,
+                  2001
+                ],
+                "gi_cots": [
+                  6,
+                  7,
+                  10
+                ],
+                "accepted_count": 0,
+                "commands": [],
+                "passed": false
+              }
+            }
+          },
+          "protocol_model_power_bounds": {
+            "passed": true,
+            "evidence": {
+              "samples": 832,
+              "physical_model": "pvlib_v02"
+            }
+          },
+          "event_identity_and_causality": {
+            "passed": true,
+            "evidence": {
+              "events": 5992
+            }
+          },
+          "configured_real_duration": {
+            "passed": true,
+            "evidence": 269.999672878
+          },
+          "parquet_export": {
+            "passed": true,
+            "evidence": {
+              "passed": true,
+              "source_hashes_match": true,
+              "tables": {
+                "packets": {
+                  "passed": true,
+                  "rows": 4806
+                },
+                "iec104_apdu": {
+                  "passed": true,
+                  "rows": 2388
+                },
+                "iec104_objects": {
+                  "passed": true,
+                  "rows": 2172
+                },
+                "master_events": {
+                  "passed": true,
+                  "rows": 2206
+                },
+                "terminal_events": {
+                  "passed": true,
+                  "rows": 566
+                },
+                "electrical_state": {
+                  "passed": true,
+                  "rows": 832
+                }
+              }
+            }
+          }
+        },
+        "passed": false,
+        "business_duration_s": 269.999672878,
+        "normal_30min_candidate": false,
+        "interruption_audit": null
+      }
+    }
+  },
+  "tolerance": 1e-06,
+  "differences": [],
+  "timings": {
+    "scalar_in_memory_s": 5.808766469999682,
+    "indexed_vectorized_s": 4.392939972982276
+  },
+  "run_manifest_sha256": "85e16f9473032e0d2b625247258c340eb1eebc8162985d09272fb0d83d936866",
+  "reference": "retained_scalar_and_in_memory_paths_in_same_evaluator",
+  "physical_model_changed": false,
+  "real_protocol_rerun": false,
+  "stress_168h": false,
+  "historical_pvlib_recalculation": {
+    "passed": true,
+    "evidence": {
+      "max_absolute_error": 0.0
+    }
+  },
+  "scalar_pvlib_recalculation": {
+    "passed": true,
+    "evidence": {
+      "max_absolute_error": 0.0
+    }
+  }
+}

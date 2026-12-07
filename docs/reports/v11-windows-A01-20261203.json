@@ -1,0 +1,29 @@
+{
+  "reference_commit": "58acf3a",
+  "run_id": "run_2dfde4796c70c32f849743776eec11d0",
+  "passed": true,
+  "complete_window_rows": {
+    "W10": 747,
+    "W30": 687,
+    "W60": 120
+  },
+  "canonical_row_sha256": {
+    "W10": "7aeda40a3cbded1023a1cb6da466fd539cdf3b5316f7304fcf1c04ae6349a1c4",
+    "W30": "1bf778645db3e2c7e7859c3cb079843fb26638c55fa23e4f7d0358d5e2c9f6e4",
+    "W60": "0c42542d212eb798f13df6d75f87606377651f004e3765cbcbafe4986a9b82a1"
+  },
+  "differences": [],
+  "manifest_sha256": "c4054c7623efed781259c6a029312b853c8fb757f8d9b3f3acec66c6f2c32d83",
+  "formal_release_eligible": false,
+  "scope": "complete_short_window_storage_refactor_equivalence_not_model_or_resource_gate",
+  "code_version": "44e886763f3298aa731bec941c0e017966393617",
+  "code_dirty": false,
+  "process_measurement": {
+    "wall_clock": "0:03.60",
+    "max_rss_kib": 49068,
+    "exit_status": 0,
+    "scope": "short_original_postprocessing_not_168h_or_seven_worker_gate"
+  },
+  "original_report_sha256": "9e22616a1f770de4100c4e3316eddf9661c03f44aae27fc60e8e4ffdfd8098a9",
+  "timing_sha256": "cbdcb73f63b011be527334f81307305be0a24cebe180dcdcc28f8bc27f8896ef"
+}
