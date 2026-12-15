@@ -1,36 +1,48 @@
-# 南京信息工程大学研究生学位论文（实践成果）开题报告及实施计划
+**南京信息工程大学**
 
-| 封面信息 | 填写内容 |
-|---|---|
-| **学　　号** | [学号占位] |
-| **所在院（所）** | 计算机学院 |
-| **学科专业** | 计算机科学与技术 |
-| **研究生姓名** | [姓名占位] |
-| **学位类别** | [学术学位硕士 / 专业学位硕士占位] |
-| **导师姓名** | [导师姓名占位] |
-| **开题报告日期** | [待确认] |
-| **入学年月** | [待确认] |
+**研究生学位论文（实践成果）开题报告及实施计划**
+
+学号　［待填写］
+
+<table>
+  <tr><th>所在院（所）</th><td>计算机学院</td></tr>
+  <tr><th>学科专业</th><td>计算机科学与技术</td></tr>
+  <tr><th>研究生姓名</th><td>［待填写］</td></tr>
+  <tr><th>学位类别</th><td>［待填写］</td></tr>
+  <tr><th>导师姓名</th><td>［待填写］</td></tr>
+  <tr><th>开题报告日期</th><td>［待填写］</td></tr>
+  <tr><th>入学年月</th><td>［待填写］</td></tr>
+</table>
+
+南京信息工程大学研究生院
+
+［年］　［月］　［日］
 
 ---
 
 # 一、学位论文（实践成果）开题报告
 
-| 栏目 | 内容 |
-|---|---|
-| **论文题目** | **遥测与调控业务约束下的分布式光伏通信异常检测** |
-| **研究方向** | 异常检测 / 电力信息物理系统异常检测 |
-| **题目来源** | `[ ] 06 国家自然科学基金项目`　`[ ] 14 企事业单位委托横向项目`　`[ ] 16 学校自选项目`　*(按实际勾选)* |
-| **题目类型** | `☑ 应用研究`　`[ ] 工程技术`　`[ ] 理论研究`　`[ ] 交叉学科研究`　*(按实际勾选)* |
+<table>
+  <tr><th>论文题目</th><td colspan="5"><strong>遥测与调控业务约束下的分布式光伏通信异常检测</strong></td></tr>
+  <tr><th>研究方向</th><td colspan="5">异常检测</td></tr>
+  <tr>
+    <th>题目来源<br>（请在相应类型内打√）</th>
+    <td colspan="4">□ 04 国家社科规划、基金项目<br>□ 05 教育部人文、社会科学研究项目<br>□ 06 国家自然科学基金项目<br>□ 09 省（自治区、直辖市）项目<br>□ 14 企事业单位委托横向项目<br>□ 16 学校自选项目<br>□ 99 其他</td>
+    <td>备注</td>
+  </tr>
+  <tr><th rowspan="2">题目类型</th><td>工程技术</td><td>应用研究</td><td>理论研究</td><td>交叉学科研究</td><td rowspan="2">其它题目类型</td></tr>
+  <tr><td>□</td><td>□</td><td>□</td><td>□</td></tr>
+</table>
 
----
+**开题报告内容**
 
 ## 课题摘要
 
-随着高比例分布式光伏持续接入配电网，配电主站依托工业远动通信链路对分散光伏站点实施实时遥测监控与有功功率调控。在本研究面向的分布式光伏配电主站接入场景中，终端广泛采用 **IEC 60870-5-104（IEC 104）** 协议，同时支持定时周期上报、功率越死区主动上报与总召唤响应三类上送方式；由于主站在未收到新报文时默认保留上一次有效测量值，连续相同的功率读数既可能反映出力平稳且按期刷新，也可能掩盖测点停报后的旧值滞留。与此同时，通信链路退化与业务失效并不同步：轻微网络时延在业务容忍期限内未必引发违约，而链路在线时仍可能发生遥测停报、调控反馈缺失或维护后业务未恢复等静默异常，且连接重建并不等同于各项业务已实际恢复。传统基于固定滑窗计数与静态阈值的流量检测方法难以准确应对上述复杂情形。
+分布式光伏配电主站通过 IEC 60870-5-104（IEC 104）接收周期、越死区主动上报和总召唤响应。主站在未收到新报文时保持前值，同值按期刷新与停报后的旧值滞留容易混淆。通信时延增加可能仍在业务期限内，连接在线或重建后也可能出现遥测停报、调控反馈缺失与业务尚未恢复。仅凭流量变化或连接状态难以区分这些情况。
 
-针对上述问题，本课题以遥测更新、命令确认、执行反馈与维护恢复四类业务期限为约束，围绕两个核心方向展开研究。在不规则多源遥测观测表征与缺报检测方面，并行记录测点最近一次有效更新时间与当前会话周期上报节律，在线推断周期上报轮次，结合同轮其他已到测点信息与主站观测到的网络传输状态构建条件剩余等待概率模型，以区分轮内正常等待、整批迟到与单点缺报，并考察邻站有效数据对目标站停更检测的辅助作用与适用边界。在业务约束下的通信状态估计与恢复判定方面，针对四类业务分别建立含右删失的条件生存模型以刻画正常响应等待规律，将期限前的延迟评估与到期后的确定性业务违约判定分轨处理；结合业务适用标记与观测有效标记构建隐半马尔可夫站点状态在线估计模型，并依据逐项业务恢复证据与非对称恢复代价实现稳健的告警解除。
+本课题研究两个问题。针对不规则多源遥测，分别表征测点有效更新与会话周期节律，仅在主站证据支持时关联原周期轮次。结合有效的同轮参考测点和网络观测估计正常条件下的剩余等待概率。目标测点在约定跨度后仍未到达，且正常情况下继续未到的概率较低时，形成缺报证据。邻站新鲜数据用于辅助判断目标站停更。针对遥测与调控业务，建立含右删失的响应时间模型，并以显式持续时间的隐半马尔可夫模型估计站点状态。到期硬违约由确定性业务规则判定，告警解除依据逐项业务证据，并在规则允许选择的过渡时段考虑过早解除、滞后和重复告警的代价。
 
-本课题依托真实 TCP/IEC 104 协议栈与光伏物理—配网潮流联合仿真平台，构建面向三站异构场景与六类典型故障机制的长时数据集，在严格遵守主站单端在线因果观测原则的前提下开展方法建模与系统验证。研究成果有望丰富不规则工业协议时序建模、带业务约束的概率状态估计及序贯恢复决策方法，为分布式光伏配电主站的在线通信监测、静默故障辨识与告警降噪提供可复现的技术路径。
+本课题依托真实 TCP/IEC 104 协议栈及光伏物理—配网潮流联合仿真平台，构建覆盖三个异构站点、六类通信故障及正常业务对照的长时数据基础。在线方法使用主站单端因果观测，研究目标是识别隐性停报、估计通信退化的持续状态，并明确业务恢复的判定条件。
 
 ---
 
@@ -40,7 +52,7 @@
 
 然而，在分布式光伏配电主站在线监测场景中，通信异常检测面临两类紧密交织的难题。一方面，主站侧遥测观测具有多机制混合上报与前值保持特征：不同站点的周期遥测间隔存在异构性（如 2 s、5 s、10 s），光伏出力随云影过境或工况切换越过死区时又会触发主动上报，再叠加总召唤响应；由于主站遥测表默认保持前值，连续相同的功率读数既可能是现场出力平稳并按期刷新，也可能是测点已停止上报、主站仍滞留过期旧值。课题组前期在非计划通信中断开发样例中的分析表明，业务违约期间有功功率读数并未出现空值，全部违约样本均保留了过期旧值，且部分接收超限记录实际上处于合法的授权维护期或维护后恢复宽限期，单靠空值检查或滑窗报文计数难以辨识隐性停报与合法豁免。
 
-另一方面，通信链路状态与业务实际状态并不等价。轻度网络时延或偶发重传若落在业务期限内，并不会导致监控或调控失效，一刀切告警容易引发运维告警疲劳；相反，即便 TCP 连接与协议保活维持正常，应用层仍可能发生遥测静默停报、调控命令获肯定确认却缺失执行反馈，或维护结束后业务迟迟未恢复等静默故障。课题组前期 V0.5.1 规则基线实验发现：在主站证据齐备的有限测试事件（对应三个时间尺度仅 4、4、1 个可评估事件）上，完整在线业务规则的点级 F1 已达 1.0000；而随机森林在剔除 9 项派生规则代理特征后，F1 由 0.9908 骤降至 0.7173。这一事实揭示了明确的研究边界：对于证据齐备、到期即可唯一判定的硬业务违约，应保留确定性规则直接判定；真正需要概率统计建模的，是规则难以充分刻画的观测到达歧义、未违约通信退化程度、多业务交织下的持续异常状态以及证据不足过渡时段的恢复判定。
+另一方面，通信链路状态与业务实际状态并不等价。轻度网络时延或偶发重传若落在业务期限内，并不会导致监控或调控失效，一刀切告警容易引发运维告警疲劳；相反，即便 TCP 连接与协议保活维持正常，应用层仍可能发生遥测静默停报、调控命令获肯定确认却缺失执行反馈，或维护结束后业务迟迟未恢复等静默故障。课题组前期 V0.5.1 规则基线实验发现：在主站证据齐备的有限测试事件（对应三个时间尺度仅 4、4、1 个可评估事件）上，完整在线业务规则的点级 F1 已达 1.0000；在其中一个时间尺度（W30），随机森林剔除 9 项规则代理特征后，点级 F1 由 0.9908 降至 0.7173 [29]。这一事实揭示了明确的研究边界：对于证据齐备、到期即可唯一判定的硬业务违约，应保留确定性规则直接判定；真正需要概率统计建模的，是规则难以充分刻画的观测到达歧义、未违约通信退化程度、多业务交织下的持续异常状态以及证据不足过渡时段的恢复判定。
 
 因此，本课题以遥测与调控业务期限为约束，面向主站单端在线因果观测场景，系统研究不规则多源遥测观测表征与缺报检测（SP1）及业务约束下的通信状态估计与恢复判定（SP2）。从理论与计算机方法价值看，本研究将单阶段流量异常分类解耦为观测到达过程建模与受业务硬约束的概率状态估计两个清晰问题，推动不规则时间序列编码、条件生存分析、隐半马尔可夫在线状态推断与代价敏感告警决策的方法融合；从电力信息物理系统应用价值看，本研究构建可追溯的电力—通信闭环联合仿真数据基础，输出指向明确受影响业务项、异常持续状态与恢复证据的可解释结果，对提升分布式光伏主站在线监测准确性与降低误告警具有实际意义。
 
@@ -56,7 +68,7 @@
 
 在异步不规则时间序列与连续时间事件缺席建模方面，相关方法已形成多个代表范式。文献[5]提出 GRU-D 模型，联合缺失掩码、观测时间间隔与可学习衰减机制刻画缺失模式携带的信息；文献[6]提出多时间注意力网络 mTAN，借助连续时间嵌入将不规则采样序列映射到统一表示空间；文献[3]在连续时间事件异常检测中引入上下文点过程与贝叶斯假设检验，专门用于识别事件的意外缺席与意外出现。在电力系统多速率异步量测融合与光伏空间关联方向，文献[7]提出 CT-Align 框架，通过衰减核、时间嵌入与可用性门控融合异步多速率电力量测；文献[8]在含光伏电力系统短时频率预测中显式引入因果前值保持、报文有效性与观测年龄编码；文献[9]利用光伏站对晴空指数的互相关时滞开展了短时点对点功率预测实证。
 
-然而，面向 IEC 104 定时周期上报、越死区主动上报与总召唤响应交织的分布式光伏遥测场景，现有方法仍存在明显局限：常规观测年龄编码与周期检测未区分“最近一次有效更新时间”与“当前通信会话的周期上报时间”对不同报文类型的响应差异，主动上报紧邻周期时刻时易掩盖周期漏报；IEC 104 报文不携带显式轮次编号，且常规周期批次中 `1001`（有功功率）通常先于 `1002/1003/2001` 等测点发送，现有上下文点过程与多流相关方法较少结合周期上报轮次推断、同轮参考测点历史与主站网络状态联合区分整批迟到与单点缺报；在邻站自身也可能数据陈旧且存在区域云影传播时差的条件下，现有多站融合方法对邻站辅助信息的适用边界与负增益条件缺乏系统界定。
+然而，面向 IEC 104 定时周期上报、越死区主动上报与总召唤响应交织的分布式光伏遥测场景，现有方法仍存在明显局限：常规观测年龄编码与周期检测未区分“最近一次有效更新时间”与“当前通信会话的周期上报时间”对不同报文类型的响应差异，主动上报紧邻周期时刻时易掩盖周期漏报；本场景的 IEC 104 周期报文未携带可直接关联应用层批次的轮次标识，且常规周期批次中 `1001`（有功功率）通常先于 `1002/1003/2001` 等测点发送，现有上下文点过程与多流相关方法较少结合周期上报轮次推断、同轮参考测点历史与主站网络状态联合区分整批迟到与单点缺报；在邻站自身也可能数据陈旧且存在区域云影传播时差的条件下，现有多站融合方法对邻站辅助信息的适用边界与负增益条件缺乏系统界定。
 
 ### 2.2 通信响应延迟评估、状态估计与告警恢复决策研究现状
 
@@ -68,7 +80,7 @@
 
 ### 2.3 公开 IEC 104 数据集与电力—通信联合仿真基准研究现状
 
-在电力信息物理公开数据与联合仿真平台方面，文献[24]发布的 Sherlock 数据集依托 Wattson 联合仿真平台构建了三个网络场景，提供多位置 IEC 104 抓包、设备日志、物理真值与 IOA 映射，并标注了网络攻击、攻击后恢复、良性事件与正常运行；文献[25]发布的 SANDI-2024 数据集提供 IEC 104 与 IEC 61850 报文，其中部分无攻击抓包源自真实变电站；文献[26]发布的 Data4Cyber 面向含光伏与储能的配电管理系统，包含 1 Hz 同步过程量、通信记录与多阶段攻击标注；文献[27]构建了 IEC 104 监控操作与电力系统响应联合仿真平台，按统一时间基准对齐通信与物理特征，开展信息物理一致性异常检测与边缘推理评估。
+在电力信息物理公开数据与联合仿真平台方面，文献[24]发布的 Sherlock 数据集依托 Wattson 联合仿真平台构建了三个网络场景，提供多位置 IEC 104 抓包、设备日志、物理真值，并标注了网络攻击、攻击后恢复、良性事件与正常运行；文献[25]发布的 SANDI-2024 数据集提供 IEC 104 与 IEC 61850 报文，其中部分无攻击抓包源自真实变电站；文献[26]发布的 Data4Cyber 面向含光伏与储能的配电管理系统，包含 1 Hz 同步过程量、通信记录与多阶段攻击标注；文献[27]构建了 IEC 104 监控操作与电力系统响应联合仿真平台，按统一时间基准对齐通信与物理特征，开展信息物理一致性异常检测与边缘推理评估。
 
 上述基准已覆盖联合仿真、多域对齐、良性事件与攻击后恢复，但仍以网络入侵与攻击分类为主要评测目标，尚未提供面向分布式光伏遥测与有功调控的同一通信退化机制下“实际违约与实际未违约”业务对照、四类业务要求的独立完成证据链，以及主站在线可判定时刻、观察结束时尚未确认恢复的右删失记录与被后续事务替代记录的精细标注。
 
@@ -94,33 +106,69 @@
 
 ### 参考文献
 
-[1] Lin C Y, Nadjm-Tehrani S. Timing patterns and correlations in spontaneous SCADA traffic for anomaly detection[C]//RAID. 2019.  
-[2] Lin C Y, Nadjm-Tehrani S. Protocol study and anomaly detection for server-driven traffic in SCADA networks[J]. International Journal of Critical Infrastructure Protection, 2023: 100612. DOI: 10.1016/j.ijcip.2023.100612.  
-[3] Liu S, Hauskrecht M. Event outlier detection in continuous time[C]//International Conference on Machine Learning (ICML). PMLR, 2021.  
-[4] 马力, 王丹, 计士禹, 等. 基于无监督自适应机制的电力工控流量异常检测方法[J]. 山东电力技术, 2025(6). DOI: 10.20097/j.cnki.issn1007-9904.2025.06.006.  
-[5] Che Z, Purushotham S, Cho K, et al. Recurrent neural networks for multivariate time series with missing values[J]. Scientific Reports, 2018. DOI: 10.1038/s41598-018-24271-9.  
-[6] Shukla S N, Marlin B M. Multi-time attention networks for irregularly sampled time series[C]//International Conference on Learning Representations (ICLR). 2021.  
-[7] Li S, et al. Continuous-time alignment and availability-gated fusion of asynchronous multi-rate power system measurements[J]. Electronics, 2026, 15(19): 4401. DOI: 10.3390/electronics15194401.  
-[8] Yang M, et al. Observation-age-aware short-term frequency prediction in PV-integrated power systems under measurement loss[J]. Energies, 2026, 19(23): 5878. DOI: 10.3390/en19235878.  
-[9] Elsinga B, van Sark W G J H M. Short-term peer-to-peer solar forecasting in a network of photovoltaic systems[J]. Applied Energy, 2017. DOI: 10.1016/j.apenergy.2017.09.115.  
-[10] Hayashibara N, Defago X, Yared R, et al. The φ accrual failure detector[C]//IEEE Symposium on Reliable Distributed Systems (SRDS). 2004. DOI: 10.1109/RELDIS.2004.1353004.  
-[11] Zhu K, Chenine M, Nordstrom L, et al. Design requirements of wide-area damping systems—Using empirical data from a utility IP network[J]. IEEE Transactions on Smart Grid, 2014. DOI: 10.1109/TSG.2013.2290493.  
-[12] Komosny D. General Internet service assessment by latency including partial measurements[J]. PeerJ Computer Science, 2022. DOI: 10.7717/peerj-cs.1072.  
-[13] Mostafavi S S, Dán G, Gross J. Data-driven end-to-end delay violation probability prediction with extreme value mixture models[C]//ACM/IEEE Symposium on Edge Computing (SEC). 2021. DOI: 10.1145/3453142.3493506.  
-[14] Mostafavi S, Sharma G P, Gross J. Data-driven latency probability prediction for wireless networks: Focusing on tail probabilities[C]//IEEE Global Communications Conference (GLOBECOM). 2023. DOI: 10.1109/GLOBECOM54140.2023.10437281.  
-[15] 王希, 任惠, 王威, 等. URLLC 场景下信道可靠连通度预测[J]. 系统工程与电子技术, 2024(5). DOI: 10.12305/j.issn.1001-506X.2024.05.34.  
-[16] 马力, 王丹, 计士禹, 等. 基于马尔可夫链的电力工控边界流量遥控行为异常检测模型[J]. 电力系统自动化, 2026. DOI: 10.7500/AEPS20241209006.  
-[17] Yu S Z, Kobayashi H. A hidden semi-Markov model with missing data and multiple observation sequences for mobility tracking[J]. Signal Processing, 2003. DOI: 10.1016/S0165-1684(02)00378-X.  
-[18] Agudelo-España D, Gomez-Gonzalez S, Bauer S, et al. Bayesian online prediction of change points[C]//Conference on Uncertainty in Artificial Intelligence (UAI). PMLR, 2020.  
-[19] Adnan N A, Izadi I, Chen T. On expected detection delays for alarm systems with deadbands and delay-timers[J]. Journal of Process Control, 2011. DOI: 10.1016/j.jprocont.2011.06.019.  
-[20] Aslansefat K, Gogani M B, Kabir S, et al. Performance evaluation and design for variable threshold alarm systems through semi-Markov process[J]. ISA Transactions, 2020. DOI: 10.1016/j.isatra.2019.08.015.  
-[21] Dong H, Zhang S. Design of generalized delay timers based on alarm trigger and clearance rates[J]. Process Safety and Environmental Protection, 2026: 108944. DOI: 10.1016/j.psep.2026.108944.  
-[22] Fahrenkrog-Petersen S A, et al. Fire now, fire later: alarm-based systems for prescriptive process monitoring[J]. Knowledge and Information Systems, 2022. DOI: 10.1007/s10115-021-01633-w.  
-[23] 刘文霞, 张书宁, 张艺伟, 等. 计及系统运行状态转换的含风电电力通信耦合网络连锁故障建模[J]. 中国电机工程学报, 2025. DOI: 10.13334/j.0258-8013.pcsee.231209.  
-[24] Wagner E, Bader L, Wolsing K, et al. Sherlock: A dataset for process-aware intrusion detection research on power grid networks[C/OL]. ACM CODASPY, 2025 (Zenodo v3, 2026). DOI: 10.5281/zenodo.18467070.  
-[25] Gutierrez Mlot E D, Saldana J, Rodríguez R J, et al. Dataset to train intrusion detection systems based on machine learning models for electrical substations (SANDI-2024)[DS/OL]. Zenodo, 2024. DOI: 10.5281/zenodo.14096593.  
-[26] Sen Ö, et al. Data4Cyber: A labeled cyber-physical dataset for distribution-grid management systems under representative OT attacks[DS/OL]. Zenodo, 2026. DOI: 10.5281/zenodo.19965384.  
-[27] Behdadnia T, Savarro D, Terruggia R, et al. Edge-ready anomaly detection using cyber–physical consistency assessment in power systems: A co-simulation-based approach[J]. International Journal of Critical Infrastructure Protection, 2026: 100911. DOI: 10.1016/j.ijcip.2026.100911.
+[1] Lin C Y, Nadjm-Tehrani S. Timing patterns and correlations in spontaneous SCADA traffic for anomaly detection[C]//RAID. 2019.
+
+[2] Lin C Y, Nadjm-Tehrani S. Protocol study and anomaly detection for server-driven traffic in SCADA networks[J]. International Journal of Critical Infrastructure Protection, 2023: 100612. DOI: 10.1016/j.ijcip.2023.100612.
+
+[3] Liu S, Hauskrecht M. Event outlier detection in continuous time[C]//International Conference on Machine Learning (ICML). PMLR, 2021.
+
+[4] 马力, 王丹, 计士禹, 等. 基于无监督自适应机制的电力工控流量异常检测方法[J]. 山东电力技术, 2025(6). DOI: 10.20097/j.cnki.issn1007-9904.2025.06.006.
+
+[5] Che Z, Purushotham S, Cho K, et al. Recurrent neural networks for multivariate time series with missing values[J]. Scientific Reports, 2018. DOI: 10.1038/s41598-018-24271-9.
+
+[6] Shukla S N, Marlin B M. Multi-time attention networks for irregularly sampled time series[C]//International Conference on Learning Representations (ICLR). 2021.
+
+[7] Li S, et al. Continuous-time alignment and availability-gated fusion of asynchronous multi-rate power system measurements[J]. Electronics, 2026, 15(19): 4401. DOI: 10.3390/electronics15194401.
+
+[8] Yang M, et al. Observation-age-aware short-term frequency prediction in PV-integrated power systems under measurement loss[J]. Energies, 2026, 19(23): 5878. DOI: 10.3390/en19235878.
+
+[9] Elsinga B, van Sark W G J H M. Short-term peer-to-peer solar forecasting in a network of photovoltaic systems[J]. Applied Energy, 2017. DOI: 10.1016/j.apenergy.2017.09.115.
+
+[10] Hayashibara N, Defago X, Yared R, et al. The φ accrual failure detector[C]//IEEE Symposium on Reliable Distributed Systems (SRDS). 2004. DOI: 10.1109/RELDIS.2004.1353004.
+
+[11] Zhu K, Chenine M, Nordstrom L, et al. Design requirements of wide-area damping systems—Using empirical data from a utility IP network[J]. IEEE Transactions on Smart Grid, 2014. DOI: 10.1109/TSG.2013.2290493.
+
+[12] Komosny D. General Internet service assessment by latency including partial measurements[J]. PeerJ Computer Science, 2022. DOI: 10.7717/peerj-cs.1072.
+
+[13] Mostafavi S S, Dán G, Gross J. Data-driven end-to-end delay violation probability prediction with extreme value mixture models[C]//ACM/IEEE Symposium on Edge Computing (SEC). 2021. DOI: 10.1145/3453142.3493506.
+
+[14] Mostafavi S, Sharma G P, Gross J. Data-driven latency probability prediction for wireless networks: Focusing on tail probabilities[C]//IEEE Global Communications Conference (GLOBECOM). 2023. DOI: 10.1109/GLOBECOM54140.2023.10437281.
+
+[15] 王希, 任惠, 王威, 等. URLLC 场景下信道可靠连通度预测[J]. 系统工程与电子技术, 2024(5). DOI: 10.12305/j.issn.1001-506X.2024.05.34.
+
+[16] 马力, 王丹, 计士禹, 等. 基于马尔可夫链的电力工控边界流量遥控行为异常检测模型[J]. 电力系统自动化, 2026, 50(3): 198–207. DOI: 10.7500/AEPS20241209006.
+
+[17] Yu S Z, Kobayashi H. A hidden semi-Markov model with missing data and multiple observation sequences for mobility tracking[J]. Signal Processing, 2003, 83(2): 235–250. DOI: 10.1016/S0165-1684(02)00378-X.
+
+[18] Agudelo-España D, Gomez-Gonzalez S, Bauer S, et al. Bayesian online prediction of change points[C]//Conference on Uncertainty in Artificial Intelligence (UAI). PMLR, 2020.
+
+[19] Adnan N A, Izadi I, Chen T. On expected detection delays for alarm systems with deadbands and delay-timers[J]. Journal of Process Control, 2011. DOI: 10.1016/j.jprocont.2011.06.019.
+
+[20] Aslansefat K, Gogani M B, Kabir S, et al. Performance evaluation and design for variable threshold alarm systems through semi-Markov process[J]. ISA Transactions, 2020. DOI: 10.1016/j.isatra.2019.08.015.
+
+[21] Dong H, Zhang S. Design of generalized delay timers based on alarm trigger and clearance rates[J]. Process Safety and Environmental Protection, 2026: 108944. DOI: 10.1016/j.psep.2026.108944.
+
+[22] Fahrenkrog-Petersen S A, et al. Fire now, fire later: alarm-based systems for prescriptive process monitoring[J]. Knowledge and Information Systems, 2022. DOI: 10.1007/s10115-021-01633-w.
+
+[23] 刘文霞, 张书宁, 张艺伟, 等. 计及系统运行状态转换的含风电电力通信耦合网络连锁故障建模[J]. 中国电机工程学报, 2025. DOI: 10.13334/j.0258-8013.pcsee.231209.
+
+[24] Wagner E, Bader L, Wolsing K, et al. Sherlock: A dataset for process-aware intrusion detection research on power grid networks[C/OL]. ACM CODASPY, 2025 (Zenodo v3, 2026). DOI: 10.5281/zenodo.18467070.
+
+[25] Gutierrez Mlot E D, Saldana J, Rodríguez R J, et al. Dataset to train intrusion detection systems based on machine learning models for electrical substations (SANDI-2024)[DS/OL]. Zenodo, 2024. DOI: 10.5281/zenodo.14096593.
+
+[26] Sen Ö, et al. Data4Cyber: A labeled cyber-physical dataset for distribution-grid management systems under representative OT attacks[DS/OL]. Zenodo, 2026. DOI: 10.5281/zenodo.19965384.
+
+[27] Behdadnia T, Savarro D, Terruggia R, et al. Edge-ready anomaly detection using cyber–physical consistency assessment in power systems: A co-simulation-based approach[J]. International Journal of Critical Infrastructure Protection, 2026, 55: 100911. DOI: 10.1016/j.ijcip.2026.100911.
+
+[28] PVComm 项目组. V0.4c A02 三站单向时延开发验收报告[EB/OL]. 2026-11-26. [版本记录](https://github.com/lxxkimwoaini/pvcomm-sim/blob/a3ca9d77d60b09f56626019a091c359643881ce1/docs/reports/2026-11-26-v04c-a02-acceptance.md).
+
+[29] PVComm 项目组. V0.5.1 数据集质量修正验收[EB/OL]. 2026-11-27. [版本记录](https://github.com/lxxkimwoaini/pvcomm-sim/blob/a3ca9d77d60b09f56626019a091c359643881ce1/docs/reports/2026-11-27-v051-quality.md).
+
+[30] Coemans M, Verbeke G, Döhler B, et al. Bias by censoring for competing events in survival analysis[J]. BMJ, 2022, 378: e071349. DOI: 10.1136/bmj-2022-071349.
+
+[31] Yu S Z. Hidden semi-Markov models[J]. Artificial Intelligence, 2010, 174(2): 215–243. DOI: 10.1016/j.artint.2009.11.011.
+
+[32] PVComm 项目组. 联合仿真平台版本说明[EB/OL]. [版本记录](https://github.com/lxxkimwoaini/pvcomm-sim/blob/a3ca9d77d60b09f56626019a091c359643881ce1/README.md).
 
 ---
 
@@ -128,210 +176,209 @@
 
 ### 3.1 研究内容
 
-围绕分布式光伏配电主站在线通信异常检测面临的观测歧义与业务状态异步错位问题，本课题构建由联合仿真数据基础、不规则多源遥测观测表征及业务约束通信状态估计与恢复判定组成的三层次研究内容，整体逻辑关系如图 1 所示。
+本课题拟构建分布式光伏电力—通信联合仿真数据基础，进而研究主站遥测观测表征与异常检测（SP1），以及遥测与调控业务约束下的通信状态估计与恢复判定（SP2）。三部分的关系如图 1 所示。
 
-**（1）分布式光伏电力—通信联合仿真平台与异常检测数据集构建（对应学位论文第三章，共同基础）。**
-针对公开工控数据集以网络入侵分类为主、缺乏遥测与有功调控业务后果核验的问题，依托真实 TCP/IEC 104 协议栈与光伏物理—配网潮流联合仿真平台，构建包含三个异构光伏站点（PV01、PV02、PV03，周期分别为 2 s、5 s、10 s）和六类典型通信故障机制（A01 非计划通信中断、A02 传输时延增加、A04 遥测缺失、A05 响应迟滞、A06 调控反馈缺失、A08 维护后恢复失败）的长时数据集（主数据集 A 为 7 组独立 24 h 运行数据，独立数据集 B 为连续 168 h 运行数据）。系统配套正常合法调控/维护对照与未违约退化对照，建立主站可观测证据与四类业务实际状态及恢复过程之间的分层关联标注，为后续方法研究提供严格遵守主站单端因果约束的公共评测基础。
+**（1）分布式光伏电力—通信联合仿真平台与数据集构建（对应学位论文第三章）。** 依托真实 TCP/IEC 104 协议栈和光伏物理—配网潮流联合仿真平台，构建三个异构光伏站点 PV01、PV02、PV03，采集周期分别为 2 s、5 s、10 s。覆盖 A01 非计划通信中断、A02 传输时延增加、A04 遥测缺失、A05 响应迟滞、A06 调控反馈缺失、A08 维护后恢复失败六类故障机制。主数据集 A 计划组织为 7 组独立 24 h 数据，独立数据集 B 计划记录连续 168 h 运行。结合正常调控、授权维护和未违约退化场景，关联故障作用、主站可观测证据、业务违约和恢复状态，为两个科学问题提供统一的数据基础。
 
-**（2）面向不规则多源遥测数据的主站观测表征与异常检测方法（对应学位论文第四章，科学问题一）。**
-本部分重点解决主站单端观测下混合上报与前值保持引发的测点更新歧义与缺报检测问题，以**融合网络状态与测点关联信息的遥测缺报检测**为核心方法，配套两项支撑与辅助研究：
-- **遥测更新时间与周期上报信息的联合表征（支撑方法）**：分别记录测点最近一次有效更新时间与当前会话周期上报节律，结合报文传送原因与数据品质联合编码，区分出力平稳按期刷新、主动上报掩盖周期漏报与停报滞留旧值。
-- **融合网络状态与测点关联信息的遥测缺报检测（核心方法）**：针对 IEC 104 无显式轮次编号且常规周期批次中 `1001`（有功功率）通常先于其他测点发送的特点，在线推断周期上报轮次，融合同轮已到参考测点历史与主站网络传输状态估计目标测点继续延迟未到的条件概率，区分轮内正常等待、整批迟到与单点选择性缺报。
-- **邻站有效数据的辅助作用与适用边界（辅助研究）**：鉴于本场景仅包含三个异构站点，不构建大规模多站深度网络，而是在目标站停止更新条件下对邻站归一化功率变化按数据新鲜度加权，分析邻站观测在不同新鲜度与出力波动下的辅助增益边界。
+**（2）面向不规则多源遥测数据的主站观测表征与异常检测（对应学位论文第四章）。** 研究最近有效更新与会话周期节律的联合表征，区分同值刷新、周期缺报和旧值滞留。对可辨识轮次，结合已到达的同轮参考测点和网络状态，估计正常条件下继续未到的概率。正常到达预期较强且目标实际仍未到时形成缺报证据。轮次含混时保留不确定性，并研究不同新鲜度的邻站数据能否辅助判断目标站停更。
 
-**（3）遥测与调控业务约束下的通信异常检测与恢复判定方法（对应学位论文第五章，科学问题二）。**
-本部分在保留确定性规则判定已知硬业务违约的前提下，重点解决退化程度刻画、多业务共享状态估计与证据不足时段恢复判定问题，以**业务约束下的站点通信状态估计**为核心方法，配套响应时间支撑建模与恢复决策延伸研究：
-- **多类业务响应时间建模（支撑方法）**：针对遥测更新、命令确认、执行反馈与维护恢复四类业务分别统计正常交互等待时间，采用含右删失的条件生存模型量化期限前的响应延迟程度，并与到期后的确定性业务违约判定分轨输出，避免将未违约轻度抖动误判为业务失效。
-- **业务约束下的站点通信状态估计（核心方法）**：引入业务适用标记与观测有效标记，构建受确定性硬业务约束的站点级隐半马尔可夫在线前向递推模型，在报文到达与业务期限到期两类事件时刻联合估计站点异常状态及持续时间，解决持续遥测与离散调控的时间尺度差异以及共享测点 `1001` 重复计权问题。
-- **基于业务恢复证据的告警解除（辅助延伸）**：按站点逐项核验尚未证实恢复的业务要求，尚有未恢复硬违约时严禁提前清除告警；针对主站证据尚不充分的过渡时段，结合站点状态后验与非对称恢复代价确定告警解除时机，并依据实际可决策时段占比控制研究深度。
-
-```mermaid
-flowchart LR
-    subgraph SP["拟解决的关键科学问题"]
-        SP1["科学问题一（SP1）\n不规则多源遥测观测表征与异常检测\n混合上报与前值保持下如何区分\n有效更新、正常静默、整批迟到与单点缺报？"]
-        SP2["科学问题二（SP2）\n业务约束下的状态估计与恢复判定\n如何区分通信退化与实际业务违约、\n估计异常持续状态并确认业务恢复？"]
-    end
-
-    subgraph RC["主要研究内容"]
-        RC0["研究内容一（第三章 · 公共基础）\n电力—通信联合仿真平台与数据集构建\n三站异构 · 六类故障 · 正常与未违约对照"]
-        RC1["研究内容二（第四章 · SP1）\n面向不规则多源遥测的观测表征与缺报检测\n双时间联合表征 → 融合网络与测点关联缺报检测 → 邻站边界分析"]
-        RC2["研究内容三（第五章 · SP2）\n业务约束下的通信状态估计与恢复判定\n多业务响应时间建模 → 站点隐状态在线估计 → 业务恢复告警解除"]
-    end
-
-    subgraph Goal["研究目标"]
-        G1["目标一\n构建因果可追溯的\n分层业务证据数据基础"]
-        G2["目标二\n提升主站单点缺报识别能力\n并明确邻站信息适用边界"]
-        G3["目标三\n实现多业务状态持续估计\n与稳健的业务恢复判定"]
-    end
-
-    RC0 -.-> RC1
-    RC0 -.-> RC2
-    SP1 --> RC1 --> G2
-    SP2 --> RC2 --> G3
-    RC0 --> G1
-```
-
-*图 1 本课题关键科学问题、研究内容与研究目标的映射关系*
-
----
-
-### 3.2 拟解决的关键问题
-
-（1）**不规则、多源遥测观测条件下的主站观测表征与异常检测问题（SP1）**：在采用 IEC 104 协议的分布式光伏主站在线监测中，各站点周期上报间隔不同，功率变化越过死区时又会触发主动上报，且主站遥测表默认保持前值、无法直接观测现场物理真值。如何在混合上报、前值保持和不规则观测条件下，结合传送原因、到达时刻、同轮测点关联与主站网络传输状态，准确区分有效更新、正常静默、整批迟到与单点缺报，并明确邻站有效数据的辅助条件？
-
-（2）**遥测与调控业务约束下的通信异常状态估计与恢复判定问题（SP2）**：在实际运行中，网络时延波动在业务期限内未必引发业务失效，链路保持在线时也可能出现遥测停报、调控反馈缺失或维护后业务未恢复；同时，四类业务要求时间尺度差异显著，连接恢复与单点刷新对不同业务的恢复证明力各不相同。如何利用遥测、调控与维护业务约束及主站可观测证据，区分通信退化与实际业务违约，在线估计站点异常状态及其持续时间，并依据逐项恢复证据实现稳健的恢复判定？
-
----
-
-### 3.3 拟采取的研究方案
-
-#### （1）分布式光伏电力—通信联合仿真平台与数据集构建方案
-
-本课题构建面向分布式光伏遥测与有功调控的电力—通信闭环联合仿真环境，形成可复现、因果边界清晰的数据基础：
-
-1. **真实协议与物理—潮流闭环仿真**：平台采用真实的 TCP/IEC 60870-5-104 协议栈，耦合历史气象与移动合成云场驱动的光伏出力模型以及配电网潮流计算，在隔离网络环境中构造三座异构分布式光伏站点（PV01、PV02、PV03，周期采集间隔分别为 2 s、5 s、10 s），还原多站点异步周期上报、越死区主动上报、总召唤响应以及有功限发、解除限发和计划维护等完整业务交互流程。
-2. **六类故障机制与双轨对照设计**：在正常业务模板上动态注入并真实恢复六类跨层通信异常，包括非计划通信中断（A01）、传输时延增加（A02）、遥测缺失（A04）、命令响应迟滞（A05）、调控反馈缺失（A06）与维护后恢复失败（A08）。为避免将所有链路波动简单等同于业务故障，在相同运行背景下同步设置合法正常调控/维护对照，以及机制生效但未突破业务期限的低强度未违约退化对照。
-3. **分层证据关联与主站因果观测原则**：离线层面建立“故障注入—网络传输影响—主站可观测异常—四类业务实际状态（遥测更新、命令确认、执行反馈与维护恢复）—业务恢复状态（含观察截尾与后续事务替代记录）”的完整证据链；在线层面严格执行主站单端因果观测约束，任意评价时刻 $t$ 仅允许读取此前到达主站并完成协议重组的本地抓包、协议记录、遥测读数与已知业务上下文，严禁将终端侧抓包、现场物理真值、故障注入计划与未来响应作为在线输入。数据集组织为主数据集 A（7 组独立 24 h 数据，支持独立日级划分）与独立数据集 B（连续 168 h 不复位数据，用于跨昼夜长时稳定性检验）。
-
-#### （2）面向不规则多源遥测数据的主站观测表征与缺报检测方案
-
-为准确表达主站端不规则报文流背后的真实更新状态并识别单点选择性缺报，本方案由双时间联合表征、周期轮次推断与条件剩余等待概率检测、以及邻站有效性辅助分析三部分组成，结构如图 2 所示。
+**（3）遥测与调控业务约束下的通信异常检测与恢复判定（对应学位论文第五章）。** 针对遥测更新、命令确认、执行反馈和维护恢复，研究含右删失的正常响应时间模型。在业务期限判定基础上，利用有效主站证据估计站点通信状态及其持续时间，并逐项核验业务恢复。对证据尚不足且规则允许选择的告警，研究结合站点后验和非对称代价的解除方法。
 
 ```mermaid
 flowchart TB
-    subgraph Raw["主站因果观测流（available_at < t）"]
-        R1["主站本地网络传输状态（包间隔 · 重传 · 链路活跃度）"]
-        R2["IEC 104 协议交互记录（IOA · COT · 方向 · 到达时刻）"]
-        R3["主站遥测读数与品质（1001/1002/1003/2001 等）"]
-    end
-
-    subgraph T1["遥测更新时间与周期上报联合表征"]
-        C1["最近一次有效更新时间 τ_upd(t)\n（周期 / 主动 / 总召唤共同刷新）"]
-        C2["当前会话周期上报节律 φ_cyc(t)\n（仅由本会话周期 COT 报文更新）"]
-        C3["联合状态向量：读数 + 更新标记 + COT + 品质 + 周期偏差/错过轮数"]
-        C1 --> C3
-        C2 --> C3
-    end
-
-    subgraph T2["融合网络状态与测点关联的遥测缺报检测（核心）"]
-        W1["结合测点轮内偏移在线推断第 r 轮预期到达时刻"]
-        W2["同轮已到参考测点历史 H_-j,r(u)（严格早于 u 到达）"]
-        W3["离散时间条件风险与剩余等待概率 q_i,j,r(u, h)"]
-        W1 --> W3
-        W2 --> W3
-    end
-
-    subgraph T3["邻站有效数据辅助边界分析（辅助）"]
-        N1["邻站容量归一化功率变化率 + 标准归一化新鲜度权重 w_ik(t)"]
-        N2["邻站不可用时平滑退回纯单站模式 · 刻画正负增益边界"]
-        N1 --> N2
-    end
-
-    R2 --> C1
-    R2 --> C2
-    R3 --> C1
-    C3 --> W1
-    R2 --> W2
-    R1 --> W3
-    W3 --> N1
+    Data["联合仿真平台与分层业务标注（第三章）"]
+    SP1["SP1 主站遥测表征与异常检测（第四章）"]
+    SP2["SP2 通信状态估计与恢复判定（第五章）"]
+    Data --> SP1
+    Data --> SP2
+    SP1 -.->|可用遥测证据| SP2
 ```
 
-*图 2 面向不规则多源遥测数据的主站观测表征与缺报检测框架*
+*图 1 本课题的研究内容及其关系*
 
-1. **遥测更新时间与周期上报信息的联合表征**：对站点 $i \in \mathcal{S}=\{\text{PV01},\text{PV02},\text{PV03}\}$ 的目标测点 $j$，记 $\mathcal{A}_{i,j}$ 为主站收到的、符合数据品质要求且已完成协议重组的有效报文可用时刻（`available_at`，包括周期上报、主动上报与总召唤响应）集合。在评价时刻 $t$，严格因果的最近一次有效更新时间与更新年龄定义为：
-   $$t_{i,j}^{\text{upd}}(t) = \max\{a : a < t,\; a \in \mathcal{A}_{i,j}\},\qquad \tau_{i,j}^{\text{upd}}(t) = t - t_{i,j}^{\text{upd}}(t) \tag{1}$$
-   当此前尚无有效记录时，置无历史标记以显式表达年龄未知，不将更新年龄置零。并行地，仅依据当前 TCP/IEC 104 会话内已到达的周期传送原因（Periodic COT）报文时刻与站点标称周期 $T_i^{\text{cyc}}$，并计及同站不同测点在同一周期内的发送先后偏移（以有功测点 `1001` 为周期基准锚点 $j_0$ 且令 $\omega_{i,j_0}=0$，其余常规测点 $j$ 相对锚点的固定发送偏移 $\omega_{i,j}$ 由历史正常周期报文中位时差确定），在线估计当前会话周期基准 $\hat{\phi}_i$ 及测点 $j$ 第 $r$ 轮预期到达时刻 $\hat{t}_{i,j,r}^{\text{cyc}}$：
-   $$\hat{t}_{i,j,r}^{\text{cyc}} = \hat{\phi}_i + r \cdot T_i^{\text{cyc}} + \omega_{i,j},\qquad \Delta_{i,j,r}^{\text{cyc}}(t) = t - \hat{t}_{i,j,r}^{\text{cyc}} \tag{2}$$
-   新会话建立后、首条周期报文到达前将周期相位置为未知；首条周期报文（对应测点 $j$）于时刻 $a_0$ 到达时，令基准轮号 $r_0=0$ 并取会话相对锚点 $\hat{\phi}_i \leftarrow a_0 - \omega_{i,j}$（严格满足 $\hat{t}_{i,j,0}^{\text{cyc}}=a_0$）。后续于时刻 $a$ 到达的周期报文按最近整数倍确定轮号 $r=\operatorname{round}\!\left((a-\hat{\phi}_i-\omega_{i,j})/T_i^{\text{cyc}}\right)$，遇整轮缺失时轮号自然递增；偏差落在半周期内时采用指数平滑更新 $\hat{\phi}_i$ 以跟踪微小节律漂移，主动上报与总召唤刷新式（1）但不更新 $\hat{\phi}_i$，会话重连后重新初始化。由此计算已错过周期轮数 $n_{i,j}^{\text{miss}}(t)=\left\lfloor\max(0,\Delta_{i,j,r}^{\text{cyc}}(t))/T_i^{\text{cyc}}\right\rfloor$，与读数、更新标记、COT、数据品质及两类时间量联合编码，分离“同值按期刷新”“主动上报掩盖周期漏报”与“停报旧值陈旧”。
+### 3.2 拟解决的关键问题
 
-2. **融合网络状态与测点关联信息的遥测缺报检测**：常规周期批次中，`1001`（有功功率）通常先于 `1002/1003/2001` 等常规测点发送（`1006` 归入调控事务不参与常规周期轮发）。为避免仅以其他测点到达为起点而遗漏正常的 `1001` 先到轮次，由式（2）确定第 $r$ 轮预期到达窗口。记 $T_{i,j,r}^{\text{arr}}$ 为站点 $i$ 第 $r$ 轮测点 $j$ 在主站的可用到达时刻。在因果观察时刻 $u$，若 $T_{i,j,r}^{\text{arr}} \le u$，直接记录该轮目标测点已正常到达；仅针对 $T_{i,j,r}^{\text{arr}} > u$（当下仍未到）的轮次，记严格早于 $u$ 到达的同轮参考测点历史为 $H_{-j,r}(u)$，构造因果输入向量 $\mathbf{x}_{i,j,r}(u)=\left[\Delta_{i,j,r}^{\text{cyc}}(u),\;\boldsymbol{\psi}(H_{-j,r}(u)),\;\mathbf{z}_{\mathrm{net}}(u)\right]$，其中 $\boldsymbol{\psi}(H_{-j,r}(u))$ 汇总同轮已到参考测点数量及其相对预期时刻的到达偏差（整轮无参考点到达时置空标记并平滑退回相位—网络分支），$\mathbf{z}_{\mathrm{net}}(u)$ 为主站本地网络传输状态（包间隔、重传与链路活跃度）。采用低参数离散时间条件风险模型，将预测跨度 $h$ 划分为 $L$ 个等长子区间，第 $\ell \in \{1,\dots,L\}$ 步条件到达风险率为 $\lambda_{\boldsymbol{\theta}_{\text{haz}}}(\ell \mid \mathbf{x}_{i,j,r}(u)) = \sigma(\gamma_\ell + \mathbf{w}^\top \mathbf{x}_{i,j,r}(u))$（其中 $\sigma(\cdot)$ 为 Logistic 函数，$\boldsymbol{\theta}_{\text{haz}}=(\{\gamma_\ell\}_{\ell=1}^{L}, \mathbf{w})$ 为模型参数），由此导出目标测点继续等待 $h$ 仍未到达的条件剩余等待概率：
-   $$q_{i,j,r}(u, h) = P\!\left(T_{i,j,r}^{\text{arr}} > u + h \;\middle|\; T_{i,j,r}^{\text{arr}} > u,\, H_{-j,r}(u),\, \mathbf{z}_{\mathrm{net}}(u)\right) = \prod_{\ell=1}^{L}\left(1 - \lambda_{\boldsymbol{\theta}_{\text{haz}}}\!\left(\ell \mid \mathbf{x}_{i,j,r}(u)\right)\right) \tag{3}$$
-   **正常到达过程建模与故障结构性缺报的统计区分**：式（3）中的参数 $\boldsymbol{\theta}_{\text{haz}}$ 仅利用**正常运行周期轮次**估计——正常条件下在观察窗口截止或合法会话断开前尚未到达的记录，满足非信息性截尾假设，可按标准右删失对数似然处理；而 A04 测点注销或 A06 选择性抑制等故障直接阻断报文发送，属于结构性不发生事件，不作为普通独立右删失样本混入正常到达时间参数估计，而是作为偏离正常到达规律的结构性缺报证据加以判别。当同轮其他测点已正常到达且网络状态平稳、但目标测点持续呈现极高的条件剩余等待概率时，即可将其与轮内正常等待及整链拥塞迟到有效区分。
+（1）**不规则、多源遥测观测条件下的主站观测表征与异常检测问题（SP1）。** 周期上报、主动上报和总召唤响应交织，前值保持使读数变化与报文更新脱钩。主站缺少显式批次标识，较长时延还可能使相邻轮次在观测时间上混淆。如何在可辨识条件下关联轮次，在正常到达预期较强且实际未到时辨识局部缺报，并在证据不足时保留歧义，是拟解决的第一个问题。
 
-3. **邻站有效数据的辅助作用与适用边界**：当目标站 $i$ 停止更新时，同区域邻站 $k \in \mathcal{S}\setminus\{i\}$ 的出力变化可提供背景参考。为消除站点异构采样周期的影响，采用邻站最近两次有效更新的容量归一化功率变化率 $\Delta\tilde{p}_k(t)=\frac{P_k(t_k^{\text{upd}})-P_k(t_k^{\text{prev}})}{P_k^{\text{rated}}\cdot\Delta t_k^{\text{upd}}}$（其中 $P_k^{\text{rated}}$ 为站点 $k$ 额定装机容量）。定义邻站有效标记 $\text{valid}_k(t)=1$ 当且仅当邻站 $k$ 具备有效历史、更新年龄未超限且不处于维护期，令未归一化新鲜度衰减因子 $\tilde{w}_{ik}(t)=\mathbb{I}(\text{valid}_k(t))\exp(-\beta_k\,\tau_k^{\text{upd}}(t)/T_k^{\text{cyc}})$（衰减系数 $\beta_k>0$），构造标准归一化权重：
-   $$w_{ik}(t) = \begin{cases} \dfrac{\tilde{w}_{ik}(t)}{\sum_{l \neq i} \tilde{w}_{il}(t)}, & \sum_{l \neq i} \tilde{w}_{il}(t) > 0, \\[6pt] 0, & \sum_{l \neq i} \tilde{w}_{il}(t) = 0 \end{cases} \tag{4}$$
-   由此得到同步邻站背景变化参照 $\mathbf{g}_i(t)=\sum_{k\neq i}w_{ik}(t)\,\Delta\tilde{p}_k(t)$；当所有邻站均过期或不可用时，权重归零并显式置邻站不可用标记，平滑退回纯单站模式。考虑区域云影在站间传播存在时间差，进一步在因果历史范围内考察邻站历史变化对目标站停更判断的辅助作用。鉴于场景仅含三个站点（每站仅有两个邻站），本部分定位于分析邻站数据在不同新鲜度与出力波动下的正负增益边界，不将其夸大为通用大规模多站协同模型。
+（2）**遥测与调控业务约束下的通信异常状态估计与恢复判定问题（SP2）。** 网络时延、业务违约及业务恢复可能发生在不同时间。持续遥测与离散调控事务共享部分报文，业务不适用与观测失效也都会造成证据缺失。如何在确定性业务规则约束下利用异步证据估计站点退化状态及持续时间，并根据逐项业务证据判定恢复，是拟解决的第二个问题。
 
-#### （3）遥测与调控业务约束下的通信状态估计与恢复判定方案
+### 3.3 拟采取的研究方案
 
-本方案明确确定性规则与概率模型的分工边界：对于主站证据齐备、到达规定业务期限即可唯一判定的硬业务违约，仍交由确定性在线规则直接判定；概率建模重点刻画规则难以充分描述的期限前响应退化、多业务交织下的站点持续异常状态，以及主站证据不足过渡时段的告警解除决策，整体机制如图 3 所示。
+#### （1）分布式光伏电力—通信联合仿真平台与数据集构建
+
+联合仿真平台以气象驱动光伏出力与配网潮流计算，通过真实 TCP/IEC 104 交互将站点遥测送至主站。主站下发的有功调控由终端按协议受理后作用于仿真电力系统。保留合法调控、授权维护及期限内通信退化的对照，分别标注故障施加、传输影响、主站证据、业务违约及恢复状态。
+
+在线推断使用决策前已经到达主站并完成协议重组的记录，统一以主站可用时刻（`available_at`）约束信息边界。对报文事件的更新发生在该时刻报文处理后的右极限。终端 P1、故障注入记录、物理真值、未来报文和事后标签只用于离线核验或评价，均不进入在线输入。
+
+#### （2）面向不规则多源遥测数据的主站观测表征与异常检测
+
+主站遥测表征、轮次关联与缺报判定的关系如图 2 所示。
 
 ```mermaid
-flowchart LR
-    subgraph Ev["主站因果输入（第四章表征 + 业务上下文 + 两类事件触发）"]
-        E1["报文到达事件（遥测 / 确认 / 反馈 / 重连 / 总召唤）"]
-        E2["业务期限到期事件（四类业务规定期限）"]
-    end
-
-    subgraph S1["多类业务响应时间建模与双轨输出"]
-        A1["四类业务正常等待样本（含右删失）\n共享斜率 AFT 条件生存模型"]
-        A2["双轨输出：\n① 期限前正常参照延迟评分\n② 到期后确定性硬业务违约判定"]
-        A1 --> A2
-    end
-
-    subgraph S2["业务约束下的站点通信状态估计（核心）"]
-        H1["业务适用标记 × 观测有效标记"]
-        H2["事件驱动隐半马尔可夫递推 α_n(x, b)\n共享站级隐状态 × 有界持续时间分箱\n共享测点 1001 仅计权一次"]
-        H3["硬业务一致性投影"]
-        H1 --> H2 --> H3
-    end
-
-    subgraph S3["基于恢复证据与非对称代价的告警解除"]
-        D1["业务级未恢复集合 U_i(t)\n（尚有未恢复硬违约 → 严禁提前清除）"]
-        D2["证据不足过渡时段：硬约束与站点后验共同决策\n非对称恢复代价 J = c_e·T_early + c_l·T_late + c_r·N_repeat"]
-        D1 --> D2
-    end
-
-    E1 --> A1
-    E2 --> H2
-    A2 --> H2
-    H3 --> D1
+flowchart TB
+    P["主站报文与网络状态"]
+    U["有效更新时间与读数年龄"]
+    C["周期相位与候选轮次"]
+    Q["可辨识轮次的正常剩余等待概率"]
+    N["邻站新鲜度与功率变化"]
+    M["结合实际未到达形成缺报证据"]
+    P --> U
+    P --> C --> Q
+    P --> Q
+    Q --> M
+    U --> M
+    N -.->|辅助判断停更| M
 ```
 
-*图 3 遥测与调控业务约束下的通信状态估计与业务恢复判定框架*
+*图 2 主站遥测观测表征与缺报检测方法*
 
-1. **多类业务响应时间建模与双轨输出**：针对遥测更新、命令确认、执行反馈与维护恢复四类业务 $m \in \{1,2,3,4\}$（记各自对应的规定期限为 $D_m$），分别界定计时起点、合格完成证据与豁免条件（授权维护豁免、合法否定确认与观察结束右删失；对被后续同站新指令替代的在途事务，作为竞争终止/行政截尾记录单列处理，不无条件混同为普通独立右删失）。鉴于调控与维护正常交互样本量相对有限，为降低高维参数在分布尾部的过拟合风险，对正常业务交互 $e$（所属业务类型 $m(e) \in \{1,2,3,4\}$、响应等待时长 $W_e > 0$）采用跨业务共享上下文斜率 $\boldsymbol{\beta}$ 的加速失效时间（AFT）条件生存模型：
-   $$\ln W_e = \mu_{m(e)} + \boldsymbol{\beta}^\top \mathbf{z}_e + \sigma_{m(e)} \varepsilon_e,\qquad S_0^{(m)}(\tau \mid \mathbf{z}) = P_0\!\left(W^{(m)} > \tau \mid \mathbf{z}\right) \tag{5}$$
-   其中 $\mu_m$、$\sigma_m > 0$ 为第 $m$ 类业务独立的位置与尺度参数，$\mathbf{z}_e$ 为业务启动时刻已知的低维站点与网络上下文（启动后固定），误差项 $\varepsilon_e$ 以标准极值分布（Weibull AFT）为主模型（并以对数逻辑分布作为分布形式敏感性参考）。记观察等待时长为 $y_e$、完成指示量为 $\delta_e^{\text{obs}} \in \{0,1\}$（$\delta_e^{\text{obs}}=1$ 表示观察到合格完成证据，$\delta_e^{\text{obs}}=0$ 表示观察结束右删失），在正常交互集合 $\mathcal{E}_{\text{norm}}$ 上通过最大化含右删失的对数似然函数估计参数 $\boldsymbol{\theta}_{\text{AFT}} = (\{\mu_m,\sigma_m\}_{m=1}^{4}, \boldsymbol{\beta})$：
-   $$\ell_{\text{AFT}}(\boldsymbol{\theta}_{\text{AFT}}) = \sum_{e \in \mathcal{E}_{\text{norm}}} \left[\delta_e^{\text{obs}} \ln f_0^{(m(e))}(y_e \mid \mathbf{z}_e) + (1 - \delta_e^{\text{obs}}) \ln S_0^{(m(e))}(y_e \mid \mathbf{z}_e)\right] \tag{6}$$
-   其中 $f_0^{(m)}(\cdot \mid \mathbf{z}) = -\frac{\partial}{\partial \tau} S_0^{(m)}(\tau \mid \mathbf{z})$ 为正常条件密度函数。对于未到期交互（$0 \le \tau < D_m$ 且 $S_0^{(m)}(\tau \mid \mathbf{z}) > 0$），计算期限前正常参照条件尾概率：
-   $$\rho_0^{(m)}(\tau, D_m \mid \mathbf{z}) = \frac{S_0^{(m)}(D_m \mid \mathbf{z})}{S_0^{(m)}(\tau \mid \mathbf{z})} \tag{7}$$
-   该指标刻画正常参考群体中已等待 $\tau$ 仍未完成的交互在到达期限 $D_m$ 时仍未完成的概率，用于衡量正常交互下的延迟异常程度，不直接等同于全体交互的真实业务违约概率。系统实行严格双轨输出：期限前输出基于式（5）–（7）的正常参照延迟评分，到期后由确定性业务期限给出硬违约判定。
+**双时间联合表征。** 对站点 $i$ 的测点 $j$，设 $\mathcal A_{ij}$ 为有效报文的主站可用时刻集合。最近一次有效更新时间 $t_{ij}^{\mathrm{upd}}(t)$ 和更新年龄 $\tau_{ij}^{\mathrm{upd}}(t)$ 定义为
 
-2. **业务约束下的站点级隐半马尔可夫状态估计**：对站点 $i$ 定义共享站级隐状态集合 $\mathcal{X}=\{0\text{（交互正常）},\,1\text{（持续迟滞）},\,2\text{（恢复过渡）}\}$（状态数 $S=3$），并将状态持续时间离散为 $K$ 个非均匀有界持续时间分箱 $b \in \{1,2,\dots,K\}$（短持续端保持细粒度以捕捉短事务，超过上限 $d_{\max}$ 的长持续状态统一归入尾部滞留分箱 $b=K$）。在由“主站报文到达”与“业务期限到期”两类事件共同触发的时刻 $t_n$（间隔 $\Delta t_n = t_n - t_{n-1}$），定义因果业务上下文向量 $c_n = (\mathbf{a}_{i,n}, \mathbf{v}_{i,n}, \mathbf{D}_{i,n}, \mathbf{e}_{i,n}^{\text{hard}})$，其中 $\mathbf{a}_{i,n} \in \{0,1\}^4$ 为业务适用标记，$\mathbf{v}_{i,n} \in \{0,1\}^4$ 为主站观测有效标记（区分正常采集下的未到达与采集失效导致的证据不足），$\mathbf{D}_{i,n}$ 为活动业务期限向量，$\mathbf{e}_{i,n}^{\text{hard}}$ 为由主站已到达证据确定的硬违约与已证实恢复标记。每个事件时刻执行归一化联合后验前向递推：
-   $$\alpha_n(x, b) = \frac{1}{Z_n}\, L_n(x, b) \sum_{x' \in \mathcal{X}} \sum_{b'=1}^{K} K_{\Delta t_n}\!\left(x, b \mid x', b', c_n\right)\, \alpha_{n-1}(x', b') \tag{8}$$
-   其中 $Z_n$ 为归一化常数，模型设计严格区分隐状态停留持续时间分布 $S_{\text{dur}}(\cdot \mid x)$ 与隐状态条件下的业务等待分布 $S_x^{(m)}(\cdot \mid \mathbf{z})$：
-   - **状态转移核 $K_{\Delta t_n}$ 与尾部处理**：采用事件时刻转移近似（假设隐状态仅在触发时刻 $t_n$ 跃迁，切换至新状态时持续分箱重置为 $b=1$）。有限分箱 $b'<K$ 的区间离开风险率由停留分布导出 $h_{x'}(b',\Delta t_n) = 1 - S_{\text{dur}}(d_{b'}+\Delta t_n \mid x') / S_{\text{dur}}(d_{b'} \mid x')$；尾部滞留分箱 $b'=K$ 采用无记忆常数尾部风险率 $\lambda_{x'}^{\text{tail}} > 0$，即 $h_{x'}(K,\Delta t_n)=1-\exp(-\lambda_{x'}^{\text{tail}}\Delta t_n)$。保持原状态的概率为 $1-h_{x'}(b',\Delta t_n)$ 且持续分箱前推至 $b=\operatorname{bin}(d_{b'}+\Delta t_n)$（上限为 $K$），切换至新状态 $x \neq x'$ 的概率为 $h_{x'}(b',\Delta t_n)P_{\text{tr}}(x \mid x', c_n)$；随后依据 $\mathbf{e}_{i,n}^{\text{hard}}$ 执行硬业务一致性投影，屏蔽与已知未恢复硬违约或已证实全面恢复相矛盾的状态转移并重归一化。
-   - **三类隐状态观测似然 $L_n(x,b)$ 与防重复计权**：当 $a_{i,m,n}=0$（业务不适用）或 $v_{i,m,n}=0$（观测证据无效）时，对应似然因子取 1；有效观测到达时乘以条件到达密度 $f_x^{(m)}(\tau_n \mid \mathbf{z}) = -\frac{\partial}{\partial \tau}S_x^{(m)}(\tau \mid \mathbf{z})\big|_{\tau=\tau_n}$，无到达区间 $(t_{n-1},t_n]$ 仅乘以相邻生存概率之比 $S_x^{(m)}(\tau_n \mid \mathbf{z}) / S_x^{(m)}(\tau_{n-1} \mid \mathbf{z})$。三类状态下的业务等待分布分别为：正常态（$x=0$）直接锚定式（5）的 AFT 基准分布 $S_0^{(m)}$（避免与上游延迟评分重复计权）；持续迟滞态（$x=1$）采用带尺度拉伸因子 $\kappa_{1,m}>1$ 与静默停报点质量 $\pi_{1,m}\in[0,1)$ 的退化分布 $S_1^{(m)}(\tau\mid\mathbf{z})=\pi_{1,m}+(1-\pi_{1,m})S_0^{(m)}(\tau/\kappa_{1,m}\mid\mathbf{z})$；恢复过渡态（$x=2$）采用中间弛豫尺度 $1\le\kappa_{2,m}<\kappa_{1,m}$ 的分布 $S_2^{(m)}(\tau\mid\mathbf{z})=S_0^{(m)}(\tau/\kappa_{2,m}\mid\mathbf{z})$。共享测点 `1001` 的单次到达仅进入一次似然更新，再分别刷新遥测更新与执行反馈的业务完成状态，消除重复计权。因保持映射单调且切换均汇入 $b=1$，单次事件更新时间复杂度为 $O(S^2 K)$、常驻内存复杂度为 $O(SK)$，与累计运行时长无关。
+$$
+t_{ij}^{\mathrm{upd}}(t)=\max\{a\in\mathcal A_{ij}:a<t\},\qquad
+\tau_{ij}^{\mathrm{upd}}(t)=t-t_{ij}^{\mathrm{upd}}(t).
+\tag{1}
+$$
 
-3. **基于业务恢复证据与非对称代价的告警解除**：严格区分业务级恢复核验与站点级状态后验——单个站点可能出现遥测异常而调控确认正常，不能将站点级概率混同为单一业务受损概率。系统按站点维护业务级未恢复集合 $\mathcal{U}_i(t)$，每收到合格完成证据仅移出可充分核实的对应业务项；当 $\mathcal{U}_i(t)$ 仍含未恢复的确定性硬违约时，硬告警强制保持、严禁提前清除；全部适用业务均获充分完成证据时，业务失效区间由硬证据唯一闭合。仅针对主站证据尚不充分（无已确认未恢复硬违约但仍存在未证实恢复风险）且存在多种合规告警处理方式的过渡时段，结合式（8）导出的站点受损后验概率 $p_{i,n}^{\text{site}} = \sum_{x \in \mathcal{X}_{\text{deg}}}\sum_{b=1}^{K}\alpha_n(x,b)$（$\mathcal{X}_{\text{deg}}$ 为受损隐状态集合）与业务硬约束共同决策。对完整观察到恢复的已匹配起报事件，构造综合过早解除时长 $T_{\mathrm{early}}$（秒）、滞后解除时长 $T_{\mathrm{late}}$（秒）与同事件重复触发次数 $N_{\mathrm{repeat}}$（次）的非对称代价函数：
-   $$J = c_e T_{\mathrm{early}} + c_l T_{\mathrm{late}} + c_r N_{\mathrm{repeat}} \tag{9}$$
-   其中单位代价 $c_e, c_l$（代价/秒）与 $c_r$（代价/次）反映运维对过早消警、恢复滞后与告警抖动的风险偏好，并结合漏检率约束防止以压低告警率换取低代价；对观察结束时仍未确认恢复的右删失事件不计入 $T_{\mathrm{late}}$，单独考察其截尾期间的告警保持能力。在单步、忽略重复代价的简化情形下，式（9）自然退化为基于期望代价比较的贝叶斯决策阈值 $p_{i,n}^{\text{site}} < c_l/(c_e+c_l)$；考虑重复告警代价后，结合当前告警状态与历史触发记录进行受约束的保持/解除决策。
+周期上报、主动上报和总召唤响应均可刷新式（1），无有效历史时标记年龄未知。另由当前会话中可可靠对应的周期传送原因（COT）报文估计周期相位。设 $T_i^{\mathrm{cyc}}$ 为标称周期，$\hat\phi_i$ 为主站侧会话相位，$\omega_{ij}$ 为正常条件下测点 $j$ 相对有功测点 IOA1001 的典型轮内偏移。第 $r$ 轮预计到达时刻为
 
-**方法评价体系**：为保证研究结论客观可复现，本课题将在严格遵守主站单端因果约束、禁止事后点调整（Point Adjustment）的前提下，从以下六个维度对所提方法与同信息规则及概率统计代表方法开展系统评价：（1）**异常识别能力**，考察点级 Precision、Recall、F1、PR-AUC 与事件级检出率；（2）**误报控制能力**，考察单位有效正常监测时间的误告警率及对合法调控、维护和未违约退化的误报抑制表现；（3）**检测及时性**，考察事件检测延迟，并区分主站证据可判定延迟、网格采样延迟与算法判别延迟；（4）**业务状态与恢复判定能力**，考察隐状态对后续业务证据到达的预测一致性、过早解除时长、恢复滞后时长、重复告警次数及非对称恢复代价；（5）**概率估计可靠性**，考察条件等待与缺报概率的校准误差与留出对数似然；（6）**在线计算效率**，考察单事件推理延迟、资源占用与长时连续运行下的计算开销稳定性。
+$$
+\hat t_{ijr}^{\mathrm{cyc}}=\hat\phi_i+rT_i^{\mathrm{cyc}}+\omega_{ij}.
+\tag{2}
+$$
 
----
+相位需由同会话内的周期观测建立和更新，重连后重新确认。IOA1001 通常先于其他常规测点发送，可提前依据式（2）建立待观察轮次。读数、数据品质、传送原因、更新年龄及周期关联结果共同用于表征，主动上报和总召唤响应只刷新通用更新时间。
+
+**轮次关联及适用边界。** A02 开发验收的单向附加时延为 0.2、1、3 s，终端到主站的 3 s 档在三站测得的完整 APDU 可交付时延中位数均约为 3.003 s [28]。三站半周期分别为 1、2.5、5 s。PV01 的 1 s 附加量已达到半周期，3 s 档超过一个周期。PV02 的 3 s 档超过半周期。PV03 的 3 s 档低于半周期，关联仍受相位误差和队列抖动影响。上述时延为开发验收口径，作可辨识性分析，主站在线关联不读取双端时延或故障档位。
+
+对主站在 $a$ 收到的迟到报文，若有可核验的到达偏差范围 $[\underline\Delta,\overline\Delta]$，则保留满足 $a-\hat t_{ijr}^{\mathrm{cyc}}\in[\underline\Delta,\overline\Delta]$ 的轮次，再依据会话边界、已知测点顺序和已确认批次排除冲突。由正常样本得到的名义到达窗只用于评估匹配程度。TCP 或 APCI 序号只辅助判定传输次序。证据唯一时将迟到报文关联至原轮次。对多解、无解或因观测不足无法排除更早轮次的情况保留歧义，暂停依赖精确轮次的评分和相位更新。此时仍可使用有效更新年龄及业务期限作站点或业务级判别。已经发布的在线判断按当时证据保留，后续到达只更新当前认识。
+
+**条件剩余等待与缺报判断。** 设 $T_{\mathrm{arr}}$ 为目标测点该轮的主站可用到达时刻，$\mathcal H_u$ 包含观察起点 $u$ 之前已可用的同轮参考测点、网络状态和相位信息。对在 $u$ 仍未到、轮次可辨且观测有效的目标，将预测跨度 $h$ 划分为 $L$ 个子区间。低参数离散风险模型估计各区间在此前未到且给定 $\mathcal H_u$ 时的正常条件到达概率 $\lambda_\ell(\mathcal H_u)$，由此得到
+
+$$
+q(u,h)=P_0(T_{\mathrm{arr}}>u+h\mid T_{\mathrm{arr}}>u,\mathcal H_u)
+       =\prod_{\ell=1}^{L}\bigl[1-\lambda_\ell(\mathcal H_u)\bigr],
+\qquad s_{\mathrm{miss}}=1-q(u,h).
+\tag{3}
+$$
+
+其中 $P_0$ 表示正常参照，预测期间固定使用在 $u$ 得到的条件信息。同轮参考测点尚未到时保留空标记，由相位和网络状态给出参照。$q$ 较高表示正常条件下仍可能继续等待。$q$ 较低且主站在 $u+h$ 处理完当时可用证据后仍未收到合格报文，方形成较强缺报证据。$s_{\mathrm{miss}}$ 衡量反常未到的证据强度，其数值是正常参照下的预期到达概率。期间出现有效到达、观测失效或轮次歧义时，相应的缺报条件不成立。只有当同轮参考测点具有有效到达证据时，才研究局部缺报定位。多个测点同步受影响时，按主站可见范围描述批次或站点更新异常。
+
+**正常等待的删失假设。** 正常参照似然使用有效的正常到达记录及仍在风险集中的右删失记录。对后者假设给定建模上下文后，删失时刻与潜在到达时间条件独立。预先设定的行政观察终点可在上述假设下贡献截至末端的未到达概率。正常会话结束只有在事先安排、仅中止观测且相应等待量仍有明确含义时，才按同一条件处理。会话关闭使该轮或事务失去完成机会时，另行记录终止类型。退化相关断开可能带有状态信息，按原因单列。A04 抑制日常遥测，A06 抑制已接受事务的指定执行反馈，两者均产生相应业务的结构性缺报；A06 期间的正常遥测仍可用于有效更新 [32]。新事务替代旧事务时记为竞争终止 [30]。这些原因分别保留在标签及风险记录中。正常参照模型的估计范围限于满足上述条件的观测过程。
+
+**邻站辅助信息。** 对邻站 $k$，用最近两次有效更新计算单位容量的功率变化率 $\Delta\tilde p_k(t)$。设 $\mathcal V_i(t)$ 为目标站 $i$ 以外具有可用历史、更新足够新且处于有效监测状态的邻站集合，按各自更新年龄与标称周期之比计算新鲜度权重
+
+$$
+w_{ik}(t)=
+\frac{\exp[-\eta\,\tau_{k}^{\mathrm{upd}}(t)/T_k^{\mathrm{cyc}}]}
+     {\sum_{l\in\mathcal V_i(t)}\exp[-\eta\,\tau_{l}^{\mathrm{upd}}(t)/T_l^{\mathrm{cyc}}]},
+\quad k\in\mathcal V_i(t),\quad \eta>0.
+\tag{4}
+$$
+
+用 $\sum_{k\in\mathcal V_i(t)}w_{ik}(t)\Delta\tilde p_k(t)$ 作为同区域出力变化参照。无有效邻站时置不可用标记，恢复单站判断。邻站变化只用于停更判断的辅助分析，结合因果历史考察云影传播时差带来的适用边界。
+
+#### （3）遥测与调控业务约束下的通信异常状态估计与恢复判定
+
+图 3 给出站点概率估计与业务证据核验的关系。
+
+```mermaid
+flowchart TB
+    E["主站业务证据"]
+    R["确定性期限规则与逐项恢复核验"]
+    A["AFT 正常响应参照"]
+    H["HSMM 站点状态与持续时间后验"]
+    D["业务恢复状态与告警决策"]
+    E --> R --> D
+    E --> H
+    A --> H --> D
+```
+
+*图 3 通信状态估计与业务恢复判定方法*
+
+**四类业务等待时间建模。** 分别界定遥测更新、命令确认、执行反馈和维护恢复的启动时刻、合格完成证据、业务期限 $D_m$ 与豁免条件。授权维护按业务适用性处理。合法否定确认按协议语义记录为确认结果，其后的执行反馈要求依相应业务是否成立判定。对属于业务 $m(e)$ 的正常交互 $e$，以启动时已知的站点和网络信息 $\mathbf z_e$ 为条件，采用共享上下文斜率的 Weibull 加速失效时间（AFT）模型
+
+$$
+\ln W_e=\mu_{m(e)}+\boldsymbol\beta^\top\mathbf z_e+\sigma_{m(e)}\varepsilon_e,
+\qquad S_0^{(m)}(\tau\mid\mathbf z)=P_0(W^{(m)}>\tau\mid\mathbf z).
+\tag{5}
+$$
+
+其中 $W_e>0$ 为等待时长，$\mu_m\in\mathbb R$、$\sigma_m>0$ 分别为各业务的位置和尺度参数，$\boldsymbol\beta$ 为共享斜率，误差 $\varepsilon_e$ 服从标准最小型极值分布。记 $y_e$ 为可观测等待时长，$\delta_e=1$ 表示已观察到合格完成，$\delta_e=0$ 表示符合前述条件的右删失，$\mathcal E_0$ 为满足正常参照假设的有效交互集合。以 $f_0^{(m)}=-\partial_\tau S_0^{(m)}$ 表示完成时间密度，则
+
+$$
+\ell_0=\sum_{e\in\mathcal E_0}
+\left[\delta_e\ln f_0^{(m(e))}(y_e\mid\mathbf z_e)
++(1-\delta_e)\ln S_0^{(m(e))}(y_e\mid\mathbf z_e)\right].
+\tag{6}
+$$
+
+行政截止、正常会话结束、退化断开、结构性缺报及事务替代沿用前述删失与终止原则。对 $0\le\tau<D_m$ 且 $S_0^{(m)}(\tau\mid\mathbf z)>0$ 的未完成交互，$S_0^{(m)}(D_m\mid\mathbf z)/S_0^{(m)}(\tau\mid\mathbf z)$ 是正常参照下已等待至 $\tau$ 后继续未完成至期限的概率。该概率及当前等待的尾部罕见度用于描述期限前延迟。到期且证据齐备时，由确定性规则判定硬违约。
+
+**站点隐状态及其持续时间。** 用隐半马尔可夫模型（HSMM）刻画站点共享隐状态 [17,31]。对每站定义 $\mathcal X=\{0,1,2\}$，依次表示正常、持续迟滞和恢复过渡，退化状态集合为 $\mathcal X_{\mathrm{deg}}=\{1,2\}$。令 $d$ 为状态进入后的实际历时，$0=d_1<\cdots<d_K$ 为分箱左端点，$[d_b,d_{b+1})$ 为有限分箱，$[d_K,\infty)$ 为尾箱。有限箱内保留已传播的实际历时（或对应概率质量），以免频繁事件把历时反复舍入到同一箱下界。对状态停留分布 $S_{\mathrm{dur},x}$，用分箱常数危险率描述其随历时的变化，尾箱使用常数率 $\lambda_{x,K}>0$。在事件间隔 $\Delta t_n=t_n-t_{n-1}$ 内，给定此前状态 $x$ 及历时 $d$ 的离开概率为
+
+$$
+h_x(d,\Delta t_n)=1-\frac{S_{\mathrm{dur},x}(d+\Delta t_n)}{S_{\mathrm{dur},x}(d)}
+\quad\text{（尾箱内为 }1-\exp[-\lambda_{x,K}\Delta t_n]\text{）}.
+\tag{7}
+$$
+
+跨箱时按实际历时计算该比值。事件边界采用单次转移近似。保持原状态时历时增加 $\Delta t_n$，尾箱内的超额历时可合并。离开时以 $h_x(d,\Delta t_n)P_{xx'}(\mathbf c_{n^-})$ 转入 $x'\ne x$ 并将历时重置为零，$P_{xx'}$ 在不同于 $x$ 的候选状态上归一化，其中 $\mathbf c_{n^-}$ 是本区间使用的已知业务上下文。相应转移核记为 $K_{\Delta t_n}$。初始后验由会话开始时可用证据确定，监测从进行中的会话开始时保留初始状态与历时不确定性。
+
+**按有效证据更新后验。** 对业务 $m$，定义 $a_{im}$ 为业务适用标记，$v_{im}$ 为主站观测有效标记。业务未启动或已合法豁免时 $a_{im}=0$，主站采集失效或证据可信性不足时 $v_{im}=0$。两类情况均不贡献该业务的到达或未到达似然。有效等待分布以式（5）为正常态参照。持续迟滞态允许等待拉长及结构性静默，恢复过渡态采用介于正常和持续迟滞之间的等待尺度
+
+$$
+S_1^{(m)}(\tau\mid\mathbf z)=\pi_m+(1-\pi_m)S_0^{(m)}(\tau/\kappa_{1m}\mid\mathbf z),\qquad
+S_2^{(m)}(\tau\mid\mathbf z)=S_0^{(m)}(\tau/\kappa_{2m}\mid\mathbf z),
+\quad 0\le\pi_m<1,\quad 1\le\kappa_{2m}<\kappa_{1m}.
+\tag{8}
+$$
+
+$\pi_m$ 为状态保持在持续迟滞时的静默概率质量，$f_x^{(m)}=-\partial_\tau S_x^{(m)}$ 为相应到达密度。对于区间开始时已知尚未完成、在区间内持续有效的一次等待，设端点等待年龄为 $\tau^-,\tau^+$。无到达区间的似然为 $S_x^{(m)}(\tau^+\mid\mathbf z)/S_x^{(m)}(\tau^-\mid\mathbf z)$，端点有合格到达时为 $f_x^{(m)}(\tau^+\mid\mathbf z)/S_x^{(m)}(\tau^-\mid\mathbf z)$。可按非信息性右删失处理的记录只更新至最后可观测端点。可观测性中断后，若无法核实原等待一直未完成，保留其未知状态。断开与事务替代按原因终止对应风险过程。
+
+将共享同一报文的完成机会合并为一个似然单元，根据区间开始时已知的活动事务与报文语义，为该单元确定唯一的条件等待参照和计时起点。IOA1001 同时承载遥测更新和执行反馈时，合并计算其等待与到达证据，再按各业务的完成条件分别更新规则状态。对可视为条件独立的不同观测单元，将其有效区间似然相乘得到 $L_n(x)$，同一证据派生的延迟评分不再计权。观测区间 $(t_{n-1},t_n]$ 的证据由转移前状态生成。以 $y=(x,d)$ 表示状态及有限历时或尾箱，$\alpha_n$ 表示归一化后验，主站在报文到达、业务计时和已知适用性变化等事件边界按下式递推
+
+$$
+\alpha_n(y)=\frac{1}{Z_n}\sum_{y'}
+      K_{\Delta t_n}(y\mid y',\mathbf c_{n^-})\,
+      L_n(x')\,\alpha_{n-1}(y'),\qquad y'=(x',d').
+\tag{9}
+$$
+
+$Z_n$ 为归一化因子，求和覆盖历时的概率支持及尾箱。无有效新增证据时仅推进状态和历时。$\mathcal X_{\mathrm{deg}}$ 中的持续迟滞与恢复过渡均归入站点退化后验，当现有证据不足以区分两态时保留估计不确定性。
+
+**业务恢复与告警解除。** 站点退化后验 $p_i(t)$ 为式（9）对 $\mathcal X_{\mathrm{deg}}$ 的概率质量求和。业务恢复按受影响的活动业务或事务逐项核验，合格证据仅更新其能够证明完成或恢复的项目。尚有未恢复的硬违约时，保持对应硬告警。全部受影响的适用业务得到充分恢复证据时，依据证据闭合相应业务失效区间。对证据尚不足、无已知未恢复硬违约且规则允许选择的过渡时段，结合站点后验比较保持与解除的预期代价
+
+$$
+J=c_e T_{\mathrm{early}}+c_l T_{\mathrm{late}}+c_r N_{\mathrm{repeat}}.
+\tag{10}
+$$
+
+$T_{\mathrm{early}}$ 与 $T_{\mathrm{late}}$ 分别为评价时相对独立恢复参照的过早解除和滞后解除时长，$N_{\mathrm{repeat}}$ 为同一事件的重复告警次数。$c_e,c_l$ 为单位时间代价，$c_r$ 为单次重复代价。站点后验用于辅助处置站点级告警，单项业务的恢复仍由对应证据判定。观察结束时仍无法确认恢复的事件保留其截尾状态，依据已观察证据评估告警保持情况。
+
+研究将以同等主站信息下的业务规则和代表性统计方法为参照，验证缺报识别、延迟与状态估计、误告警控制及业务恢复判定效果，并分析轮次歧义和观测不足时的适用范围。
 
 ### 3.4 可行性分析
 
 #### 3.4.1 研究基础可行
-前期已系统调研并核验 27 篇覆盖 IEC 104 工业流量建模、不规则时序表征、生存分析延迟评估、隐半马尔可夫状态估计、工业告警优化与电力—通信联合仿真基准的国内外文献及公开数据集，明确了现有方法的适用边界与本课题的切入点。在实验与数据基础方面，课题组已完成真实 TCP/IEC 104 协议栈与光伏物理—配网潮流联合仿真平台的前期建设，具备三站异构场景与六类跨层故障的长时数据采集基础；前期开发样例分析已初步揭示前值保持掩盖遥测停报、未违约退化与业务违约异步以及确定性规则与规则代理依赖（V0.5.1 完整规则在 4/4/1 个测试事件上点级 F1 达 1.0000，随机森林去除 9 项代理特征后 F1 由 0.9908 降至 0.7173）等关键现象，为后续研究奠定了扎实基础。
+
+课题组已完成真实 TCP/IEC 104 协议栈与光伏物理—配网潮流联合仿真平台的前期建设，具备三站运行、故障注入和分层业务核验基础。V0.5.1 开发版的规则基线与规则代理对比已经揭示有限测试事件下的规则优势及统计模型对代理特征的依赖 [29]，为划定后续研究范围提供了依据。
 
 #### 3.4.2 研究方向可行
-分布式光伏规模化接入配电网背景下的通信在线监测与有功调控可靠性保障，属于电力信息物理系统智能运维的重要应用场景，其核心问题归属于计算机科学与技术学科中的**不规则时间序列建模、连续时间概率异常检测、带约束隐状态在线估计与代价敏感序贯决策**。研究精准区分了确定性规则与概率统计模型的作用边界，避开了与既有网络入侵检测基准及通用黑盒深度分类模型的同质化竞争。同时，研究范围与三站异构联合仿真条件相匹配：本课题重点验证方法在给定分布式光伏通信场景下的有效性与稳定性，由于尚未获取多地区真实光伏电站长期运行数据，研究结论不直接外推至不同通信拓扑、设备型号及现场环境，跨电站外部泛化验证将作为研究局限与后续工作。
+
+分布式光伏在线监测需要从主站异步观测中识别缺报，并在通信重连后核验业务恢复。两个问题分别对应不规则时间序列表征与带持续时间的概率状态估计，研究范围与现有联合仿真条件相匹配。预期结论面向三站给定场景，跨拓扑、跨设备及真实电站的适用性有待独立数据验证。
 
 #### 3.4.3 研究方案可行
-本课题围绕两个边界清晰的科学问题展开，所采用的离散时间条件风险建模、带右删失的共享斜率加速失效时间（AFT）生存分析、事件驱动有界隐半马尔可夫前向递推与非对称代价恢复决策均具备成熟的概率统计理论基础，具有可行的技术路径。方案通过低参数共享结构降低小样本尾部过拟合风险，并以单次事件更新 $O(S^2 K)$ 的时间复杂度保障长时在线计算可行性。同时，研究对邻站辅助分析与恢复决策等扩展环节采取循证推进策略，拟在数据摸底与前期对比中进一步验证其样本支持度与相对强基线的实际增益，并依据验证结果合理界定适用范围，整体工作量与硕士阶段研究周期相匹配。
 
----
+双时间表征使用主站已有的到达时刻、传送原因与品质字段。条件风险模型与共享斜率 AFT 模型以正常样本建立参照，显式持续时间模型用于研究常规规则难以描述的退化过程。周期歧义、采集失效和恢复证据不足均保留对应的未知状态，确定性业务规则可据已有证据继续工作。相关方法具备条件生存分析和半马尔可夫推断的理论基础，现有仿真场景能够支持对主要假设及适用范围的检验。
 
 ## 4 创新点
 
-（1）**面向分布式光伏遥测与调控业务的电力—通信联合仿真数据基础及业务异常标注方法（研究基础与数据资源贡献）**。现有公开电力工控数据集主要面向网络入侵与攻击分类，缺少面向分布式光伏遥测与有功调控业务后果的精细对照。本课题依托真实 TCP/IEC 104 协议栈与光伏物理—配网潮流联合仿真环境，构建包含三站异构运行、六类典型故障、正常合法业务对照与未违约退化对照的长时数据集，建立主站单端可观测证据与四类业务实际状态及恢复过程之间的分层标注体系，为方法验证与规则依赖审查提供可追溯的数据基础。
+（1）**分布式光伏电力—通信联合仿真数据基础及业务异常标注。** 在真实协议交互和光伏—配网物理闭环中组织异构站点运行、典型通信故障和未违约对照，按主站证据关联业务违约与逐项恢复状态，为面向业务后果的异常检测提供可核验的数据基础。
 
-（2）**面向 IEC 104 混合上报与前值保持的多源遥测观测表征及缺报检测方法**。现有工控流量滑窗检测与常规不规则时序编码未分离读数更新年龄与会话周期上报节律，难以在主动上报干扰与前值保持条件下区分同值按期刷新与停报旧值，也较少在无轮次号且 `1001` 先发场景下联合同轮测点顺序与网络状态判别单点缺报。本课题并行维护最近有效更新时间与带测点偏移的会话周期相位，提出基于离散时间条件风险模型的周期轮次推断与条件剩余等待概率检测方法，在统计上严格区分正常到达过程建模与故障结构性缺报证据，并定量界定三站条件下邻站有效数据的辅助作用边界。
+（2）**面向 IEC 104 混合上报与前值保持的多源遥测观测表征及缺报检测方法。** 联合表达最近有效更新和会话周期节律，保留时延导致的轮次歧义。对可辨识轮次，在正常继续等待概率较低且目标实际未到时形成缺报证据，以区分同值刷新、整批迟到和局部缺报。
 
-（3）**业务时限约束下的通信异常状态估计与业务恢复判定方法**。现有通信延迟评分与常规隐半马尔可夫状态估计未能将正常交互尾部罕见度与确定性硬业务违约清晰分离，缺乏对持续遥测与离散调控多时间尺度交互及共享测点重复计权的约束建模，工业告警延时器也未区分逐项业务恢复证据状态。本课题提出四类业务右删失共享斜率条件生存模型与到期硬违约的双轨输出机制，构建融合业务适用标记、观测有效标记与硬一致性投影的事件驱动站点隐状态在线递推模型（消除共享测点 `1001` 重复计权并保持与累计时长无关的单步复杂度），在逐项核验业务恢复的基础上，针对证据不足过渡时段建立基于非对称恢复代价的告警解除方法。
+（3）**遥测与调控业务约束下的通信异常状态估计与恢复判定方法。** 将业务期限规则、含右删失的正常等待参照与站点持续状态估计结合，按原始证据合并共享观测。在逐项核验业务恢复的基础上，利用站点退化后验辅助证据不足时段的告警解除。
 
 ---
 
@@ -340,25 +387,31 @@ flowchart LR
 ## （一）理论、硬件要求、应达到的程度和结果
 
 ### 理论要求
-（1）系统掌握 IEC 60870-5-104 工业远动通信协议交互机理、分布式光伏物理发电特性及电力—通信联合仿真方法，深入理解混合上报、前值保持与多类业务期限约束的耦合关系；  
-（2）深入学习不规则多源时间序列建模、连续时间事件缺席检测及周期相位估计理论，能够设计并实现面向主站单端观测的遥测编码与条件缺报概率检测方法；  
-（3）系统掌握含右删失的生存分析、隐半马尔可夫模型（HSMM）在线前向递推及代价敏感序贯决策理论，具备构建受业务时限约束的状态估计与恢复判定方法的能力。
+
+（1）掌握 IEC 60870-5-104 协议交互、分布式光伏运行特性及电力—通信联合仿真方法。
+
+（2）掌握不规则多源时序表征、周期相位估计和条件到达风险建模方法，能够开展主站缺报检测研究。
+
+（3）掌握右删失生存分析、HSMM 在线推断和代价敏感决策方法，能够分析业务状态与恢复证据。
 
 ### 硬件要求
-- **本地开发与实验环境**：个人计算机（CPU、显卡、内存、硬盘具体型号与容量 `[待补充]`），支持 Python 科学计算、统计建模与仿真数据分析；
-- **联合仿真与长时运行环境**：Linux 服务器环境（具体配置 `[待补充]`），支持隔离网络命名空间、网络时延/中断仿真、真实 IEC 104 协议栈运行及多站点长时数据存储与解析。
+
+个人计算机及可运行 IEC 104 联合仿真、支持多站长时数据存储的 Linux 计算环境。CPU、显卡、内存及硬盘配置［待填写］。
 
 ### 应达到的程度和结果
-（1）系统掌握不规则时间序列分析、概率状态估计与电力信息物理系统异常检测的相关理论与研究方法；  
-（2）具备独立的算法设计、代码实现、复现工具开发与严谨实验分析能力，完成所提核心算法与联合仿真数据基础的规范化整理；  
-（3）高质量完成硕士学位论文《遥测与调控业务约束下的分布式光伏通信异常检测》撰写并通过盲审与答辩，力争在国内外高水平会议或核心/SCI 期刊上发表 1—2 篇学术论文。
+
+（1）形成可追溯的分布式光伏电力—通信联合仿真数据基础及业务异常标注。
+
+（2）完成主站遥测缺报检测、站点通信状态估计及业务恢复判定方法的实现与验证，分析方法适用范围。
+
+（3）完成硕士学位论文撰写和答辩。
 
 ## （二）具体进度与安排
 
 | 起讫日期 | 工作内容和要求 | 备注 |
 |---|---|---|
-| `[待确认]` | **第一阶段：文献阅读、理论学习及研究方案完善**。系统梳理国内外相关文献与代表性方法，完成开题报告定稿与开题答辩，完善总体技术路线。 | 完成开题答辩 |
-| `[待确认]` | **第二阶段：联合仿真数据基础整理及第一部分研究**。完成多站点联合仿真数据集整理与质量核查；开展不规则多源遥测观测表征、周期轮次推断与单点缺报检测方法研究及邻站辅助边界分析。 | 形成第三、四章研究结果 |
-| `[待确认]` | **第三阶段：第二部分研究及主体工作完成**。开展多类业务响应时间建模、业务约束下的站点隐状态在线估计及基于恢复证据与非对称代价的告警解除研究，完成学位论文主体算法实现与综合验证。 | 形成第五章研究结果 |
-| `[待确认]` | **第四阶段：学位论文撰写、修改与完善**。系统整合学位论文各章节内容，完善理论阐述、实验分析与适用边界讨论，根据导师指导意见反复修改定稿，同步推进学术论文投稿。 | 准备学位论文盲审 |
-| `[待确认]` | **第五阶段：论文盲审与毕业答辩**。依据盲审专家评审意见修改完善学位论文，制作答辩材料，完成正式硕士学位论文答辩与材料归档。 | 完成毕业答辩与归档 |
+| ［待填写］ | 梳理相关文献，明确研究问题和技术路线，完成开题。 | |
+| ［待填写］ | 整理联合仿真平台及数据，完成业务异常标注，开展主站遥测表征及缺报检测研究。 | 对应第三、四章 |
+| ［待填写］ | 开展通信异常状态估计和业务恢复判定研究，完成方法验证。 | 对应第五章 |
+| ［待填写］ | 整理研究结果，撰写并修改学位论文。 | |
+| ［待填写］ | 完成论文评审、答辩及归档。 | |
