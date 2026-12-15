@@ -48,7 +48,7 @@
 
 ## 一 研究背景、目的和意义
 
-在“双碳”目标与新型电力系统加速演进的背景下，大量屋顶光伏与台区分布式光伏以点多面广、装机容量异构的形态接入中低压配电网。配电主站依赖 IEC 60870-5-104（IEC 104）工业远动通信协议对分散的光伏站点执行实时遥测采集与有功功率调控（包括限发、解除限发及计划维护后的业务恢复管理）。通信链路已直接承载分布式光伏**可观、可测、可控**的业务运行能力，其可靠性关系到配电网安全监控与调控指令的有效闭环 [11, 23]。
+在“双碳”目标与新型电力系统加速演进的背景下，大量屋顶光伏与台区分布式光伏以点多面广、装机容量异构的形态接入中低压配电网。配电主站依赖 IEC 60870-5-104（IEC 104）工业远动通信协议对分散的光伏站点执行实时遥测采集与有功功率调控（包括限发、解除限发及计划维护后的业务恢复管理）。通信链路已直接承载分布式光伏**可观、可测、可控**的业务运行能力，其可靠性关系到配电网安全监控与调控指令的有效闭环 [1, 2, 3]。
 
 然而，在分布式光伏配电主站在线监测场景中，通信异常检测面临两类紧密交织的难题。一方面，主站侧遥测观测具有多机制混合上报与前值保持特征：不同站点的周期遥测间隔存在异构性（如 2 s、5 s、10 s），光伏出力随云影过境或工况切换越过死区时又会触发主动上报，再叠加总召唤响应；由于主站遥测表默认保持前值，连续相同的功率读数既可能是现场出力平稳并按期刷新，也可能是测点已停止上报、主站仍滞留过期旧值。课题组前期在非计划通信中断开发样例中的分析表明，业务违约期间有功功率读数并未出现空值，全部违约样本均保留了过期旧值，且部分接收超限记录实际上处于合法的授权维护期或维护后恢复宽限期，单靠空值检查或滑窗报文计数难以辨识隐性停报与合法豁免。
 
@@ -60,109 +60,155 @@
 
 ## 二 国内外研究现状及存在的问题
 
-本课题聚焦遥测与调控业务约束下的分布式光伏通信异常检测，涉及 IEC 104 流量建模与不规则多源时序观测表征、通信响应延迟评估与状态及告警恢复决策、以及公开电力—通信联合仿真基准三个核心研究领域。下面以近五年国内外代表性研究成果为主，同时选取具有奠基作用的经典方法作为理论基础与直接对照，重点分析各类方法在研究对象、使用信息、适用条件与不足上的差异。
+本课题关注主站如何从 IEC 104 报文判断光伏遥测是否按期更新、调控是否完成，以及通信退化后的业务是否恢复。相关工作涉及协议报文与异步观测建模、响应等待与告警决策，以及电力—通信联合仿真。以下以 2021 年以来的研究为主，回溯直接构成方法基础的早期工作。
 
 ### 2.1 IEC 104 工业流量建模与不规则多源时序观测表征研究现状
 
-在电力工控通信流量异常检测方面，已有研究逐步从包速率统计转向对工业协议交互规律的显式刻画。文献[1]针对电力企业实际 IEC 104 自发（Spontaneous）流量建立事件时序模型，证实主动上报流量蕴含可建模的时间规律；文献[2]进一步研究 IEC 104 等 SCADA 协议服务端主动流量的周期性与多流相关性，提出多变量相关异常检测方法 MCAD。国内研究方面，文献[4]提出基于无监督自适应机制的电力工控流量异常检测方法，利用会话滑窗特征与卷积自编码器重构误差实现异常识别。上述工作有效刻画了会话级与流级流量模式，但在固定滑窗统计下容易丢失单个信息对象地址（IOA）的到达次序与传送原因（COT）语义，难以在站内其他测点正常上报时定位特定有功测点的局部选择性缺报。
+电力工控流量检测逐步从包速率统计转向应用层协议语义。Lin 和 Nadjm-Tehrani [4, 5] 分析实际 SCADA 流量中的自发事件时间规律，并将服务端主动流量的周期性和多流相关性用于异常检测。IPAL [6] 对不同工控协议的报文及过程量进行统一表示，便于比较检测方法。国内研究已从应用层报文提取多维特征，并利用无监督自适应方法识别会话流量异常 [7, 8]。这些工作说明传送原因和报文序列有助于识别异常。对周期与主动上报交织的遥测业务，还需要明确具体测点是否应当到达，以及周期报文能否与原轮次关联。
 
-在异步不规则时间序列与连续时间事件缺席建模方面，相关方法已形成多个代表范式。文献[5]提出 GRU-D 模型，联合缺失掩码、观测时间间隔与可学习衰减机制刻画缺失模式携带的信息；文献[6]提出多时间注意力网络 mTAN，借助连续时间嵌入将不规则采样序列映射到统一表示空间；文献[3]在连续时间事件异常检测中引入上下文点过程与贝叶斯假设检验，专门用于识别事件的意外缺席与意外出现。在电力系统多速率异步量测融合与光伏空间关联方向，文献[7]提出 CT-Align 框架，通过衰减核、时间嵌入与可用性门控融合异步多速率电力量测；文献[8]在含光伏电力系统短时频率预测中显式引入因果前值保持、报文有效性与观测年龄编码；文献[9]利用光伏站对晴空指数的互相关时滞开展了短时点对点功率预测实证。
+不规则观测研究主要处理观测时刻、观测间隔及缺失信息。信息年龄研究将数据新鲜度作为独立指标 [9]。GRU-D 与 mTAN 分别用缺失掩码及时间衰减、连续时间嵌入表达不规则观测 [10, 11]。电力量测研究已引入可用性门控、观测年龄及因果前值保持 [12, 13]，国内也有针对配电量测的事件触发状态估计和多时刻缺失修复方法 [14, 15]。GRIN、SAITS 和 ImputeFormer 从变量或站点关联入手重构缺失值 [16, 17, 18]。这些方法为描述不规则观测提供了基础。主站通信检测还须保留“是否收到新报文”这一证据，否则修复后的数值会掩盖停报造成的陈旧观测。
 
-然而，面向 IEC 104 定时周期上报、越死区主动上报与总召唤响应交织的分布式光伏遥测场景，现有方法仍存在明显局限：常规观测年龄编码与周期检测未区分“最近一次有效更新时间”与“当前通信会话的周期上报时间”对不同报文类型的响应差异，主动上报紧邻周期时刻时易掩盖周期漏报；本场景的 IEC 104 周期报文未携带可直接关联应用层批次的轮次标识，且常规周期批次中 `1001`（有功功率）通常先于 `1002/1003/2001` 等测点发送，现有上下文点过程与多流相关方法较少结合周期上报轮次推断、同轮参考测点历史与主站网络状态联合区分整批迟到与单点缺报；在邻站自身也可能数据陈旧且存在区域云影传播时差的条件下，现有多站融合方法对邻站辅助信息的适用边界与负增益条件缺乏系统界定。
+连续时间点过程直接建模报文的到达间隔和条件风险。Shchur 等 [19] 梳理了事件历史与条件到达分布的建模方法，EasyTPP [20] 给出了可比较的事件时序基准。Liu 和 Hauskrecht [21] 将意外出现与意外缺席纳入同一检测框架，Gupta 等 [22] 研究了观测间歇中断下的点过程学习。对 IEC 104 周期遥测，正常的轮内等待、跨周期迟到和观察中断都可能表现为暂时没有报文。判断局部缺报还需结合会话周期、同轮其他测点及主站网络证据，并保留轮次不可辨时的不确定性。
+
+分布式光伏站点之间的出力关联受云团移动、站点距离和空间互补影响。邻站云信息、站群空间互补和时空关联已用于分布式光伏出力预测 [23, 24, 25, 26]。这些结果支持把邻站变化作为现场出力的辅助背景。若邻站数据自身已陈旧，或同一云团尚未到达目标站，邻站变化对判断目标站停更的证明力会下降。
 
 ### 2.2 通信响应延迟评估、状态估计与告警恢复决策研究现状
 
-在通信等待延迟评分与时延越限预测方面，分布式系统与低时延网络领域已建立坚实的统计基础。文献[10]提出的经典 $\phi$ 累积故障检测器通过心跳间隔历史计算尾概率负常用对数 $\phi=-\log_{10}S(\tau)$，以连续可疑度解耦底层监测与上层判定；文献[11]基于电力企业 IP 网络实测 PMU 时延与丢帧特征，推导并检验了广域阻尼控制的通信设计要求，为通信质量与电力业务效果关联提供了经典范例；文献[12]运用生存分析处理网络不完整时延测量，证明仅保留成功样本会系统性低估等待时延；文献[13]与文献[14]以网络状态与已等待时长为条件，采用极值混合模型与混合密度网络预测端到端及无线高可靠场景的尾部超时概率；国内文献[15]结合生存分析与失效率函数开展了 URLLC 场景下信道可靠连通度预测。需要指出的是，负对数尾概率 $-\ln S(\tau)$ 与经典 $\phi$ 检测器仅差常数倍 $\ln 10$，且正常样本的尾部罕见度不等同于面向全体交互的真实业务违约概率，因此在光伏多业务场景下，需按四类业务独立定义完成证据与右删失样本，并将正常参照延迟评估与到期硬违约判定分轨处理。
+经典累积故障检测器以正常心跳到达间隔的尾概率衡量等待异常程度 [27]。Komosny [28] 将不完整时延记录纳入生存分析，Mostafavi 等 [29, 30] 分别研究端到端时延越限与无线网络时延尾部概率。国内研究将生存分析与失效率用于低时延高可靠通信的连通度预测 [31]。这些工作给出了刻画正常等待和低概率延迟的方法。针对调控事务，行政截止、报文抑制和后续指令替代会影响如何解释等待时间。删失回归和竞争风险研究表明，完成的原因别风险与实际期限内完成概率需要分别解释 [32, 33]。因此，本课题分别描述期限前的正常响应参照与到期后的业务违约判定。
 
-在协议状态转移建模、多速率缺测状态估计与工业告警恢复决策方面，国内文献[16]提取 IEC 104 遥控行为特征并建立在线马尔可夫链状态转移基准，实现了电力工控边界遥控行为异常检测；文献[23]将通信业务失效、控制措施与运行状态转换纳入含风电电力通信耦合网络连锁故障建模。在概率隐状态时序模型方面，文献[17]扩展隐半马尔可夫模型（HSMM），支持多条不等速、含缺失观测序列的联合状态与持续时间推断；文献[18]提出在线贝叶斯变点预测方法，显式估计距下一变点的剩余时间。在工业告警触发与解除优化方面，文献[19]采用马尔可夫过程定量刻画死区与延时器在误报、漏报与检测延迟之间的权衡；文献[20]结合优先与门及半马尔可夫过程优化可变阈值告警系统；文献[21]基于期望触发率与解除率设计广义开关延时器；文献[22]从规范性流程监测视角将预测概率、干预时机与业务代价关联用于告警策略选择。
+在状态识别方面，国内已有研究对 IEC 104 遥控交互建立在线马尔可夫链基准 [34]。显式持续时间 HSMM 及其缺测扩展可利用异步观测估计状态与驻留历时 [35, 36]，在线贝叶斯变点预测也能描述状态变化的时间不确定性 [37]。在主站场景下，持续遥测和离散调控事务具有不同的监测尺度，且有功报文可能同时承担遥测和执行反馈语义。站点退化估计需要确认当时哪些业务适用、主站观测是否有效，并避免同一条报文提供两次似然。
 
-综合分析可见，IEC 104 遥控马尔可夫链、缺测 HSMM 与工业开关延时器均具备成熟理论基础，但直接迁移至分布式光伏主站多业务监测仍面临两项局限：持续型遥测与离散型调控事务时间尺度悬殊，且共享测点 `1001` 同时服务于遥测更新与执行反馈，独立状态机或常规 HSMM 缺乏受业务硬期限约束的共享隐状态—持续时间在线递推与防重复计权机制；工业延时器主要面向单一信号的开关平滑，未区分“尚有硬违约未恢复”“全部适用业务已证实恢复”与“主站证据尚不充分”三类证据状态，也缺乏结合逐项恢复证据与非对称恢复代价的告警解除方法。
+工业告警研究从阈值、延时器和异常干预时机出发。半马尔可夫告警设计和基于告警持续时间的研究分析了阈值与延时对误报、漏报的影响 [38, 39]。Dong 和 Zhang [40] 联合考虑告警触发率与解除率，电力系统的告警风暴研究利用调度历史告警进行归组和筛选 [41]，过程监测则将风险预测、处置时机与代价联系起来 [42]。分布式光伏场景还需确认各项业务是否恢复。站点链路重建后，遥测可能已刷新而原有调控仍缺少执行证据。业务硬约束据此限制告警解除，概率状态估计主要服务于证据不足的过渡时段。
 
 ### 2.3 公开 IEC 104 数据集与电力—通信联合仿真基准研究现状
 
-在电力信息物理公开数据与联合仿真平台方面，文献[24]发布的 Sherlock 数据集依托 Wattson 联合仿真平台构建了三个网络场景，提供多位置 IEC 104 抓包、设备日志、物理真值，并标注了网络攻击、攻击后恢复、良性事件与正常运行；文献[25]发布的 SANDI-2024 数据集提供 IEC 104 与 IEC 61850 报文，其中部分无攻击抓包源自真实变电站；文献[26]发布的 Data4Cyber 面向含光伏与储能的配电管理系统，包含 1 Hz 同步过程量、通信记录与多阶段攻击标注；文献[27]构建了 IEC 104 监控操作与电力系统响应联合仿真平台，按统一时间基准对齐通信与物理特征，开展信息物理一致性异常检测与边缘推理评估。
+电力信息物理联合仿真需要对齐电气模型的时间推进与通信报文的离散事件。mosaik 3.0 支持按时间步和离散事件组织不同模型，HELICS 提供跨域仿真同步与数据交换机制 [43, 44]。PowerRange 将联合仿真与电网控制室软件、硬件在环环境结合 [45]。国内研究讨论了电力信息物理系统的运行与演进 [2]，也将通信失效纳入配电网协同恢复模型 [46]。在 IEC 104 场景中，Behdadnia 等 [47] 将遥控交互与电网响应对齐，用于检验信息物理一致性。这些工作为同时记录通信与电气后果提供了基础，本文进一步关注主站在何时能够确认具体业务受影响或已恢复。
 
-上述基准已覆盖联合仿真、多域对齐、良性事件与攻击后恢复，但仍以网络入侵与攻击分类为主要评测目标，尚未提供面向分布式光伏遥测与有功调控的同一通信退化机制下“实际违约与实际未违约”业务对照、四类业务要求的独立完成证据链，以及主站在线可判定时刻、观察结束时尚未确认恢复的右删失记录与被后续事务替代记录的精细标注。
+现有公开数据提供了多层次参照。IEC 104 试验台数据包含正常和异常通信记录 [48]。SANDI-2024 覆盖 IEC 104 和 IEC 61850，并包含实际变电站的部分正常抓包 [49]。Sherlock 提供多观测位置的 IEC 104 抓包、物理真值及正常、良性和恢复标签 [50]。Data4Cyber 则提供含分布式资源的配电管理系统通信与过程量数据 [51]。通用时序异常基准也指出，数据质量和评价口径会改变方法比较结果 [52]。对本课题所关注的遥测更新与有功调控，上述数据在业务完成证据、期限内仍可完成的退化对照，以及主站可判定时刻的标注方面仍有不足。
 
-*表 1 现有代表性研究方向对比与本课题切入启发*
+*表 1 代表性研究与本课题的关系*
 
-| 研究方向 | 代表方法 / 文献 | 主要解决问题 | 面向本场景的主要局限 | 对本课题的启发 |
-|---|---|---|---|---|
-| IEC 104 流量检测 | MCAD [2]、自发时序 [1]、滑窗自编码器 [4] | 会话级与多流流量时序异常 | 固定滑窗易丢失单测点到达次序与 COT 语义，难定位局部缺报 | 引入测点级到达次序与周期节律信息 |
-| 不规则时序建模 | GRU-D [5]、mTAN [6]、CT-Align [7, 8] | 异步采样与缺失值表示 | 未分离读数更新年龄与会话周期上报节律，易受主动上报掩盖 | 并行维护更新时间与周期上报两套时间记录 |
-| 连续时间事件缺席 | 上下文点过程 [3] | 连续时间事件意外缺席检测 | 较少结合已知测点发送次序与主站实时网络状态联合判别 | 构建融合同轮测点历史与网络状态的剩余等待模型 |
-| 通信等待与生存分析 | $\phi$ 检测器 [10]、生存分析 [12–15] | 等待时间建模与尾部延迟评估 | 正常交互尾部罕见度不等同于真实业务违约概率 | 分业务建立右删失条件生存模型并与硬期限判定分轨 |
-| 隐状态与持续时间估计 | 遥控马尔可夫链 [16]、缺测 HSMM [17, 18] | 状态转移与持续时间推断 | 缺少多业务适用标记、硬期限约束及共享测点防重复计权机制 | 构建受业务硬约束的事件驱动站点隐状态递推模型 |
-| 工业告警与联合仿真 | 开关延时器 [19–22]、Sherlock [24–27] | 告警平滑与入侵检测评测 | 未区分逐项业务恢复证据状态，缺少“违约与未违约”业务对照基准 | 按业务项逐一核验恢复并在证据不足时段引入代价决策 |
+| 研究方向 | 代表性证据 | 对本课题的启发 |
+|---|---|---|
+| IEC 104 流量分析 | 协议语义、主动流量节律与相关性 [5, 6, 7] | 利用测点地址和传送原因区分不同更新机制 |
+| 不规则观测与事件缺席 | 数据年龄、间歇观测与意外缺席 [9, 21, 22] | 同时记录更新时刻与周期节律，区分迟到、观测中断和缺报 |
+| 等待与持续状态 | 生存参照、竞争终止与显式状态持续时间 [28, 33, 36] | 按业务定义等待起止，以有效证据估计站点退化 |
+| 告警解除 | 延时器、触发和解除率 [39, 40] | 根据业务恢复证据约束解除，再考虑处置代价 |
+| 联合仿真与数据 | 多域同步、多位置通信和物理记录 [44, 50] | 对齐通信、业务后果和主站可判定时刻 |
 
 ### 2.4 现有研究不足总结与本研究切入点
 
-综上所述，现有研究在工业协议流量建模、不规则时序融合、生存分析延迟评估、HSMM 状态估计、工业告警延时器与联合仿真数据集方面已积累了丰富成果，但在面向分布式光伏 IEC 104 主站单端在线观测的组合约束下，仍存在三方面切入点：
-1. **观测表征方面**：针对定时周期上报、主动上报与前值保持交织的场景，如何分离最近有效更新时间与会话周期上报节律，在无轮次号且 `1001` 先发的条件下结合网络状态识别单点缺报，并明确邻站有效数据的辅助边界，尚待系统研究；
-2. **业务状态估计与恢复方面**：在确定性业务期限已知的条件下，如何将规则可唯一判定的硬违约与概率建模负责的未违约退化评估、多业务共享隐状态估计及证据不足时段恢复决策清晰解耦，并解决共享测点重复计权与实时在线更新问题，仍需深入探索；
-3. **数据与评价基础方面**：面向分布式光伏遥测与有功调控的业务后果核验，缺乏涵盖未违约退化对照、正常合法调控对照、完整恢复证据标注与跨昼夜连续运行的电力—通信联合仿真数据基础。
+1. **遥测观测表征。** 周期上报、主动上报、总召唤与前值保持共同影响主站观察。需要分别表达测点是否有效刷新与会话周期节律，在轮次可辨范围内区分整批迟到和局部缺报，并界定邻站辅助信息的适用条件。
+2. **业务约束下的状态估计与恢复。** 确定性规则能够判定证据齐备的硬违约。期限前通信退化、持续异常状态及尚未证实恢复的过渡时段仍需概率建模。共享报文应在状态估计中计权一次，在业务层分别核验其证明作用。
+3. **数据与业务标注。** 需要面向分布式光伏遥测与有功调控的联合仿真数据，将正常业务、期限内退化与实际违约作对照，并记录业务完成证据、可判定时刻及恢复状态。
 
-本课题从上述三方面切入，形成“联合仿真数据基础（第三章）—遥测观测表征与缺报检测（第四章）—业务约束状态估计与恢复判定（第五章）”的递进研究架构。
+学位论文第三章构建联合仿真与业务标注基础，第四章研究主站遥测表征与缺报检测，第五章研究通信状态估计与业务恢复判定。
 
 ### 参考文献
 
-[1] Lin C Y, Nadjm-Tehrani S. Timing patterns and correlations in spontaneous SCADA traffic for anomaly detection[C]//RAID. 2019.
+[1] 曾琦, 刘友波, 李梓玮, 等. 支持新型电力系统的5G/6G高可靠低时延电力物联网通信设计与分析[J]. 中国电机工程学报, 2024, 44(21): 8435-8443, I0009. DOI: 10.13334/j.0258-8013.pcsee.230647.
 
-[2] Lin C Y, Nadjm-Tehrani S. Protocol study and anomaly detection for server-driven traffic in SCADA networks[J]. International Journal of Critical Infrastructure Protection, 2023: 100612. DOI: 10.1016/j.ijcip.2023.100612.
+[2] 樊强, 刘东, 王宇飞, 等. 电力信息物理系统形态演进关键技术及其进展[J]. 中国电机工程学报, 2024, 44(21): 8341-8352, I0002. DOI: 10.13334/j.0258-8013.pcsee.230658.
 
-[3] Liu S, Hauskrecht M. Event outlier detection in continuous time[C]//International Conference on Machine Learning (ICML). PMLR, 2021.
+[3] 刘文霞, 张书宁, 张艺伟, 等. 计及系统运行状态转换的含风电电力通信耦合网络连锁故障建模[J]. 中国电机工程学报, 2025, 45(3): 960-973. DOI: 10.13334/j.0258-8013.pcsee.231209.
 
-[4] 马力, 王丹, 计士禹, 等. 基于无监督自适应机制的电力工控流量异常检测方法[J]. 山东电力技术, 2025(6). DOI: 10.20097/j.cnki.issn1007-9904.2025.06.006.
+[4] Lin C Y, Nadjm-Tehrani S. Timing patterns and correlations in spontaneous SCADA traffic for anomaly detection[C]//22nd International Symposium on Research in Attacks, Intrusions and Defenses. USENIX Association, 2019: 73-88.
 
-[5] Che Z, Purushotham S, Cho K, et al. Recurrent neural networks for multivariate time series with missing values[J]. Scientific Reports, 2018. DOI: 10.1038/s41598-018-24271-9.
+[5] Lin C Y, Nadjm-Tehrani S. Protocol study and anomaly detection for server-driven traffic in SCADA networks[J]. International Journal of Critical Infrastructure Protection, 2023, 42: 100612. DOI: 10.1016/j.ijcip.2023.100612.
 
-[6] Shukla S N, Marlin B M. Multi-time attention networks for irregularly sampled time series[C]//International Conference on Learning Representations (ICLR). 2021.
+[6] Wolsing K, Wagner E, Saillard A, et al. IPAL: Breaking up silos of protocol-dependent and domain-specific industrial intrusion detection systems[C]//25th International Symposium on Research in Attacks, Intrusions and Defenses. ACM, 2022: 510-525. DOI: 10.1145/3545948.3545968.
 
-[7] Li S, et al. Continuous-time alignment and availability-gated fusion of asynchronous multi-rate power system measurements[J]. Electronics, 2026, 15(19): 4401. DOI: 10.3390/electronics15194401.
+[7] 王文博, 刘绚, 林海, 等. 基于深度学习的电力工控流量应用层报文异常检测[J]. 电力系统自动化, 2023, 47(11): 69-76. DOI: 10.7500/AEPS20220817001.
 
-[8] Yang M, et al. Observation-age-aware short-term frequency prediction in PV-integrated power systems under measurement loss[J]. Energies, 2026, 19(23): 5878. DOI: 10.3390/en19235878.
+[8] 马力, 王丹, 计士禹, 等. 基于无监督自适应机制的电力工控流量异常检测方法[J]. 山东电力技术, 2025, 52(6): 52-61. DOI: 10.20097/j.cnki.issn1007-9904.2025.06.006.
 
-[9] Elsinga B, van Sark W G J H M. Short-term peer-to-peer solar forecasting in a network of photovoltaic systems[J]. Applied Energy, 2017. DOI: 10.1016/j.apenergy.2017.09.115.
+[9] Yates R D, Sun Y, Brown D R, et al. Age of information: An introduction and survey[J]. IEEE Journal on Selected Areas in Communications, 2021, 39(5): 1183-1210. DOI: 10.1109/JSAC.2021.3065072.
 
-[10] Hayashibara N, Defago X, Yared R, et al. The φ accrual failure detector[C]//IEEE Symposium on Reliable Distributed Systems (SRDS). 2004. DOI: 10.1109/RELDIS.2004.1353004.
+[10] Che Z, Purushotham S, Cho K, et al. Recurrent neural networks for multivariate time series with missing values[J]. Scientific Reports, 2018. DOI: 10.1038/s41598-018-24271-9.
 
-[11] Zhu K, Chenine M, Nordstrom L, et al. Design requirements of wide-area damping systems—Using empirical data from a utility IP network[J]. IEEE Transactions on Smart Grid, 2014. DOI: 10.1109/TSG.2013.2290493.
+[11] Shukla S N, Marlin B M. Multi-time attention networks for irregularly sampled time series[C]//International Conference on Learning Representations (ICLR). 2021.
 
-[12] Komosny D. General Internet service assessment by latency including partial measurements[J]. PeerJ Computer Science, 2022. DOI: 10.7717/peerj-cs.1072.
+[12] Li S, Ding L, Wu X, et al. Continuous-time alignment and availability-gated fusion of asynchronous multi-rate power system measurements[J]. Electronics, 2026, 15(19): 4401. DOI: 10.3390/electronics15194401.
 
-[13] Mostafavi S S, Dán G, Gross J. Data-driven end-to-end delay violation probability prediction with extreme value mixture models[C]//ACM/IEEE Symposium on Edge Computing (SEC). 2021. DOI: 10.1145/3453142.3493506.
+[13] Yang M, Li Y, Zhao K, et al. Observation-age-aware short-term frequency prediction in PV-integrated power systems under measurement loss[J]. Energies, 2026, 19(23): 5878. DOI: 10.3390/en19235878.
 
-[14] Mostafavi S, Sharma G P, Gross J. Data-driven latency probability prediction for wireless networks: Focusing on tail probabilities[C]//IEEE Global Communications Conference (GLOBECOM). 2023. DOI: 10.1109/GLOBECOM54140.2023.10437281.
+[14] 黄蔓云, 徐启颖, 孙国强, 等. 事件触发机制下配电网三相动态状态估计[J]. 电力系统自动化, 2024, 48(13): 100-108. DOI: 10.7500/AEPS20231106005.
 
-[15] 王希, 任惠, 王威, 等. URLLC 场景下信道可靠连通度预测[J]. 系统工程与电子技术, 2024(5). DOI: 10.12305/j.issn.1001-506X.2024.05.34.
+[15] 郭凌旭, 王天昊, 黄盼, 等. 基于MLSTM-CI的配电系统多时刻量测缺失数据修复[J]. 山东电力技术, 2025, 52(8): 56-66. DOI: 10.20097/j.cnki.issn1007-9904.2025.08.006.
 
-[16] 马力, 王丹, 计士禹, 等. 基于马尔可夫链的电力工控边界流量遥控行为异常检测模型[J]. 电力系统自动化, 2026, 50(3): 198–207. DOI: 10.7500/AEPS20241209006.
+[16] Cini A, Marisca I, Alippi C. Filling the gaps: Multivariate time series imputation by graph neural networks[C]//International Conference on Learning Representations. 2022.
 
-[17] Yu S Z, Kobayashi H. A hidden semi-Markov model with missing data and multiple observation sequences for mobility tracking[J]. Signal Processing, 2003, 83(2): 235–250. DOI: 10.1016/S0165-1684(02)00378-X.
+[17] Du W, Côté D, Liu Y. SAITS: Self-attention-based imputation for time series[J]. Expert Systems with Applications, 2023, 219: 119619. DOI: 10.1016/j.eswa.2023.119619.
 
-[18] Agudelo-España D, Gomez-Gonzalez S, Bauer S, et al. Bayesian online prediction of change points[C]//Conference on Uncertainty in Artificial Intelligence (UAI). PMLR, 2020.
+[18] Nie T, Qin G, Ma W, et al. ImputeFormer: Low rankness-induced transformers for generalizable spatiotemporal imputation[C]//Proceedings of the 30th ACM SIGKDD Conference on Knowledge Discovery and Data Mining. ACM, 2024: 2260-2271. DOI: 10.1145/3637528.3671751.
 
-[19] Adnan N A, Izadi I, Chen T. On expected detection delays for alarm systems with deadbands and delay-timers[J]. Journal of Process Control, 2011. DOI: 10.1016/j.jprocont.2011.06.019.
+[19] Shchur O, Türkmen A C, Januschowski T, et al. Neural temporal point processes: A review[C]//Proceedings of the 30th International Joint Conference on Artificial Intelligence. IJCAI, 2021: 4585-4593. DOI: 10.24963/ijcai.2021/623.
 
-[20] Aslansefat K, Gogani M B, Kabir S, et al. Performance evaluation and design for variable threshold alarm systems through semi-Markov process[J]. ISA Transactions, 2020. DOI: 10.1016/j.isatra.2019.08.015.
+[20] Xue S, Shi X, Chu Z, et al. EasyTPP: Towards open benchmarking temporal point processes[C]//International Conference on Learning Representations. 2024.
 
-[21] Dong H, Zhang S. Design of generalized delay timers based on alarm trigger and clearance rates[J]. Process Safety and Environmental Protection, 2026: 108944. DOI: 10.1016/j.psep.2026.108944.
+[21] Liu S, Hauskrecht M. Event outlier detection in continuous time[C]//Proceedings of the 38th International Conference on Machine Learning. PMLR, 2021, 139: 6793-6803.
 
-[22] Fahrenkrog-Petersen S A, et al. Fire now, fire later: alarm-based systems for prescriptive process monitoring[J]. Knowledge and Information Systems, 2022. DOI: 10.1007/s10115-021-01633-w.
+[22] Gupta V, Bedathur S, Bhattacharya S, et al. Learning temporal point processes with intermittent observations[C]//Proceedings of the 24th International Conference on Artificial Intelligence and Statistics. PMLR, 2021, 130: 3790-3798.
 
-[23] 刘文霞, 张书宁, 张艺伟, 等. 计及系统运行状态转换的含风电电力通信耦合网络连锁故障建模[J]. 中国电机工程学报, 2025. DOI: 10.13334/j.0258-8013.pcsee.231209.
+[23] Wang F, Lu X, Mei S, et al. A satellite image data based ultra-short-term solar PV power forecasting method considering cloud information from neighboring plant[J]. Energy, 2022, 238: 121946. DOI: 10.1016/j.energy.2021.121946.
 
-[24] Wagner E, Bader L, Wolsing K, et al. Sherlock: A dataset for process-aware intrusion detection research on power grid networks[C/OL]. ACM CODASPY, 2025 (Zenodo v3, 2026). DOI: 10.5281/zenodo.18467070.
+[24] 阮呈隆, 李康平, 李正辉, 等. 分布式光伏集群功率短期预测的空间互补特性初探[J]. 电力系统自动化, 2024, 48(3): 42-50. DOI: 10.7500/AEPS20230518009.
 
-[25] Gutierrez Mlot E D, Saldana J, Rodríguez R J, et al. Dataset to train intrusion detection systems based on machine learning models for electrical substations (SANDI-2024)[DS/OL]. Zenodo, 2024. DOI: 10.5281/zenodo.14096593.
+[25] 张昆明, 马龙义, 章天晗, 等. 基于iDGA-LSTM的分布式光伏出力时空协同概率预测方法[J]. 电力系统自动化, 2025, 49(1): 128-138. DOI: 10.7500/AEPS20240119001.
 
-[26] Sen Ö, et al. Data4Cyber: A labeled cyber-physical dataset for distribution-grid management systems under representative OT attacks[DS/OL]. Zenodo, 2026. DOI: 10.5281/zenodo.19965384.
+[26] Yang Y, Liu Y, Zhang Y, et al. DEST-GNN: A double-explored spatio-temporal graph neural network for multi-site intra-hour PV power forecasting[J]. Applied Energy, 2025, 378: 124744. DOI: 10.1016/j.apenergy.2024.124744.
 
-[27] Behdadnia T, Savarro D, Terruggia R, et al. Edge-ready anomaly detection using cyber–physical consistency assessment in power systems: A co-simulation-based approach[J]. International Journal of Critical Infrastructure Protection, 2026, 55: 100911. DOI: 10.1016/j.ijcip.2026.100911.
+[27] Hayashibara N, Defago X, Yared R, et al. The φ accrual failure detector[C]//IEEE Symposium on Reliable Distributed Systems (SRDS). 2004. DOI: 10.1109/RELDIS.2004.1353004.
 
-[28] Coemans M, Verbeke G, Döhler B, et al. Bias by censoring for competing events in survival analysis[J]. BMJ, 2022, 378: e071349. DOI: 10.1136/bmj-2022-071349.
+[28] Komosny D. General Internet service assessment by latency including partial measurements[J]. PeerJ Computer Science, 2022, 8: e1072. DOI: 10.7717/peerj-cs.1072.
 
-[29] Yu S Z. Hidden semi-Markov models[J]. Artificial Intelligence, 2010, 174(2): 215–243. DOI: 10.1016/j.artint.2009.11.011.
+[29] Mostafavi S, Dán G, Gross J. Data-driven end-to-end delay violation probability prediction with extreme value mixture models[C]//ACM/IEEE Symposium on Edge Computing (SEC). 2021. DOI: 10.1145/3453142.3493506.
+
+[30] Mostafavi S, Sharma G P, Gross J. Data-driven latency probability prediction for wireless networks: Focusing on tail probabilities[C]//IEEE Global Communications Conference. IEEE, 2023: 4338-4344. DOI: 10.1109/GLOBECOM54140.2023.10437281.
+
+[31] 王希, 任惠, 王威, 等. URLLC场景下信道可靠连通度预测[J]. 系统工程与电子技术, 2024, 46(5): 1810-1819. DOI: 10.12305/j.issn.1001-506X.2024.05.34.
+
+[32] Nagpal C, Potosnak W, Dubrawski A. auton-survival: An open-source package for regression, counterfactual estimation, evaluation and phenotyping with censored time-to-event data[C]//Proceedings of the 7th Machine Learning for Healthcare Conference. PMLR, 2022, 182: 585-608.
+
+[33] Coemans M, Verbeke G, Döhler B, et al. Bias by censoring for competing events in survival analysis[J]. BMJ, 2022, 378: e071349. DOI: 10.1136/bmj-2022-071349.
+
+[34] 马力, 王丹, 计士禹, 等. 基于马尔可夫链的电力工控边界流量遥控行为异常检测模型[J]. 电力系统自动化, 2026, 50(3): 198–207. DOI: 10.7500/AEPS20241209006.
+
+[35] Yu S Z, Kobayashi H. A hidden semi-Markov model with missing data and multiple observation sequences for mobility tracking[J]. Signal Processing, 2003, 83(2): 235–250. DOI: 10.1016/S0165-1684(02)00378-X.
+
+[36] Yu S Z. Hidden semi-Markov models[J]. Artificial Intelligence, 2010, 174(2): 215–243. DOI: 10.1016/j.artint.2009.11.011.
+
+[37] Agudelo-España D, Gomez-Gonzalez S, Bauer S, et al. Bayesian online prediction of change points[C]//Conference on Uncertainty in Artificial Intelligence (UAI). PMLR, 2020.
+
+[38] Aslansefat K, Bahar Gogani M, Kabir S, et al. Performance evaluation and design for variable threshold alarm systems through semi-Markov process[J]. ISA Transactions, 2020, 97: 282-295. DOI: 10.1016/j.isatra.2019.08.015.
+
+[39] Gyasi P, Wang J. Design of alarm thresholds and delay timers for non-IID process variables based on alarm durations[J]. Process Safety and Environmental Protection, 2023, 170: 1173-1187. DOI: 10.1016/j.psep.2022.12.069.
+
+[40] Dong H, Zhang S. Design of generalized delay timers based on alarm trigger and clearance rates[J]. Process Safety and Environmental Protection, 2026, 213: 108944. DOI: 10.1016/j.psep.2026.108944.
+
+[41] Mitrentsis G, Schmitt S, Marino D, et al. Intelligent alarm flood management for power systems[J]. Electric Power Systems Research, 2024, 235: 110774. DOI: 10.1016/j.epsr.2024.110774.
+
+[42] Fahrenkrog-Petersen S A, Tax N, Teinemaa I, et al. Fire now, fire later: alarm-based systems for prescriptive process monitoring[J]. Knowledge and Information Systems, 2022, 64(2): 559-587. DOI: 10.1007/s10115-021-01633-w.
+
+[43] Ofenloch A, Schwarz J S, Tolk D, et al. MOSAIK 3.0: Combining time-stepped and discrete event simulation[C]//Open Source Modelling and Simulation of Energy Systems. IEEE, 2022: 1-5. DOI: 10.1109/OSMSES54027.2022.9769116.
+
+[44] Hardy T, Palmintier B, Top P, et al. HELICS: A co-simulation framework for scalable multi-domain modeling and analysis[J]. IEEE Access, 2024, 12: 24325-24347. DOI: 10.1109/ACCESS.2024.3363615.
+
+[45] Bader L, Wagner E, Serror M. PowerRange: An immersive cyber range for power grid operators[J]. International Journal of Critical Infrastructure Protection, 2026, 53: 100845. DOI: 10.1016/j.ijcip.2026.100845.
+
+[46] 钟剑, 陈晨, 别朝红. 基于SDN的配电网信息-物理协同恢复策略[J]. 中国电机工程学报, 2024, 44(11): 4193-4209, 中插3. DOI: 10.13334/j.0258-8013.pcsee.223099.
+
+[47] Behdadnia T, Savarro D, Terruggia R, et al. Edge-ready anomaly detection using cyber–physical consistency assessment in power systems: A co-simulation-based approach[J]. International Journal of Critical Infrastructure Protection, 2026, 55: 100911. DOI: 10.1016/j.ijcip.2026.100911.
+
+[48] Arifin M A S, Stiawan D, Suprapto B Y, et al. A novel dataset for experimentation with intrusion detection systems in SCADA networks using IEC 60870-5-104 standard[J]. IEEE Access, 2024, 12: 170553-170569. DOI: 10.1109/ACCESS.2024.3473895.
+
+[49] Gutiérrez Mlot E D, Saldana J, Rodríguez R J, et al. A dataset to train intrusion detection systems based on machine learning models for electrical substations[J]. Data in Brief, 2024, 57: 111153. DOI: 10.1016/j.dib.2024.111153.
+
+[50] Wagner E, Bader L, Wolsing K, et al. Sherlock: A dataset for process-aware intrusion detection research on power grid networks: Dataset paper[C]//Proceedings of the 15th ACM Conference on Data and Application Security and Privacy. ACM, 2025: 419-424. DOI: 10.1145/3714393.3726006. 数据集 v3 DOI: 10.5281/zenodo.18467070.
+
+[51] Sen Ö, Bader L, Emara M, et al. Data4Cyber: A labeled cyber-physical dataset for distribution-grid management systems under representative OT attacks[DS/OL]. Zenodo, 2026. DOI: 10.5281/zenodo.19965384.
+
+[52] Liu Q, Paparrizos J. The elephant in the room: Towards a reliable time-series anomaly detection benchmark[C]//Advances in Neural Information Processing Systems. 2024, 37. DOI: 10.52202/079017-3437.
 
 ---
 
@@ -274,7 +320,7 @@ $$
 \tag{3}
 $$
 
-$W_e$ 为交互 $e$ 的参照等待时长，$m(e)$ 为业务类型，$\mathbf z_e$ 为启动时已知的上下文，误差 $\varepsilon_e$ 服从标准最小型极值分布。$\mathcal E_0$ 为正常参照样本，$y_e$ 为观测时长，$\delta_e$ 为合格完成指示量，$f_0^{(m)}$ 和 $S_0^{(m)}$ 为正常参照的密度和生存函数。新事务使旧事务实际失效时，旧事务作为竞争终止，按合格完成的原因别风险估计，保留退出前在险时间 [28]。符合右删失假设及已观察到的正常竞争终止均取 $\delta_e=0$，两类退出原因分别记录。对已等待 $\tau$ 的业务，以 $S_0^{(m)}(D_m\mid\mathbf z)/S_0^{(m)}(\tau\mid\mathbf z)$ 描述距期限 $D_m$ 的剩余等待。存在竞争终止时，实际完成概率还取决于终止过程。到期且证据齐备的硬违约由确定性规则判定。
+$W_e$ 为交互 $e$ 的参照等待时长，$m(e)$ 为业务类型，$\mathbf z_e$ 为启动时已知的上下文，误差 $\varepsilon_e$ 服从标准最小型极值分布。$\mathcal E_0$ 为正常参照样本，$y_e$ 为观测时长，$\delta_e$ 为合格完成指示量，$f_0^{(m)}$ 和 $S_0^{(m)}$ 为正常参照的密度和生存函数。新事务使旧事务实际失效时，旧事务作为竞争终止，按合格完成的原因别风险估计，保留退出前在险时间 [33]。符合右删失假设及已观察到的正常竞争终止均取 $\delta_e=0$，两类退出原因分别记录。对已等待 $\tau$ 的业务，以 $S_0^{(m)}(D_m\mid\mathbf z)/S_0^{(m)}(\tau\mid\mathbf z)$ 描述距期限 $D_m$ 的剩余等待。存在竞争终止时，实际完成概率还取决于终止过程。到期且证据齐备的硬违约由确定性规则判定。
 
 ```mermaid
 flowchart TB
@@ -290,7 +336,7 @@ flowchart TB
 
 *图 3 通信状态估计与业务恢复判定方法*
 
-以隐半马尔可夫模型 [17,29] 描述站点正常、持续迟滞和恢复过渡三态，退化状态集合为 $\mathcal X_{\mathrm{deg}}=\{1,2\}$，包含后两态。设 $d_b$ 为驻留分箱的左端点。状态保持时历时递增，切换时置零。基础状态时钟 $\Delta$ 约束历时分辨率，分箱内的实际历时按该时钟推进。状态 $x$ 从历时 $d$ 开始经过一步后离开的概率为 $1-S_{\mathrm{dur},x}(d+\Delta)/S_{\mathrm{dur},x}(d)$，其中 $S_{\mathrm{dur},x}$ 为驻留生存函数。尾箱采用常数危险率。由此得到状态及历时的转移核 $K_\Delta$。
+以隐半马尔可夫模型 [35, 36] 描述站点正常、持续迟滞和恢复过渡三态，退化状态集合为 $\mathcal X_{\mathrm{deg}}=\{1,2\}$，包含后两态。设 $d_b$ 为驻留分箱的左端点。状态保持时历时递增，切换时置零。基础状态时钟 $\Delta$ 约束历时分辨率，分箱内的实际历时按该时钟推进。状态 $x$ 从历时 $d$ 开始经过一步后离开的概率为 $1-S_{\mathrm{dur},x}(d+\Delta)/S_{\mathrm{dur},x}(d)$，其中 $S_{\mathrm{dur},x}$ 为驻留生存函数。尾箱采用常数危险率。由此得到状态及历时的转移核 $K_\Delta$。
 
 正常状态以 AFT 等待分布为参照，持续迟滞状态允许更长的等待和静默，恢复过渡采用介于两者之间的等待尺度。若状态 $x$ 下的业务等待生存函数和密度分别为 $S_x^{(m)}$ 和 $f_x^{(m)}$，对已等待 $\tau^-$ 的有效业务，至 $\tau^+$ 仍未收到报文时使用生存比 $S_x^{(m)}(\tau^+)/S_x^{(m)}(\tau^-)$，合格报文到达时使用 $f_x^{(m)}(\tau^+)/S_x^{(m)}(\tau^-)$。 业务适用标记和观测有效标记限定参与更新的证据。共享的 IOA1001 按遥测更新计入一次等待或到达似然，是否同时满足执行反馈由该事务的规则核验。可独立核实的断开记录作为连接证据，事务终止和采集失效分别处理。
 
