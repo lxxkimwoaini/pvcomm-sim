@@ -23,7 +23,7 @@
 # 一、学位论文（实践成果）开题报告
 
 <table>
-  <tr><th>论文题目</th><td colspan="5"><strong>遥测与调控业务约束下的分布式光伏通信异常检测</strong></td></tr>
+  <tr><th>论文题目</th><td colspan="5"><strong>面向遥测与调控业务约束下的分布式光伏通信异常检测</strong></td></tr>
   <tr><th>研究方向</th><td colspan="5">异常检测</td></tr>
   <tr>
     <th>题目来源<br>（请在相应类型内打√）</th>
