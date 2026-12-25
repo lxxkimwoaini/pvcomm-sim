@@ -46,7 +46,7 @@
 
 ---
 
-## 一 研究背景、目的和意义
+## 1 研究背景、目的和意义
 
 ### 1.1 研究背景
 
@@ -78,7 +78,7 @@
 
 ---
 
-## 二 国内外研究现状及存在的问题
+## 2 国内外研究现状及存在的问题
 
 ### 2.1 分布式光伏通信异常检测研究现状
 
@@ -86,7 +86,7 @@
 
 **（1）基于流量统计特征的异常检测。** 对周期上报的测点，可从报文到达间隔和单位时间内的报文数估计正常更新频率。对于没有配对请求的主动上报，Lin 和 Nadjm-Tehrani 分析了终端主动发送报文的时间规律及其在异常检测中的应用 [8]。这类方法对测量内容的依赖较少，适合发现连接中断或报文集中到达等现象。但光伏出力快速变化时，一个测点的频繁上报可能掩盖另一测点停报造成的流量下降。
 
-**（2）基于协议解析与报文特征学习的异常检测。** 协议解析可以将流量变化定位到具体测点和操作。IPAL 将不同工业协议的报文转换为统一的消息表示，保留通信对象、操作和过程数据 [9]。电力工控流量研究利用应用层字段学习正常报文的特征分布 [10]，也有研究采用卷积自编码器自适应检测流量异常 [11]。Harrou 等将自编码器与门控循环单元结合，在包含传送原因、信息对象地址等字段的 IEC 104 数据集上检测异常 [12]。这类方法的评价效果与测试流量能否反映实际业务有关 [13]。例如，主站可根据信息对象地址和传送原因区分同一测点的周期上报与总召唤响应。但若只检查已收到的报文，即使每条记录都符合协议，也可能遗漏两次总召唤之间本应出现的周期上报。
+**（2）基于协议解析与报文特征学习的异常检测。** 协议解析可以将流量变化定位到具体测点和操作。IPAL 将不同工业协议的报文转换为统一的消息表示，保留通信对象、操作和过程数据 [9]。电力工控流量研究利用应用层字段学习正常报文的特征分布 [10]，也有研究采用卷积自编码器自适应检测流量异常 [11]。Harrou 等结合自编码器与门控循环单元，利用 IEC 104 报文特征序列识别异常流量 [12]。这类方法的评价效果与测试流量能否反映实际业务有关 [13]。例如，主站可根据信息对象地址和传送原因区分同一测点的周期上报与总召唤响应。但若只检查已收到的报文，即使每条记录都符合协议，也可能遗漏两次总召唤之间本应出现的周期上报。
 
 **（3）结合电力运行信息的异常检测。** 为识别格式正确、数值却已失真的报文，已有研究从电网量测中提取时空特征，或利用辐照度自然变化与逆变器端量测之间的联系检测虚假数据注入 [14, 15]。前者利用多个测点相互校验，后者为核查光伏量测提供了独立的物理依据。Sherlock 和 Data4Cyber 等公开数据集将通信记录与设备日志或电力过程数据同步，为分析异常发生前后的运行变化提供了条件 [16, 17]。实际运行中，站端辐照度、内部控制量和设备日志未必上传至配电主站，能够参与校验的测点也可能异步更新。
 
@@ -98,10 +98,10 @@
 <thead><tr><th>研究方法</th><th>代表文献</th><th>主要贡献</th><th>不足与挑战</th></tr></thead>
 <tbody>
 <tr><td>流量特征分析</td><td align="center">[8]</td><td>分析终端主动上报的时间规律，识别异常流量。</td><td>连接流量正常时仍可能出现单点停报。</td></tr>
-<tr><td rowspan="4">协议解析与报文特征学习</td><td align="center">[9]</td><td>统一工业协议的消息表示，保留操作对象和过程数据。</td><td rowspan="4">解析已到报文可区分不同上报方式。若不核查各测点的周期更新要求，总召唤刷新仍可能掩盖周期缺报。</td></tr>
+<tr><td rowspan="4">协议解析与报文特征学习</td><td align="center">[9]</td><td>统一工业协议的消息表示，保留操作对象和过程数据。</td><td rowspan="4">若仅分析已到报文的字段或特征，未核查各测点的周期更新要求，总召唤刷新仍可能掩盖周期缺报。</td></tr>
 <tr><td align="center">[10]</td><td>利用应用层报文字段学习电力工控流量的正常模式。</td></tr>
 <tr><td align="center">[11]</td><td>采用卷积自编码器自适应检测电力工控流量异常。</td></tr>
-<tr><td align="center">[12]</td><td>结合自编码器和门控循环单元，检测 IEC 104 流量异常。</td></tr>
+<tr><td align="center">[12]</td><td>利用自编码器和门控循环单元学习 IEC 104 报文特征的时序规律。</td></tr>
 <tr><td rowspan="2">电力量测校验</td><td align="center">[14]</td><td>提取电网量测的时空特征，检测虚假数据注入。</td><td rowspan="2">主站可用测点有限，站端辐照度等参照信息未必同步上传。</td></tr>
 <tr><td align="center">[15]</td><td>利用辐照度变化与逆变器量测的联系核查数据真实性。</td></tr>
 </tbody>
@@ -111,9 +111,9 @@
 
 ### 2.2 分布式光伏多变量遥测数据表征与异常检测研究现状
 
-**（1）异步量测处理与数据新鲜度评估。** 配电网状态估计研究通过事件触发机制选择需要传输的量测，或利用历史信息修复连续缺失的数据 [18, 19]。针对采集周期不同的量测，已有工作在时间对齐时保留数据可用性标记，并在含光伏的电力系统中考虑旧值沿用的时长 [20, 21]。这些方法使主站在部分量测缺失时仍能估计运行状态，但补全后的功率曲线无法直接说明哪些时刻收到了新报文。
+**（1）异步量测处理与数据新鲜度评估。** 配电网状态估计研究通过事件触发机制选择需要传输的量测，或利用历史信息修复连续缺失的数据 [18, 19]。针对采集周期不同的量测，已有工作在时间对齐时保留数据可用性标记，并在含光伏的电力系统中考虑旧值沿用的时长 [20, 21]。这些方法可在量测不完整时估计或预测系统状态，但结果本身无法说明主站何时收到了新报文。
 
-信息年龄以接收端所获最新信息的源端生成时刻为计时起点 [22]。当遥测缺少可靠的源端时标时，主站可直接计算的是距上次有效接收经过的时间。重放的历史记录即使刚刚到达，所描述的运行状态也可能已经过时。因此，最近一次收到报文的时间不能单独说明测量内容的新鲜程度。
+信息年龄以接收端所获最新信息的源端生成时刻为计时起点 [22]。当遥测缺少可靠的源端时标时，主站可直接计算的是距上次有效接收经过的时间。重放的历史记录即使刚刚到达，所描述的运行状态也可能已经过时。因此，收到新报文并不意味着量测内容已更新。
 
 **（2）不规则时间序列建模与缺失事件分析。** 对分布式光伏遥测，测点在何时出现、哪些测点同时缺失，本身就包含与通信状态有关的信息。高杨等通过图注意力机制将缺失标记与时空特征结合，学习不同变量缺失情况之间的联系 [23]。ASTGI 将各变量在不同时刻的观测作为图节点，动态更新邻接关系，通过消息传递和查询节点聚合预测目标变量 [24]。这些方法可以利用异步记录之间的联系，估计某一时刻的正常读数。若该时刻没有报文到达，便无法计算读数与估计值的偏差。
 
@@ -130,9 +130,9 @@
 <table>
 <thead><tr><th>研究方法</th><th>代表文献</th><th>主要贡献</th><th>不足与挑战</th></tr></thead>
 <tbody>
-<tr><td rowspan="2">异步量测处理</td><td align="center">[20]</td><td>在多速率量测的时间对齐过程中保留数据可用性信息。</td><td rowspan="2">时间对齐或旧值沿用后，仍需保留原始上报记录才能核查缺报。</td></tr>
+<tr><td rowspan="2">异步量测处理</td><td align="center">[20]</td><td>在多速率量测的时间对齐过程中保留数据可用性信息。</td><td rowspan="2">核查缺报仍需对照原始报文的到达记录。</td></tr>
 <tr><td align="center">[21]</td><td>考虑量测丢失后旧值沿用的时长，辅助电力系统频率预测。</td></tr>
-<tr><td rowspan="3">不规则序列建模</td><td align="center">[23]</td><td>将缺失标记与时空特征结合，学习多变量缺失模式。</td><td rowspan="3">仅凭读数预测误差难以识别缺报。判断报文是否应当到达，还需区分周期上报和主动上报。</td></tr>
+<tr><td rowspan="3">不规则序列建模</td><td align="center">[23]</td><td>将缺失标记与时空特征结合，学习多变量缺失模式。</td><td rowspan="3">读数预测误差难以反映缺报。判断静默是否异常，需区分上报方式。</td></tr>
 <tr><td align="center">[24]</td><td>以观测为图节点，动态更新邻接关系并聚合异步记录。</td></tr>
 <tr><td align="center">[25]</td><td>研究意外增加和缺失的事件对时间点过程估计的影响。</td></tr>
 <tr><td rowspan="3">时空关联分析</td><td align="center">[30]</td><td>利用图注意力网络学习变量间的依赖关系，根据预测偏差检测异常。</td><td rowspan="3">云影和限发也会改变站间关联，需结合上报时差与运行条件解释测点间的偏差。</td></tr>
@@ -167,7 +167,7 @@
 <tr><td align="center">[39]</td><td>依据 IEC 104 协议字段实施访问控制，拦截越权命令。</td></tr>
 <tr><td rowspan="2">事件及属性联合建模</td><td align="center">[40]</td><td>联合分析业务活动顺序及事件属性，定位异常事件和属性。</td><td rowspan="2">当指令与回报的对应关系未知时，仅凭取值难以区分总召唤刷新和主动回报。</td></tr>
 <tr><td align="center">[41]</td><td>分解混合类型事件的条件分布，联合描述离散与连续属性。</td></tr>
-<tr><td rowspan="3">运行状态与调控过程分析</td><td align="center">[43]</td><td>采用分散自适应控制调节光伏集群的发电功率。</td><td rowspan="3">光照不足和就地调节都会影响出力，仍需核对指令与回报，才能判断通信环节是否异常。</td></tr>
+<tr><td rowspan="3">运行状态与调控过程分析</td><td align="center">[43]</td><td>采用分散自适应控制调节光伏集群的发电功率。</td><td rowspan="3">有功限值仅规定出力上限。光照不足或就地调节时，仅凭出力偏差难以判定通信异常，还需核实回报归属。</td></tr>
 <tr><td align="center">[44]</td><td>在通信故障下通过分布式优化与控制实现功率调度和频率调节。</td></tr>
 <tr><td align="center">[48]</td><td>核查控制操作与物理响应的一致性，识别异常。</td></tr>
 </tbody>
@@ -205,7 +205,7 @@
 
 [14] 黄冬梅, 杨旭, 胡安铎, 等. 基于CNN-BiGRU-XGBoost的新型电力系统虚假数据注入攻击检测[J]. 电网技术, 2025, 49(5): 2119-2127. DOI: [10.13335/j.1000-3673.pst.2024.1143](https://doi.org/10.13335/j.1000-3673.pst.2024.1143).
 
-[15] Bjorndal L, Balahewa I, Kurdkandi N V, et al. Irradiance-driven natural watermarking for detection of false data injection in PV inverters[J]. Energies, 2026, 19(12): 2851. DOI: [10.3390/en19122851](https://doi.org/10.3390/en19122851).
+[15] Bjorndal L, Balahewa I, Vosoughi Kurdkandi N, et al. Irradiance-driven natural watermarking for detection of false data injection in PV inverters[J]. Energies, 2026, 19(12): 2851. DOI: [10.3390/en19122851](https://doi.org/10.3390/en19122851).
 
 [16] Wagner E, Bader L, Wolsing K, et al. Sherlock: A dataset for process-aware intrusion detection research on power grid networks: Dataset paper[C]//Proceedings of the 15th ACM Conference on Data and Application Security and Privacy. ACM, 2025: 419-424. DOI: [10.1145/3714393.3726006](https://doi.org/10.1145/3714393.3726006).
 
@@ -223,7 +223,7 @@
 
 [23] 高杨, 王新宇, 贺达, 等. 面向缺失多元时间序列的图神经网络异常检测算法[J]. 国防科技大学学报, 2025, 47(3): 32-40. DOI: [10.11887/j.cn.202503004](https://doi.org/10.11887/j.cn.202503004).
 
-[24] Liu X, Qiu X, Cheng H, et al. ASTGI: Adaptive spatio-temporal graph interactions for irregular multivariate time series forecasting[C/OL]//Proceedings of the 14th International Conference on Learning Representations. 2026[2026-12-19]. https://proceedings.iclr.cc/paper_files/paper/2026/hash/28d38c036365420f61ce03300418e44a-Abstract-Conference.html.
+[24] Liu X, Qiu X, Cheng H, et al. ASTGI: Adaptive spatio-temporal graph interactions for irregular multivariate time series forecasting[C/OL]//Proceedings of the 14th International Conference on Learning Representations. 2026: 23940-23958[2026-12-19]. https://proceedings.iclr.cc/paper_files/paper/2026/hash/28d38c036365420f61ce03300418e44a-Abstract-Conference.html.
 
 [25] Zhang Y, Fang G, Yu W. Learning under commission and omission event outliers[J]. Scandinavian Journal of Statistics, 2025, 52(4): 1852-1880. DOI: [10.1111/sjos.70012](https://doi.org/10.1111/sjos.70012).
 
@@ -279,7 +279,7 @@
 
 ---
 
-## 三 研究内容、拟解决的关键问题、拟采取的研究方案以及可行性分析
+## 3 研究内容、拟解决的关键问题、拟采取的研究方案以及可行性分析
 
 ### 3.1 研究内容
 
