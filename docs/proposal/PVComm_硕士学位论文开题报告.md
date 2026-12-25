@@ -50,7 +50,7 @@
 
 ### 1.1 研究背景
 
-在“双碳”目标推动下，分布式光伏大规模接入配电网，配电网运行对站点信息采集和远程控制的依赖日益加深 [1, 2]。《分布式光伏发电开发建设管理办法》要求新建的各类型分布式光伏发电项目实现可观、可测、可调、可控 [3]。在采用 IEC 60870-5-104（IEC 104）协议的远动系统中，配电主站通过遥测报文掌握各站点的有功功率、电压等运行信息，并通过下发设定值指令调整有功功率限值 [4, 5]。通信时延、报文丢失和信息失真会影响主站对运行状态和调控过程的判断 [6, 7]。
+在“双碳”目标推动下，分布式光伏大规模接入配电网，配电网运行对站点信息采集和远程控制的依赖日益加深 [1, 2]。《分布式光伏发电开发建设管理办法》要求新建的各类型分布式光伏发电项目实现可观、可测、可调、可控 [3]。IEC 60870-5-104（IEC 104）协议用于电力远动系统中的监测与控制 [4]。在分布式光伏有功调控中，配电主站通过遥测报文掌握各站点的有功功率、电压等运行信息，并通过下发设定值指令调整有功功率限值 [5]。通信时延、报文丢失和信息失真会影响主站对运行状态和调控过程的判断 [6, 7]。
 
 光伏出力的变化既影响遥测读数，也影响报文的上报时间。云影经过时，多个测点可能在短时间内集中上报，主站观察到的到达间隔与网络阻塞后积压报文集中到达时相近。某一测点停止周期上报后，主站仍可能沿用上次读数，或通过总召唤获得新的读数，因而难以从遥测表中发现周期缺报。即使报文按时到达，重放的历史数据也可能保留该测点正常的变化规律。同期电压和相邻站点的出力可为核查读数提供参照，但局地光照差异和单站限发也会改变这些量之间的关系。
 
@@ -78,7 +78,7 @@
 
 分布式光伏站点与配电主站之间既有定期传输的量测数据，也有出力变化或调控操作引起的主动上报。对周期报文，连续两次到达的间隔可以反映更新节律。对主动上报，报文数量又与光伏出力变化的速度有关。Lin 和 Nadjm-Tehrani 研究了终端在没有配对请求时主动发送报文的规律及其异常检测方法 [8]。在光伏站点，多种上报方式共用一条连接，某一测点停止周期更新时，其他测点仍可能频繁上报，连接层面的流量变化因而难以反映局部停报。
 
-协议解析使检测对象从连接和流量细化到具体操作。IPAL 将不同工业协议的报文转换成统一的消息表示，保留通信对象、操作和过程数据，便于在不同协议上研究检测方法 [9]。国内电力工控研究从应用层报文中提取字段特征，利用深度学习和无监督自适应方法识别异常流量 [10, 11]。针对 IEC 104，有状态协议分析将当前报文放回已有的通信过程，检查报文与协议状态是否相符 [12]。例如，两个报文携带相同的有功功率值，但传送原因分别为周期上报和响应总召唤，两者对核查周期更新的意义不同。保留信息对象地址、类型标识和传送原因，才能把异常具体到某个站点的某次上报。
+协议解析使检测对象从连接和流量细化到具体操作。IPAL 将不同工业协议的报文转换成统一的消息表示，保留通信对象、操作和过程数据，便于在不同协议上研究检测方法 [9]。国内电力工控研究从应用层报文中提取字段特征，利用深度学习和无监督自适应方法识别异常流量 [10, 11]。针对 IEC 104 流量，Harrou 等利用自编码器提取特征，再依据这些特征检测异常 [12]。在光伏遥测中，报文的业务含义还取决于上报方式。例如，两个报文携带相同的有功功率值，但传送原因分别为周期上报和响应总召唤，两者对核查周期更新的意义不同。保留信息对象地址、类型标识和传送原因，才能把异常具体到某个站点的某次上报。
 
 光伏系统的通信异常还可能表现为信息失真。IEC 104 入侵检测研究关注协议流量的真实性及检测方法的评价条件 [13]。黄冬梅等从电网量测中提取时空特征，用于检测虚假数据注入 [14]。Bjorndal 等利用辐照度自然变化与逆变器端量测之间的联系，检测量测数据中的虚假注入 [15]。对配电主站而言，站端的辐照度与内部控制量未必随遥测报文一同上传，检测可利用的信息取决于实际接入的测点和上报方式。
 
@@ -88,17 +88,17 @@
 
 分布式光伏各站点的采集周期不尽相同，同站的有功功率、电压和设备状态也会因主动上报而异步更新。配电网状态估计研究通过事件触发机制选择需要传输的量测，或利用历史信息修复连续缺失的数据 [18, 19]。针对异步、多速率量测，已有工作在时间对齐时保留观测的可用性，并在含光伏的电力系统中考虑旧值沿用的时长 [20, 21]。这些方法有助于在信息不完整时估计运行状态。对于通信异常检测，还要保留每次更新的来源，否则，补全的功率序列可能掩盖实际发生的停报。
 
-信息年龄以接收端已获得的最新信息在源端的生成时刻为计时依据 [22]。当遥测报文缺少可靠源端时标时，主站能直接计算的是距上一次有效接收经过的时间。历史数据被重新发送时，两种时间可能相差很大。因而，识别数据陈旧需要区分报文何时到达、内容对应何时以及最近一次有效更新属于何种上报。
+信息年龄指当前时刻与接收端所获最新信息的源端生成时刻之差 [22]。当遥测报文缺少可靠源端时标时，主站能直接计算的是距上一次有效接收经过的时间。历史数据被重新发送时，两种时间可能相差很大。因而，识别数据陈旧需要区分报文何时到达、内容对应何时以及最近一次有效更新属于何种上报。
 
-不规则时间序列研究为保留这些差异提供了方法。高杨等将缺失标记与时空特征结合，通过图注意力机制学习不同变量缺失情况之间的联系 [23]。ASTGI 将不同变量在各时刻的观测建成图节点，随节点特征更新相邻关系，通过消息传递和查询节点聚合完成不规则多变量时间序列预测 [24]。在遥测通信中，预期上报时刻可能没有目标测点的记录。连续时间事件异常检测通过考察正常情况下某一时段内事件发生的可能性，度量预期事件缺席的异常程度 [25]。由此可以将“报文应否到达”与“到达后数值是否合理”分开考察。
+不规则时间序列研究为保留这些差异提供了方法。高杨等将缺失标记与时空特征结合，通过图注意力机制学习不同变量缺失情况之间的联系 [23]。ASTGI 将不同变量在各时刻的观测建成图节点，随节点特征更新相邻关系，通过消息传递和查询节点聚合完成不规则多变量时间序列预测 [24]。在事件序列研究中，Zhang 等将事件的意外增加与缺失纳入时间点过程模型，研究这两类异常对模型估计的影响 [25]。对光伏遥测而言，某一测点未按期上报时，主站没有可供核查的新读数。因此，需要分别考察预期报文是否到达，以及已到报文的数值是否合理。
 
 对于分布式光伏，哪些测点能够相互参照，取决于观测时刻的运行条件。区域分布式光伏功率预测研究发现，不同站点的出力对气象因素的响应存在差异 [26]。站群预测方法利用站点间的空间互补性和出力随时间的共同变化估计集群功率 [27–29]。云影移动会使相似的出力变化先后出现在不同站点，单站限发则可能使原有的相关性减弱。在多变量时间序列异常检测中，肖刚等利用图注意力网络提取时间变化特征和变量间的依赖关系，根据预测值与观测值的偏差检测异常 [30]。进一步考虑各变量的历史和随时间变化的关联，有助于分析局部偏差 [31, 32]。在选取光伏站点的关联测量时，除历史相关性外，还需考察邻站记录的更新时间、数据品质及限发状态。
 
-工业控制系统中按控制状态分别建立变量约束的方法表明，同一组测量值在不同控制阶段可能具有不同含义 [33]。电力量测重放与虚假数据注入检测也利用时间连续性及测量之间的结构关系，寻找单个数值范围检查难以发现的偏离 [34, 35]。条件分位数估计能够根据已有观测描述目标值的变化范围 [36]，适合分析不同光照和调控条件下正常波动幅度的差异。在分布式光伏场景下，重放片段可能符合测点自身的历史规律，却与同期电压、运行状态或邻站变化不符。若将各类记录一次性聚合，很难判断估计结果主要依赖哪一类信息。分别遮盖测点历史和同期相关记录，可以考察两类信息对同一读数的解释是否一致。
+工业控制系统中按控制状态分别建立变量约束的方法表明，同一组测量值在不同控制阶段可能具有不同含义 [33]。电力量测重放与虚假数据注入检测也利用时间连续性及测量之间的结构关系，寻找单个数值范围检查难以发现的偏离 [34, 35]。区域光伏功率预测研究将分位数回归与时空图注意力网络结合，估计不同分位水平下的功率值 [36]。在遥测内容核验中，可利用条件分位数描述不同光照和调控条件下正常读数的波动范围。在分布式光伏场景下，重放片段可能符合测点自身的历史规律，却与同期电压、运行状态或邻站变化不符。若将各类记录一次性聚合，很难判断估计结果主要依赖哪一类信息。分别遮盖测点历史和同期相关记录，可以考察两类信息对同一读数的解释是否一致。
 
 ### 2.3 分布式光伏调控通信异常检测研究现状
 
-分布式光伏的有功功率限值规定了出力上限。光照不足时，站点接受新的限值后，实际出力可能没有明显变化。此时，确认报文说明指令是否被接受，设定值回报反映终端所报告的限值，功率遥测则记录运行结果。围绕控制报文之间的联系，国内研究利用马尔可夫链描述 IEC 104 遥控报文的转移规律 [37]。简化流量模型能够保留关键事件的先后关系，用于发现顺序异常 [38]。结合协议语义和操作条件还可识别来自合法通信路径的异常命令 [39]。当相邻两次发令的响应交错到达时，报文排列即便符合常规，回报仍可能对应上一次指令。
+分布式光伏的有功功率限值规定了出力上限。光照不足时，站点接受新的限值后，实际出力可能没有明显变化。此时，确认报文说明指令是否被接受，设定值回报反映终端所报告的限值，功率遥测则记录运行结果。围绕控制报文之间的联系，国内研究利用马尔可夫链描述 IEC 104 遥控报文的转移规律 [37]。在采用 OPC UA 协议的工业系统中，Ghazi 等将相邻事件的转移关系用于异常检测，以识别单次通信中难以发现的序列异常 [38]。结合协议语义和操作条件还可识别来自合法通信路径的异常命令 [39]。当相邻两次发令的响应交错到达时，报文排列即便符合常规，回报仍可能对应上一次指令。
 
 报文类型、到达间隔与设定值具有不同的数据形式。业务过程异常检测模型 BINet 同时考察活动顺序和事件属性，将异常定位到具体事件及其属性 [40]。Draxler 等提出的 FlexTPP 使用自回归 Transformer 处理混合类型事件序列，由离散和连续预测分支分别描述不同属性的条件分布 [41]。对于光伏有功调控，同一条设定值记录可能是发令后的主动回报，也可能是总召唤引起的刷新。两者的数值可以相同，但只有前者可能满足本次回报要求。因此，预测后续事件时需要区分当前事务的直接证据与反映运行条件的背景信息。
 
@@ -114,9 +114,9 @@
 
 [3] 国家能源局. 国家能源局关于印发《分布式光伏发电开发建设管理办法》的通知: 国能发新能规〔2025〕7号[EB/OL]. (2025-01-17)[2026-12-25]. https://www.nea.gov.cn/20250123/112c5b199c5f45dd8e7ac93c9f5e4eaf/c.html.
 
-[4] IEC. Telecontrol equipment and systems – Part 5-104: Transmission protocols – Network access for IEC 60870-5-101 using standard transport profiles: IEC 60870-5-104:2006+AMD1:2016 CSV[S/OL]. IEC, 2016[2026-12-19]. https://webstore.iec.ch/en/publication/25035.
+[4] Storm J M, Houmb S H, Kaliyar P, et al. Testing commercial intrusion detection systems for industrial control systems in a substation hardware in the loop testlab[J]. Electronics, 2024, 13(1): 60. DOI: [10.3390/electronics13010060](https://doi.org/10.3390/electronics13010060).
 
-[5] IEC. Telecontrol equipment and systems – Part 5-101: Transmission protocols – Companion standard for basic telecontrol tasks: IEC 60870-5-101:2003+AMD1:2015 CSV[S/OL]. IEC, 2015[2026-12-19]. https://webstore.iec.ch/en/publication/23822.
+[5] IEA PVPS. Active power management of photovoltaic systems – State of the art and technical solutions: IEA-PVPS T14-15:2024[R/OL]. 2024[2026-12-25]. https://www.iea-pvps.org/wp-content/uploads/2024/01/IEA-PVPS-T14-15-REPORT-Active-Power-Management.pdf.
 
 [6] Klaes M, Zwartscholten J, Narayan A, et al. Impact of ICT latency, data loss and data corruption on active distribution network control[J]. IEEE Access, 2023, 11: 14693-14701. DOI: [10.1109/ACCESS.2023.3243255](https://doi.org/10.1109/ACCESS.2023.3243255).
 
@@ -130,7 +130,7 @@
 
 [11] 马力, 王丹, 计士禹, 等. 基于无监督自适应机制的电力工控流量异常检测方法[J]. 山东电力技术, 2025, 52(6): 52-61, 74. DOI: [10.20097/j.cnki.issn1007-9904.2025.06.006](https://doi.org/10.20097/j.cnki.issn1007-9904.2025.06.006).
 
-[12] Yang Y, McLaughlin K, Sezer S, et al. Stateful intrusion detection for IEC 60870-5-104 SCADA security[C]//2014 IEEE PES General Meeting Conference & Exposition. IEEE, 2014: 1-5. DOI: [10.1109/PESGM.2014.6939218](https://doi.org/10.1109/PESGM.2014.6939218).
+[12] Harrou F, Bouyeddou B, Dairi A, et al. Exploiting autoencoder-based anomaly detection to enhance cybersecurity in power grids[J]. Future Internet, 2024, 16(6): 184. DOI: [10.3390/fi16060184](https://doi.org/10.3390/fi16060184).
 
 [13] Skrodelis H K, Romanovs A, Senevirathna T. IEC 60870-5-104 intrusion detection systems: A systematic survey, realism taxonomy, and evaluation framework[C]//Proceedings of the 13th IEEE Workshop on Advances in Information, Electronic and Electrical Engineering. IEEE, 2026: 1-7. DOI: [10.1109/AIEEE71113.2026.11577057](https://doi.org/10.1109/AIEEE71113.2026.11577057).
 
@@ -150,13 +150,13 @@
 
 [21] Yang M, Li Y, Zhao K, et al. Observation-age-aware short-term frequency prediction in PV-integrated power systems under measurement loss[J]. Energies, 2026, 19(23): 5878. DOI: [10.3390/en19235878](https://doi.org/10.3390/en19235878).
 
-[22] Yates R D, Sun Y, Brown D R, et al. Age of information: An introduction and survey[J]. IEEE Journal on Selected Areas in Communications, 2021, 39(5): 1183-1210. DOI: [10.1109/JSAC.2021.3065072](https://doi.org/10.1109/JSAC.2021.3065072).
+[22] Fountoulakis E, Codreanu M, Ephremides A, et al. Joint sampling and transmission policies for minimizing cost under age of information constraints[J]. Entropy, 2024, 26(12): 1018. DOI: [10.3390/e26121018](https://doi.org/10.3390/e26121018).
 
 [23] 高杨, 王新宇, 贺达, 等. 面向缺失多元时间序列的图神经网络异常检测算法[J]. 国防科技大学学报, 2025, 47(3): 32-40. DOI: [10.11887/j.cn.202503004](https://doi.org/10.11887/j.cn.202503004).
 
 [24] Liu X, Qiu X, Cheng H, et al. ASTGI: Adaptive spatio-temporal graph interactions for irregular multivariate time series forecasting[C/OL]//Proceedings of the 14th International Conference on Learning Representations. 2026[2026-12-19]. https://proceedings.iclr.cc/paper_files/paper/2026/hash/28d38c036365420f61ce03300418e44a-Abstract-Conference.html.
 
-[25] Liu S, Hauskrecht M. Event outlier detection in continuous time[C/OL]//Proceedings of the 38th International Conference on Machine Learning. PMLR, 2021, 139: 6793-6803[2026-12-19]. https://proceedings.mlr.press/v139/liu21g.html.
+[25] Zhang Y, Fang G, Yu W. Learning under commission and omission event outliers[J]. Scandinavian Journal of Statistics, 2025, 52(4): 1852-1880. DOI: [10.1111/sjos.70012](https://doi.org/10.1111/sjos.70012).
 
 [26] 黄晓燕, 郭洒洒, 陈成优, 等. 考虑时空关联及气象耦合的区域分布式光伏功率预测[J]. 浙江电力, 2025, 44(3): 79-89. DOI: [10.19585/j.zjdl.202503009](https://doi.org/10.19585/j.zjdl.202503009).
 
@@ -178,11 +178,11 @@
 
 [35] Zhao S, Luo W, Shu Q, Xu F. Unifying temporal continuity and structural decomposition for stealthy FDIA detection in smart grids via implicit neural representations[J]. International Journal of Electrical Power & Energy Systems, 2026, 174: 111507. DOI: [10.1016/j.ijepes.2025.111507](https://doi.org/10.1016/j.ijepes.2025.111507).
 
-[36] Meinshausen N. Quantile regression forests[J/OL]. Journal of Machine Learning Research, 2006, 7: 983-999[2026-12-19]. https://www.jmlr.org/papers/v7/meinshausen06a.html.
+[36] Tang X, Chen H, Lu Q, et al. Probabilistic forecasting of regional photovoltaic power based on QR-STGAT[J]. Energies, 2026, 19(13): 3108. DOI: [10.3390/en19133108](https://doi.org/10.3390/en19133108).
 
 [37] 马力, 王丹, 计士禹, 等. 基于马尔可夫链的电力工控边界流量遥控行为异常检测模型[J]. 电力系统自动化, 2026, 50(3): 198-207. DOI: [10.7500/AEPS20241209006](https://doi.org/10.7500/AEPS20241209006).
 
-[38] Ferling B, Chromik J J, Caselli M, et al. Intrusion detection for sequence-based attacks with reduced traffic models[C]//Measurement, Modelling and Evaluation of Computing Systems. Springer, 2018: 53-67. DOI: [10.1007/978-3-319-74947-1_4](https://doi.org/10.1007/978-3-319-74947-1_4).
+[38] Ghazi Y, Tabaa M, Ennaji M, et al. An explainable Markov chain–machine learning sequential-aware anomaly detection framework for industrial IoT systems based on OPC UA[J]. Sensors, 2025, 25(19): 6122. DOI: [10.3390/s25196122](https://doi.org/10.3390/s25196122).
 
 [39] Lillevik S, Nweke L O. Protocol-aware SDN enforcement for trusted-path IEC-104 command abuse: Delivery-oriented evaluation in smart grid control networks[J]. Computer Networks, 2026, 290: 112767. DOI: [10.1016/j.comnet.2026.112767](https://doi.org/10.1016/j.comnet.2026.112767).
 
@@ -287,7 +287,7 @@ s_{\mathrm{miss}}(u,h)&=\mathbf 1\{T>u+h\}\,[1-q(u,h)] .
 \tag{3}
 $$
 
-将观察时段划分为若干子区间，固定查询时的表征，依次估计在各区间起点仍未到达的条件下，该区间继续未到达的概率。各项相乘得到 $q(u,h)$。正常情况下越可能在该时段内到达，期末仍缺报的证据越强 [25]。查询时同轮记录为空的测点仍可利用历史和邻站信息估计概率。到 $u+h$ 时，结合此时已收到的同轮报文区分局部缺报与成批停报。迟到报文按实际到达情况另记延迟。
+将观察时段划分为若干子区间，固定查询时的表征，依次估计在各区间起点仍未到达的条件下，该区间继续未到达的概率。各项相乘得到 $q(u,h)$。正常情况下报文在该时段内到达的概率越高，期末仍未到达时的缺报得分就越高。查询时同轮记录为空的测点仍可利用历史和邻站信息估计概率。到 $u+h$ 时，结合此时已收到的同轮报文区分局部缺报与成批停报。迟到报文按实际到达情况另记延迟。
 
 授权豁免期间不启动相应查询。若等待期间业务因授权维护或正常会话结束而中止，仅保留中止前的有效观测，不判缺报。非计划断连另记为通信事件。采集失效或轮次归属不明时，该轮得分记为未知。
 
