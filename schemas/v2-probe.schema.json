@@ -1,0 +1,168 @@
+{
+  "$defs": {
+    "ReportingPolicy": {
+      "additionalProperties": false,
+      "properties": {
+        "baseline_update_on_gi": {
+          "default": false,
+          "title": "Baseline Update On Gi",
+          "type": "boolean"
+        },
+        "baseline_update_on_periodic": {
+          "default": false,
+          "title": "Baseline Update On Periodic",
+          "type": "boolean"
+        },
+        "deadbands": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "minProperties": 1,
+          "title": "Deadbands",
+          "type": "object"
+        }
+      },
+      "required": [
+        "deadbands"
+      ],
+      "title": "ReportingPolicy",
+      "type": "object"
+    },
+    "V01StationConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "available_kw": {
+          "exclusiveMinimum": 0,
+          "title": "Available Kw",
+          "type": "number"
+        },
+        "capacity_kw": {
+          "exclusiveMinimum": 0,
+          "title": "Capacity Kw",
+          "type": "number"
+        },
+        "common_address": {
+          "maximum": 65534,
+          "minimum": 1,
+          "title": "Common Address",
+          "type": "integer"
+        },
+        "initial_setpoint_kw": {
+          "exclusiveMinimum": 0,
+          "title": "Initial Setpoint Kw",
+          "type": "number"
+        },
+        "port": {
+          "maximum": 65535,
+          "minimum": 1024,
+          "title": "Port",
+          "type": "integer"
+        },
+        "ramp_kw_per_s": {
+          "exclusiveMinimum": 0,
+          "title": "Ramp Kw Per S",
+          "type": "number"
+        },
+        "reactive_kvar": {
+          "default": 0.0,
+          "title": "Reactive Kvar",
+          "type": "number"
+        },
+        "region_id": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$",
+          "title": "Region Id",
+          "type": "string"
+        },
+        "station_id": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$",
+          "title": "Station Id",
+          "type": "string"
+        },
+        "telemetry_period_s": {
+          "maximum": 10,
+          "minimum": 2,
+          "title": "Telemetry Period S",
+          "type": "integer"
+        },
+        "voltage_kv": {
+          "default": 0.4,
+          "exclusiveMinimum": 0,
+          "title": "Voltage Kv",
+          "type": "number"
+        }
+      },
+      "required": [
+        "station_id",
+        "region_id",
+        "common_address",
+        "port",
+        "capacity_kw",
+        "available_kw",
+        "initial_setpoint_kw",
+        "ramp_kw_per_s",
+        "telemetry_period_s"
+      ],
+      "title": "V01StationConfig",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "first_response_delay_s": {
+      "exclusiveMaximum": 3,
+      "exclusiveMinimum": 0,
+      "title": "First Response Delay S",
+      "type": "number"
+    },
+    "interval_s": {
+      "maximum": 3,
+      "minimum": 1,
+      "title": "Interval S",
+      "type": "number"
+    },
+    "max_inflight": {
+      "enum": [
+        1,
+        2
+      ],
+      "title": "Max Inflight",
+      "type": "integer"
+    },
+    "reporting": {
+      "$ref": "#/$defs/ReportingPolicy"
+    },
+    "schema_version": {
+      "const": "2.0-probe.1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "station": {
+      "$ref": "#/$defs/V01StationConfig"
+    },
+    "targets_kw": {
+      "maxItems": 2,
+      "minItems": 2,
+      "prefixItems": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "title": "Targets Kw",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "station",
+    "reporting",
+    "max_inflight",
+    "interval_s",
+    "first_response_delay_s",
+    "targets_kw"
+  ],
+  "title": "ProbeConfig",
+  "type": "object"
+}

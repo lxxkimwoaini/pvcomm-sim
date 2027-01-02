@@ -1,0 +1,19 @@
+schema_version: "2.0-probe.1"
+station:
+  station_id: PV01
+  region_id: R01
+  common_address: 1
+  port: 25401
+  capacity_kw: 100.0
+  available_kw: 90.0
+  initial_setpoint_kw: 80.0
+  ramp_kw_per_s: 20.0
+  telemetry_period_s: 2
+reporting:
+  deadbands: {"1001": 5.0, "1002": 0.5, "1003": 0.01, "2001": 0.5}
+  baseline_update_on_periodic: false
+  baseline_update_on_gi: false
+max_inflight: 2
+interval_s: 1.2
+first_response_delay_s: 2.2
+targets_kw: [60.0, 70.0]

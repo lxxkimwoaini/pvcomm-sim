@@ -1726,3 +1726,12 @@ W60业务规则 F1=1；RF完整M2均值0.9596，去规则代理0.5879；跨站�
 通信目标M1 RF三个种子均检出3次未违约A02；SP1逐测点轮次真值与独立物理来源不足，暂不恢复复杂模型开发。
 pytest tests/test_research_feasibility.py：4 passed；相关脚本/测试 Ruff检查、格式检查与严格mypy均通过。
 本阶段为一次研究提交（SHA由本节的git历史定位），不合并main；后续须独立裁决B后处理及缺证分析。
+
+## 2027-01-02 仿真 V2 Phase 1 交付验收
+基线 efdfafc，分支 feat/sim-v2-phase1-core，ADR-0034 Accepted。逐点主动上报基准、离线真值、外生轨迹和主站单端记录入口已实现。
+MIDC 201006.zip 留存于 data/raw/oahu，SHA-256 已登记。按批准的 HST 05:00–20:00 含两端 54,001 秒验收，17×30 个传感器日完整，夜间未观测。
+build-physical-trajectory 退出 0。三类各 600 s 共 5,400 条站点秒、360 次潮流；AP_7→AP_3→DHHL_9 碎云示例滞后峰 68/66 s，合成 fixture 单独验收。
+probe-c104-overlap 退出 0。c104 2.2.1 在 1.2 s 间隔拒绝第二笔 3001，重叠歧义转补充套件；延迟肯定确认下 P0 第 32 包 1006 早于第 50 包 ACT_CON。证据 outputs/phase1/loopback-02，双端 NetEm 留待后续授权。
+export-master-records 退出 0。outputs/phase1/records-final 24/24 可关联，legacy-final 180/184，尾部 4 条保留未知，旧运行 17 项文件哈希一致。
+ruff check .、ruff format --check .、mypy（345 文件）、generate_schemas.py --check 均退出 0。pytest -q -m "not lab" 退出 0（1143 passed，66 deselected），补测后相关回归 78 passed，退出 0。
+停在 Phase 1 待验收，未启动 Phase 2 或长时生产。

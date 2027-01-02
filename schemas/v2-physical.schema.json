@@ -1,0 +1,188 @@
+{
+  "$defs": {
+    "FeederConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "hv_kv": {
+          "default": 20.0,
+          "exclusiveMinimum": 0,
+          "title": "Hv Kv",
+          "type": "number"
+        },
+        "line_length_km": {
+          "default": 0.05,
+          "exclusiveMinimum": 0,
+          "title": "Line Length Km",
+          "type": "number"
+        },
+        "line_max_i_ka": {
+          "default": 0.6,
+          "exclusiveMinimum": 0,
+          "title": "Line Max I Ka",
+          "type": "number"
+        },
+        "line_r_ohm_km": {
+          "default": 0.125,
+          "exclusiveMinimum": 0,
+          "title": "Line R Ohm Km",
+          "type": "number"
+        },
+        "line_x_ohm_km": {
+          "default": 0.08,
+          "exclusiveMinimum": 0,
+          "title": "Line X Ohm Km",
+          "type": "number"
+        },
+        "load_kvar_per_bus": {
+          "default": 10.0,
+          "minimum": 0,
+          "title": "Load Kvar Per Bus",
+          "type": "number"
+        },
+        "load_kw_per_bus": {
+          "default": 50.0,
+          "exclusiveMinimum": 0,
+          "title": "Load Kw Per Bus",
+          "type": "number"
+        },
+        "lv_kv": {
+          "default": 0.4,
+          "exclusiveMinimum": 0,
+          "title": "Lv Kv",
+          "type": "number"
+        },
+        "parameter_basis": {
+          "const": "synthetic_engineering_assumption",
+          "title": "Parameter Basis",
+          "type": "string"
+        },
+        "transformer_i0_percent": {
+          "default": 0.3,
+          "exclusiveMinimum": 0,
+          "title": "Transformer I0 Percent",
+          "type": "number"
+        },
+        "transformer_mva": {
+          "default": 0.63,
+          "exclusiveMinimum": 0,
+          "title": "Transformer Mva",
+          "type": "number"
+        },
+        "transformer_pfe_kw": {
+          "default": 0.8,
+          "exclusiveMinimum": 0,
+          "title": "Transformer Pfe Kw",
+          "type": "number"
+        },
+        "transformer_vk_percent": {
+          "default": 6.0,
+          "exclusiveMinimum": 0,
+          "title": "Transformer Vk Percent",
+          "type": "number"
+        },
+        "transformer_vkr_percent": {
+          "default": 1.2,
+          "exclusiveMinimum": 0,
+          "title": "Transformer Vkr Percent",
+          "type": "number"
+        }
+      },
+      "required": [
+        "parameter_basis"
+      ],
+      "title": "FeederConfig",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "archive_sha256": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Archive Sha256"
+    },
+    "array": {
+      "additionalProperties": {
+        "type": "number"
+      },
+      "title": "Array",
+      "type": "object"
+    },
+    "day": {
+      "format": "date",
+      "title": "Day",
+      "type": "string"
+    },
+    "duration_s": {
+      "exclusiveMinimum": 0,
+      "maximum": 54001,
+      "title": "Duration S",
+      "type": "integer"
+    },
+    "feeder": {
+      "$ref": "#/$defs/FeederConfig"
+    },
+    "schema_version": {
+      "const": "2.0-physical.1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "sensors": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Sensors",
+      "type": "array"
+    },
+    "source": {
+      "enum": [
+        "oahu",
+        "fixture"
+      ],
+      "title": "Source",
+      "type": "string"
+    },
+    "start_hst": {
+      "format": "time",
+      "title": "Start Hst",
+      "type": "string"
+    },
+    "temp_air_c": {
+      "title": "Temp Air C",
+      "type": "number"
+    },
+    "temperature_model": {
+      "const": "open_rack_glass_glass",
+      "title": "Temperature Model",
+      "type": "string"
+    },
+    "wind_speed_m_s": {
+      "minimum": 0,
+      "title": "Wind Speed M S",
+      "type": "number"
+    }
+  },
+  "required": [
+    "schema_version",
+    "source",
+    "day",
+    "start_hst",
+    "duration_s",
+    "temperature_model",
+    "temp_air_c",
+    "wind_speed_m_s",
+    "array",
+    "feeder"
+  ],
+  "title": "PhysicalConfig",
+  "type": "object"
+}

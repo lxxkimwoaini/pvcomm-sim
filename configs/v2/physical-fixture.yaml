@@ -1,0 +1,23 @@
+schema_version: "2.0-physical.1"
+source: fixture
+day: "2010-06-07"
+start_hst: "12:00:00"
+duration_s: 30
+temperature_model: open_rack_glass_glass
+temp_air_c: 25.0
+wind_speed_m_s: 1.0
+array:
+  rated_kw: 100.0
+  rated_kva: 110.0
+  dc_ac_ratio: 1.2
+  tilt_degrees: 20.0
+  azimuth_degrees: 180.0
+  gamma_pdc_per_c: -0.004
+  dc_loss_fraction: 0.14
+  eta_inv_nom: 0.96
+  ramp_up_kw_s: 10.0
+  ramp_down_kw_s: 10.0
+  q_ramp_kvar_s: 10.0
+  initial_setpoint_kw: 80.0
+feeder:
+  parameter_basis: synthetic_engineering_assumption

@@ -14,12 +14,14 @@ import math
 import threading
 import time
 from collections.abc import Callable
+from contextlib import AbstractContextManager, nullcontext
 from dataclasses import dataclass
 from typing import Any, Protocol
 
 from pvcomm.config.lab import V01StationConfig
 from pvcomm.domain.command import CommandResult, ObservationUnavailable
 from pvcomm.protocol.confirmation import ConfirmationTracker, confirmations
+from pvcomm.protocol.reporting import PointReports, measurement_objects
 from pvcomm.protocol.terminal_fault_sequence import TerminalFaultSequence
 from pvcomm.protocol.terminal_faults import TerminalFaultRuntime
 
@@ -76,6 +78,9 @@ class StationState:
 class C104StationEndpoint:
     """One real c104 server process model and one common address."""
 
+    reports: PointReports | None = None
+    defer_positive: Callable[[float, Callable[[], None]], bool] | None = None
+
     def __init__(
         self,
         config: V01StationConfig,
@@ -85,6 +90,8 @@ class C104StationEndpoint:
         state: StationModel | None = None,
         logical_elapsed: Callable[[float], float] | None = None,
         fault: TerminalFaultRuntime | TerminalFaultSequence | None = None,
+        reports: PointReports | None = None,
+        defer_positive: Callable[[float, Callable[[], None]], bool] | None = None,
     ) -> None:
         c104 = importlib.import_module("c104")
         self._c104 = c104
@@ -94,6 +101,10 @@ class C104StationEndpoint:
         self._lock = threading.RLock()
         self._logical_elapsed = logical_elapsed
         self.fault = fault
+        self.reports = reports
+        self.defer_positive = defer_positive
+        self._gi_samples: dict[int, tuple[int, float, float]] = {}
+        self._round = 0
         self._reporting_mask: frozenset[int] = frozenset()
         self._recovery_feedback: set[int] = set()
         self._active = False
@@ -169,6 +180,11 @@ class C104StationEndpoint:
                 raise RuntimeError(f"failed to bind physical point {ioa}")
         self._refresh_telemetry()
         self._install_callbacks()
+        if reports is not None:
+            if reports.station != config.station_id or logical_elapsed is None:
+                raise ValueError("point reports need a station clock and matching station")
+            if reports.policy.deadbands.keys() != self.measurement_points().keys() - {1006}:
+                raise ValueError("deadbands must cover exactly the reporting point table")
         if logical_elapsed is not None:
             for point in (
                 self.power_point,
@@ -268,6 +284,18 @@ class C104StationEndpoint:
                     if startup
                     else elapsed >= self._next_report_s
                 )
+                if self.reports is not None:
+                    current_round = None
+                    if periodic:
+                        if startup:
+                            self._next_startup_report_mono = now + self.config.telemetry_period_s
+                        else:
+                            while self._next_report_s <= elapsed:
+                                self._round += 1
+                                self._next_report_s += self.config.telemetry_period_s
+                            current_round = self._round
+                    self._report_points(current_round, startup and periodic)
+                    return
                 event = self._last_sent_power is not None and abs(
                     self.state.actual_kw - self._last_sent_power
                 ) >= self.config.capacity_kw * float(
@@ -320,6 +348,29 @@ class C104StationEndpoint:
                         while self._next_report_s <= elapsed:
                             self._next_report_s += self.config.telemetry_period_s
 
+    def _available_kw(self) -> float:
+        if isinstance(self.state, StationState):
+            return self.config.available_kw
+        return float(self.extra_points[1008].value)
+
+    def _report_points(self, round_id: int | None, startup: bool) -> None:
+        assert self.reports is not None
+        for ioa, point in self.measurement_points().items():
+            if ioa == 1006:
+                continue
+
+            def transmit(cot: int, target: Any = point) -> bool:
+                cause = self._c104.Cot.PERIODIC if cot == 1 else self._c104.Cot.SPONTANEOUS
+                return bool(target.transmit(cause=cause))
+
+            self.reports.sample(
+                ioa,
+                float(point.value),
+                self._available_kw(),
+                0 if startup else round_id,
+                None if ioa in self._reporting_mask else transmit,
+            )
+
     def _install_callbacks(self, *, restored_ioas: frozenset[int] | None = None) -> None:
         c104 = self._c104
 
@@ -333,6 +384,9 @@ class C104StationEndpoint:
                     # but no negative flag for a deferred control point response.
                     # Fail the experiment rather than fabricate a positive ACK.
                     raise RuntimeError("c104 cannot emit a deferred negative confirmation")
+                confirm()
+
+            def confirm() -> None:
                 if abs(float(point.value) - target) > 1e-6:
                     raise RuntimeError("pending command point changed before deferred confirmation")
                 if not point.transmit(cause=c104.Cot.ACTIVATION_CON):
@@ -340,7 +394,14 @@ class C104StationEndpoint:
 
             if self.fault is not None and self.fault.defer_response(complete_delayed):
                 return c104.ResponseState.NONE
-            return apply_command(point, previous_info, target, message.cot.name)
+            result = apply_command(point, previous_info, target, message.cot.name)
+            if (
+                result == c104.ResponseState.SUCCESS
+                and self.defer_positive is not None
+                and self.defer_positive(target, confirm)
+            ):
+                return c104.ResponseState.NONE
+            return result
 
         def apply_command(point: Any, previous_info: Any, target: float, cot: str) -> Any:
             with self._lock:
@@ -388,6 +449,12 @@ class C104StationEndpoint:
                     self.state.advance(now)
                 point.value = self.state.actual_kw
                 self._refresh_telemetry()
+                if self.reports is not None:
+                    self._gi_samples[1001] = (
+                        time.monotonic_ns(),
+                        float(point.value),
+                        self._available_kw(),
+                    )
                 actual = self.state.actual_kw
                 accepted = self.state.accepted_setpoint_kw
             self._record_event(
@@ -411,6 +478,12 @@ class C104StationEndpoint:
         def on_before_status_transmit(point: Any) -> None:
             with self._lock:
                 self._refresh_telemetry()
+                if self.reports is not None:
+                    self._gi_samples[point.io_address] = (
+                        time.monotonic_ns(),
+                        float(point.value),
+                        self._available_kw(),
+                    )
 
         _set_callback_annotations(on_before_status_transmit, {"point": c104.Point, "return": None})
         for point in (
@@ -428,6 +501,19 @@ class C104StationEndpoint:
 
         def on_server_send(server: Any, data: bytes) -> None:
             self._record_raw("rtu_send", self.config.station_id, data)
+            if self.reports is not None and len(data) > 12 and data[8] & 63 == 20:
+                with self._lock:
+                    for ioa, value, _quality in measurement_objects(data):
+                        if ioa not in self.reports.policy.deadbands:
+                            continue
+                        sample = self._gi_samples.pop(ioa, None)
+                        traced = sample is not None and sample[1] == value
+                        self.reports.gi_submitted(
+                            ioa,
+                            value,
+                            sample[2] if traced and sample else self._available_kw(),
+                            sample[0] if traced and sample else None,
+                        )
 
         _set_callback_annotations(
             on_server_send, {"server": c104.Server, "data": bytes, "return": None}
@@ -473,6 +559,7 @@ class C104Master:
         station_hosts: dict[str, str] | None = None,
         managed_lifecycle: bool = False,
         resolve_late_confirmations: bool = False,
+        max_inflight: int = 1,
     ) -> None:
         c104 = importlib.import_module("c104")
         self._c104 = c104
@@ -488,12 +575,20 @@ class C104Master:
         self._connections: dict[str, Any] = {}
         self._remote_stations: dict[str, Any] = {}
         self._command_lock = threading.Lock()
-        self._station_locks = {s.station_id: threading.Lock() for s in stations}
+        self._submission_locks = {s.station_id: threading.Lock() for s in stations}
+        self._station_locks: dict[str, AbstractContextManager[object]] = {
+            s.station_id: threading.Lock()
+            if max_inflight == 1
+            else threading.BoundedSemaphore(max_inflight)
+            for s in stations
+        }
         self._command_sequence = 0
         self._observations: dict[tuple[str, int], tuple[float, float]] = {}
         self._invalid_observations: set[tuple[str, int]] = set()
         self._observation_lock = threading.Lock()
-        self._confirmations = ConfirmationTracker(resolve_late=resolve_late_confirmations)
+        self._confirmations = ConfirmationTracker(
+            resolve_late=resolve_late_confirmations, max_inflight=max_inflight
+        )
 
     def _install_connection_callbacks(
         self, station_config: V01StationConfig, connection: Any
@@ -547,6 +642,8 @@ class C104Master:
 
         def on_send_raw(connection: Any, data: bytes) -> None:
             self._record_raw("master_send", station_config.station_id, data)
+            if self._confirmations.max_inflight > 1:
+                self._confirmations.sent(station_config.station_id, data)
 
         _set_callback_annotations(
             on_send_raw,
@@ -830,8 +927,7 @@ class C104Master:
         dispatch_id: str | None = None,
         raise_on_failure: bool = True,
     ) -> CommandResult:
-        # IEC 104 does not carry task_id. Serialize local callers, including
-        # repeated values/actions, until the protocol confirmation returns.
+        # Default to one pending command. The probe can opt into two.
         with self._station_locks[station_config.station_id]:
             result = self._send_setpoint(station_config, target_kw, action, dispatch_id=dispatch_id)
             if raise_on_failure and result.outcome != "accepted":
@@ -880,49 +976,64 @@ class C104Master:
                 + 1,
             ),
         )
-        point.value = target_kw
         with self._command_lock:
             self._command_sequence += 1
             task_id = f"{station_config.station_id}-{self._command_sequence:09d}-{action}"
-        sent_ns, sent_utc_ns = time.monotonic_ns(), time.time_ns()
-        outcome = (
-            self._confirmations.begin(
-                station_config.station_id,
-                task_id,
-                station_config.common_address,
-                target_kw,
-                sent_ns,
-                sent_ns + 3_000_000_000,
+        station_id = station_config.station_id
+        overlap = self._confirmations.max_inflight > 1
+        with self._submission_locks[station_id] if overlap else nullcontext():
+            if overlap:
+                self._confirmations.wait_for_submission(station_id)
+            point.value = target_kw
+            sent_ns, sent_utc_ns = time.monotonic_ns(), time.time_ns()
+            outcome = (
+                self._confirmations.begin(
+                    station_config.station_id,
+                    task_id,
+                    station_config.common_address,
+                    target_kw,
+                    sent_ns,
+                    sent_ns + 3_000_000_000,
+                )
+                if connection_ready
+                else "connection_unavailable"
             )
-            if connection_ready
-            else "connection_unavailable"
-        )
-        epoch = self._confirmations.epochs.get(station_config.station_id, 0)
-        self._record_event(
-            "master_command_sent" if outcome is None else "master_command_not_sent",
-            {
-                "station_id": station_config.station_id,
-                "ioa": 3001,
-                "target_kw": target_kw,
-                "action": action,
-                "task_id": task_id,
-                "dispatch_id": dispatch_id,
-                "deadline_ms": 3000,
-                "execution_deadline_ms": math.ceil(execution_s * 1000),
-                "sent_mono_ns": sent_ns if outcome is None else None,
-                "sent_utc_ns": sent_utc_ns if outcome is None else None,
-                "connection_epoch": epoch,
-                "current_power_kw": current_kw,
-                "execution_basis": "fresh_observed_power"
-                if current_kw is not None
-                else "configured_capacity_bound",
-            },
-        )
+            epoch = self._confirmations.epochs.get(station_config.station_id, 0)
+            self._record_event(
+                ("master_command_attempt" if overlap else "master_command_sent")
+                if outcome is None
+                else "master_command_not_sent",
+                {
+                    "station_id": station_config.station_id,
+                    "ioa": 3001,
+                    "target_kw": target_kw,
+                    "action": action,
+                    "task_id": task_id,
+                    "dispatch_id": dispatch_id,
+                    "deadline_ms": 3000,
+                    "execution_deadline_ms": math.ceil(execution_s * 1000),
+                    "sent_mono_ns": sent_ns if outcome is None else None,
+                    "sent_utc_ns": sent_utc_ns if outcome is None else None,
+                    "connection_epoch": epoch,
+                    "current_power_kw": current_kw,
+                    "execution_basis": "fresh_observed_power"
+                    if current_kw is not None
+                    else "configured_capacity_bound",
+                },
+            )
         stack_result = None
         positive = None
         if outcome is None:
-            stack_result = bool(point.transmit(cause=self._c104.Cot.ACTIVATION))
-            outcome, positive = self._confirmations.finish(station_config.station_id)
+            try:
+                stack_result = bool(point.transmit(cause=self._c104.Cot.ACTIVATION))
+            except Exception:
+                self._confirmations.cancel(station_id, task_id)
+                self._record_event(
+                    "master_command_submission_error",
+                    {"station_id": station_id, "task_id": task_id, "target_kw": target_kw},
+                )
+                raise
+            outcome, positive = self._confirmations.finish(station_id, task_id)
         self._record_event(
             "master_command_response",
             {

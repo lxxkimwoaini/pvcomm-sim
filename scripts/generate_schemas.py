@@ -20,6 +20,9 @@ from pvcomm.config.weather import HistoricalInput
 from pvcomm.domain.labels import EventLabel
 from pvcomm.domain.validity import JointValidityReview, ValidityMask, ValidityReview
 from pvcomm.pipeline.longrun_features import MODES as LONGRUN_MODES
+from pvcomm.pipeline.master_records import MASTER_FIELDS, ONLINE
+from pvcomm.power.trajectory import PhysicalConfig
+from pvcomm.scenario.loopback_probe import ProbeConfig
 from pvcomm.storage.parquet import APDU_FIELDS, EVENT_FIELDS, OBJECT_FIELDS, PACKET_FIELDS, REQUIRED
 from pvcomm.storage.power_parquet import TABLES as POWER_TABLES
 from pvcomm.storage.retention import RetentionPolicy
@@ -33,6 +36,16 @@ def main() -> int:
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
     contracts = {
+        "v2-physical.schema.json": PhysicalConfig.model_json_schema(),
+        "v2-probe.schema.json": ProbeConfig.model_json_schema(),
+        "v2-records.contract.json": {
+            "version": "2.0-records.1",
+            "master_records.parquet": MASTER_FIELDS,
+            "online_allowlist": ONLINE,
+            "availability": "available_at < decision_utc_ns",
+            "primary_key": "record_id",
+            "offline_only": "ground_truth/",
+        },
         "foundation.schema.json": FoundationConfig.model_json_schema(),
         "v05-dataset.schema.json": DatasetPolicy.model_json_schema(),
         "v01-lab.schema.json": V01Config.model_json_schema(),
@@ -285,7 +298,7 @@ def main() -> int:
             if not path.is_file() or path.read_text(encoding="utf-8") != content:
                 print(f"outdated contract: {path}")
                 return 1
-        else:
+        elif not path.is_file() or path.read_text(encoding="utf-8") != content:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(content, encoding="utf-8", newline="\n")
     return 0

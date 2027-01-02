@@ -125,7 +125,35 @@ def main(argv: list[str] | None = None) -> int:
         processing.add_argument("--scale", choices=("W10", "W30", "W60"))
         if name == "benchmark":
             processing.add_argument("--ablation", choices=("without-rule-proxies", "without-peer"))
+    for name in ("build-physical-trajectory", "probe-c104-overlap", "export-master-records"):
+        phase_one = commands.add_parser(name)
+        phase_one.add_argument(
+            "--run-dir" if name == "export-master-records" else "--config", type=Path, required=True
+        )
+        phase_one.add_argument("--output-root", type=Path, required=True)
     args, unknown = parser.parse_known_args(argv)
+    if args.command in ("build-physical-trajectory", "probe-c104-overlap", "export-master-records"):
+        if unknown:
+            parser.error(f"unrecognized arguments: {' '.join(unknown)}")
+        try:
+            if args.command == "build-physical-trajectory":
+                from pvcomm.power.trajectory import build_trajectory
+                from pvcomm.power.trajectory import load_config as load_physical
+
+                summary_v2 = build_trajectory(load_physical(args.config), args.output_root)
+            elif args.command == "probe-c104-overlap":
+                from pvcomm.scenario.loopback_probe import run_probe
+
+                summary_v2 = run_probe(args.config, args.output_root)
+            else:
+                from pvcomm.pipeline.master_records import export_master_records
+
+                summary_v2 = export_master_records(args.run_dir, args.output_root)
+        except (OSError, ValueError, KeyError, TypeError, RuntimeError, ImportError) as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
+        print(json.dumps(summary_v2, sort_keys=True))
+        return 0
     if args.command == "refresh-longrun-features":
         if unknown:
             parser.error(f"unrecognized arguments: {' '.join(unknown)}")

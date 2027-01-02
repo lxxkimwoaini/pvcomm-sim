@@ -160,7 +160,7 @@ def read_apdus(
                     raise ValueError("only complete classic PCAP is supported")
                 endian, multiplier = formats[header[:4]]
                 linktype = struct.unpack(endian + "I", header[20:24])[0]
-                if linktype not in (1, 113, 276):
+                if linktype not in (0, 1, 113, 276):
                     raise ValueError(f"unsupported PCAP link type: {linktype}")
                 while record_header := source.read(16):
                     if len(record_header) != 16:
@@ -171,13 +171,14 @@ def read_apdus(
                         raise ValueError("truncated captured packet")
                     packet_count += 1
                     timestamp = sec * 1_000_000_000 + subsec * multiplier
-                    network_offset = {1: 14, 113: 16, 276: 20}[linktype]
-                    ethertype_offset = {1: 12, 113: 14, 276: 0}[linktype]
-                    ethertype = int.from_bytes(
-                        packet[ethertype_offset : ethertype_offset + 2], "big"
-                    )
-                    if ethertype != 0x800:
-                        continue
+                    network_offset = {0: 4, 1: 14, 113: 16, 276: 20}[linktype]
+                    if linktype == 0:  # Npcap loopback DLT_NULL, native-endian AF_INET
+                        if struct.unpack_from(endian + "I", packet)[0] != socket.AF_INET:
+                            continue
+                    else:
+                        ethertype_offset = {1: 12, 113: 14, 276: 0}[linktype]
+                        if packet[ethertype_offset : ethertype_offset + 2] != b"\x08\x00":
+                            continue
                     ip = packet[network_offset:]
                     if len(ip) < 20 or ip[0] >> 4 != 4:
                         raise ValueError("invalid IPv4 packet")
