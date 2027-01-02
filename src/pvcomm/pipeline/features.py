@@ -340,6 +340,7 @@ def business_features(
     station: dict[str, Any],
     end: int,
     *,
+    required_ioas: tuple[int, ...] = REQUIRED_IOAS,
     dependency_sink: Callable[[str, int, int], None] | None = None,
 ) -> tuple[dict[str, Any], bool]:
     identity = station["station_id"]
@@ -358,7 +359,7 @@ def business_features(
         )
     fresh = [
         ioa
-        for ioa in REQUIRED_IOAS
+        for ioa in required_ioas
         if values[ioa] is not None and ages[ioa] is not None and ages[ioa] <= budget
     ]
     features: dict[str, Any] = dict(
@@ -369,7 +370,7 @@ def business_features(
         available_age_s=ages[1008],
         power_quality_known=float(values[1001] is not None),
         power_age_budget_ratio=ages[1001] / budget if ages[1001] is not None else None,
-        fresh_point_coverage=len(fresh) / len(REQUIRED_IOAS),
+        fresh_point_coverage=len(fresh) / len(required_ioas),
         last_target_kw=None,
         command_age_s=None,
         confirmation_wait_s=0.0,
@@ -384,7 +385,7 @@ def business_features(
     )
     # This baseline is independently computed from online observations; it does
     # not read final findings or simulator outcomes, and is never a model column.
-    violation = len(fresh) < len(REQUIRED_IOAS) and grace_plan is None
+    violation = len(fresh) < len(required_ioas) and grace_plan is None
     command, confirmation = db.command_context(identity, end)
     if dependency_sink is not None:
         for context in (*points.values(), active_plan, grace_plan, command, confirmation):

@@ -119,6 +119,7 @@ def read_apdus(
     *,
     work_directory: Path | None = None,
     record_sink: Callable[[dict[str, Any]], None] | None = None,
+    payload_sink: Callable[[dict[str, Any]], None] | None = None,
 ) -> dict[str, Any]:
     """Carry TCP state across ordered shards; optional exact disk backing and sink."""
     streams: dict[tuple[str, str, int, int], Stream] = {}
@@ -214,6 +215,17 @@ def read_apdus(
                     payload = tcp[(tcp[12] >> 4) * 4 :]
                     if not payload:
                         continue
+                    if payload_sink is not None:
+                        payload_sink(
+                            dict(
+                                src_port=sport,
+                                dst_port=dport,
+                                seq=seq,
+                                size=len(payload),
+                                packet=packet_count,
+                                at=timestamp,
+                            )
+                        )
                     if key not in streams:
                         raise ValueError("application data without a captured TCP handshake")
                     for row in streams[key].feed_iter(

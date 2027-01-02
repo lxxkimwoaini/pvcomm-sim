@@ -101,28 +101,7 @@ class RegionalNetwork(IsolatedNetwork):
         # link's existing bidirectional baseline into a transparent internal
         # segment, so both directional queues are strictly between P0 and P1.
         namespace = f"{self.master.removesuffix('-master')}-delay{len(self.delay_segments) + 1}"
-        self._run("netns", "add", namespace)
-        self._owned.append(namespace)
-        self._run("-n", namespace, "link", "set", "lo", "up")
-        self._run("-n", namespace, "link", "add", "transit", "type", "bridge", "stp_state", "0")
-        self._run("-n", namespace, "link", "set", "transit", "up")
-        for endpoint, interior in ((left, "left"), (right, "right")):
-            self._run(
-                "-n",
-                endpoint[0],
-                "link",
-                "add",
-                endpoint[1],
-                "type",
-                "veth",
-                "peer",
-                "name",
-                interior,
-                "netns",
-                namespace,
-            )
-            self._run("-n", namespace, "link", "set", interior, "master", "transit")
-            self._run("-n", namespace, "link", "set", interior, "up")
+        self._bridge(namespace, left, right)
         self._shape(namespace, "right", link, False)
         self._shape(namespace, "left", link, True)
         self._relocated.update((left, right))

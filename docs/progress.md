@@ -1735,3 +1735,11 @@ probe-c104-overlap 退出 0。c104 2.2.1 在 1.2 s 间隔拒绝第二笔 3001，
 export-master-records 退出 0。outputs/phase1/records-final 24/24 可关联，legacy-final 180/184，尾部 4 条保留未知，旧运行 17 项文件哈希一致。
 ruff check .、ruff format --check .、mypy（345 文件）、generate_schemas.py --check 均退出 0。pytest -q -m "not lab" 退出 0（1143 passed，66 deselected），补测后相关回归 78 passed，退出 0。
 停在 Phase 1 待验收，未启动 Phase 2 或长时生产。
+
+## 2027-01-02 仿真 V2 Phase 2 验收
+基线 078c9b8，[验收报告](phase2-acceptance.md)。Oahu 三站 183 个传感器日无缺秒，晴/碎云/低光 6 月 7/20/3、补取 12 月 21/5/5，按 HST 日冻结 train/val/test 35/13/13。
+WSL 六组各 600 s 加短突发 60 s，采集和 phase2-extract 退出 0。28 份 PCAP，P0/P1 各 14,985 APDU，TShark 匹配 100%，内核丢包 0，最慢会话 P99 28.74 ms，最大 103.79 ms。
+七组 QC 通过，主站关联 13,671/13,671；随机丢包暂时基准失步 1 例，积压 1001 跨轮 34 条（含端内排队 37 条），两笔短突发反馈首传丢失后重传，等待期间各到两轮周期 1001。
+phase2-evaluate 退出 0，真实硬超时告警 5/5，五类负例各 0/1。补充 8 类 17 例仅同值连续发令告警；设备偏差独立对照，不混算 F1。式（15）五对为 ±2 kW 解析夹具。
+ruff check .、ruff format --check .、mypy、generate_schemas.py --check 均退出 0。pytest -q -m "not lab" 退出 0（1170 passed，67 deselected），补测 tests/test_phase2.py 含双端证据 26 passed，退出 0。
+本机证据 outputs/phase2/validated，原 A/B 未改。短样本只验证机制，未训练模型，等待 Phase 2 审阅。

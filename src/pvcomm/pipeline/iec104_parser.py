@@ -184,7 +184,7 @@ def extract_pdml(source: Path | IO[bytes], output: Path, run_id: str) -> dict[st
     return counts
 
 
-def parse_run(run_dir: Path) -> dict[str, Any]:
+def parse_run(run_dir: Path, *, output_root: Path | None = None) -> dict[str, Any]:
     config = load_v01_config(run_dir / "scenario.yaml")
     manifest = json.loads((run_dir / "manifest.json").read_text(encoding="utf-8"))
     if manifest["status"] != "completed":
@@ -194,7 +194,7 @@ def parse_run(run_dir: Path) -> dict[str, Any]:
         if manifest.get("capture_topology") == "isolated_master_P0_and_RTU_P1"
         else "raw/pcap/primary_loopback.pcap"
     )
-    destination = run_dir / "parsed" / PARSER_VERSION
+    destination = (output_root or run_dir) / "parsed" / PARSER_VERSION
     if destination.exists():
         raise FileExistsError(f"parser output already exists: {destination}")
     destination.parent.mkdir(parents=True, exist_ok=True)

@@ -131,7 +131,35 @@ def main(argv: list[str] | None = None) -> int:
             "--run-dir" if name == "export-master-records" else "--config", type=Path, required=True
         )
         phase_one.add_argument("--output-root", type=Path, required=True)
+    phase2_commands = ("freeze-oahu", "phase2-acquire", "phase2-extract", "phase2-evaluate")
+    for name in phase2_commands:
+        phase_two = commands.add_parser(name)
+        phase_two.add_argument("--output-root", type=Path, required=True)
+        if name != "freeze-oahu":
+            phase_two.add_argument("--source", type=Path, required=True)
     args, unknown = parser.parse_known_args(argv)
+    if args.command in phase2_commands:
+        if unknown:
+            parser.error(f"unrecognized arguments: {' '.join(unknown)}")
+        if args.command == "freeze-oahu":
+            from pvcomm.power.oahu_groups import freeze
+
+            print(json.dumps(freeze(args.output_root)))
+        elif args.command == "phase2-acquire":
+            from pvcomm.scenario.phase2 import batch
+
+            batch(args.output_root, args.source)
+        elif args.command == "phase2-extract":
+            from pvcomm.pipeline.phase2 import extract
+
+            issues = extract(args.source, args.output_root)
+            print(json.dumps(issues))
+            return int(any(issues.values()))
+        else:
+            from pvcomm.experiments.phase2 import evaluate
+
+            print(json.dumps(evaluate(args.source, args.output_root)))
+        return 0
     if args.command in ("build-physical-trajectory", "probe-c104-overlap", "export-master-records"):
         if unknown:
             parser.error(f"unrecognized arguments: {' '.join(unknown)}")

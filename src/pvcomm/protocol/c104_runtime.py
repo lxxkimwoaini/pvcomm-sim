@@ -351,6 +351,8 @@ class C104StationEndpoint:
     def _available_kw(self) -> float:
         if isinstance(self.state, StationState):
             return self.config.available_kw
+        if hasattr(self.state, "available_kw"):
+            return float(self.state.available_kw)
         return float(self.extra_points[1008].value)
 
     def _report_points(self, round_id: int | None, startup: bool) -> None:
@@ -462,9 +464,7 @@ class C104StationEndpoint:
                 {
                     "station_id": self.config.station_id,
                     "p_actual_kw": actual,
-                    "p_avail_kw": self.config.available_kw
-                    if isinstance(self.state, StationState)
-                    else self.extra_points[1008].value,
+                    "p_avail_kw": self._available_kw(),
                     "p_set_accepted_kw": accepted,
                     "source": "c104_periodic_transmit",
                 },
@@ -796,11 +796,16 @@ class C104Master:
                 raise RuntimeError(f"interrogation failed for {station_config.station_id}")
 
     def interrogate(
-        self, station_config: V01StationConfig, *, dispatch_id: str, raise_on_failure: bool = True
+        self,
+        station_config: V01StationConfig,
+        *,
+        dispatch_id: str,
+        raise_on_failure: bool = True,
+        allow_during_command: bool = False,
     ) -> bool:
         """Runtime GI, separate from startup clock synchronization and recovery."""
         station_id = station_config.station_id
-        with self._station_locks[station_id]:
+        with nullcontext() if allow_during_command else self._station_locks[station_id]:
             self._record_event(
                 "master_interrogation_requested",
                 {

@@ -34,20 +34,7 @@ class IsolatedNetwork:
                 self._owned.append(namespace)
                 self._run("-n", namespace, "link", "set", "lo", "up")
             for i, namespace in enumerate(self.rtus, start=1):
-                self._run(
-                    "-n",
-                    self.master,
-                    "link",
-                    "add",
-                    f"p0_{i}",
-                    "type",
-                    "veth",
-                    "peer",
-                    "name",
-                    "p1",
-                    "netns",
-                    namespace,
-                )
+                self._link_station(i, namespace)
                 self._run("-n", self.master, "addr", "add", f"10.203.{i}.1/30", "dev", f"p0_{i}")
                 self._run("-n", self.master, "link", "set", f"p0_{i}", "up")
                 self._run("-n", namespace, "addr", "add", f"10.203.{i}.2/30", "dev", "p1")
@@ -55,6 +42,46 @@ class IsolatedNetwork:
         except BaseException:
             self.close()
             raise
+
+    def _link_station(self, i: int, namespace: str) -> None:
+        self._run(
+            "-n",
+            self.master,
+            "link",
+            "add",
+            f"p0_{i}",
+            "type",
+            "veth",
+            "peer",
+            "name",
+            "p1",
+            "netns",
+            namespace,
+        )
+
+    def _bridge(self, namespace: str, left: tuple[str, str], right: tuple[str, str]) -> None:
+        self._run("netns", "add", namespace)
+        self._owned.append(namespace)
+        self._run("-n", namespace, "link", "set", "lo", "up")
+        self._run("-n", namespace, "link", "add", "transit", "type", "bridge", "stp_state", "0")
+        self._run("-n", namespace, "link", "set", "transit", "up")
+        for endpoint, interior in ((left, "left"), (right, "right")):
+            self._run(
+                "-n",
+                endpoint[0],
+                "link",
+                "add",
+                endpoint[1],
+                "type",
+                "veth",
+                "peer",
+                "name",
+                interior,
+                "netns",
+                namespace,
+            )
+            self._run("-n", namespace, "link", "set", interior, "master", "transit")
+            self._run("-n", namespace, "link", "set", interior, "up")
 
     def prefix(self, namespace: str) -> tuple[str, ...]:
         if namespace not in self._owned:

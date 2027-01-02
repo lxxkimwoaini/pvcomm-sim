@@ -34,3 +34,25 @@
 预测通过 `online_batches(records, before)` 读取严格早于 before 的整批观测。已到核验显式传入待屏蔽的 `masked` 记录 ID 集合，先投影白名单并遮值，再派生特征。同刻先预测、整批更新。主站已知上下文由 `known_context` 取已发布维护计划、连接通断和已核实上线路径的发令。事务创建与阶段更新字段见 ADR-0034，候选联合匹配属于后续阶段。
 
 `probe.json` 的 `supported` 表示栈在该配置下同时满足同点短间隔重叠、双回报和主站应用验收。退出 0 表示探针完成，支持性按该布尔值判断。此回环使用 Npcap 限定 localhost 指定端口。延迟肯定确认由终端接受并发出 1006 后通过 c104 原生接口完成。正式网络机制另外需要授权 Linux 隔离链路的 P0/P1 证据。
+
+
+## Phase 2 验证集与证据轨
+
+仅在本机授权的隔离 Linux 环境执行采集。以下为仓库根目录复现入口，每次选择全新输出目录。采集需要 c104 2.2.1、iproute2、NetEm、tcpdump 和已冻结的 Phase 1 三段驱动，解析需要 TShark。不得将采集输出或 MIDC 子集提交 Git。
+
+```bash
+pvcomm freeze-oahu --output-root outputs/check-days
+pvcomm phase2-acquire --source outputs/phase1 --output-root /var/lib/pvcomm/review/raw
+pvcomm phase2-extract --source /var/lib/pvcomm/review/raw --output-root /var/lib/pvcomm/review/records
+pvcomm phase2-evaluate --source /var/lib/pvcomm/review/records --output-root /var/lib/pvcomm/review/supplements
+PVCOMM_PHASE2=/var/lib/pvcomm/review python -m pytest -q tests/test_phase2.py -m lab
+```
+
+[分组清单](../configs/v2/oahu-groups.json)按 HST 日保留全部变体。三站 09:00–15:00 平均 GHI 除以 AP_3 位置 pvlib 分钟晴空 GHI 均值，≤0.50 为低光，≥0.75 且逐站 1 s 差分合并 RMS ≤30 W/m² 为晴稳，余为碎云。工程分型不代表人工云量观测。按类以带固定前缀的日期哈希排序，验证和测试各约两成，已查看的三个开发日优先给验证。仅气象信息参与分组。
+
+[计划](../configs/v2/phase2.json)和[契约](../schemas/v2-lab.schema.json)的网络参数依次为时延 ms、抖动 ms、丢包百分数，损伤段另以前两列标记起止秒，实际变更时刻见 netem.json。每组独立三站，协议实钟 1×，每秒驱动，5 s 潮流结果自下一采样起保持。调控以终端接受为界，下一秒开始爬坡。外生轨迹由 source.json 的哈希定位。场景 180–205 s 安排 PV03 授权维护，预告先于开始，恢复宽限 3T。
+
+- 主站 control_transactions.parquet 追加发送和阶段事件，transaction_id 取本地发送记录键，version 递增。ACK 和执行期限为各自 UTC ns 绝对时刻，按该验证点表与爬坡率推算。仅同会话更早的发送可作为候选。唯一候选才登记归属，歧义或无匹配时键和版本为空，candidate_ids 为备选集合。1006 只认主动回报，1001 不推进确认。ID、期限派生信息及轨别均不在式（1）特征白名单中。
+- real_closed_loop 的 ground_truth/ 保存 physical_truth、terminal_baseline_truth、wire_links 和指令 anomaly_labels。wire_links 通过双方端口、TCP 字节序号、APDU 原文定位。first_lost 要求 P1 重发先于对应 P0 首次见字节，并有短时到达证据。drift 还要求新基准下静默样本在送达前且相对主站前值越限。跨轮按 P1→P0 完整交付超过 T 统计。超时标签以确认超过 3 s 为界。
+- record_supplement 每分支独立复制主站表，保留未动记录，新增模拟记录无真实包引用。改动来源见 ground_truth/record_changes.parquet，含原记录、历史来源、原轮次与事务。原包引用仅指父记录。anomaly_labels 保留机制、适用范围和不确定状态。补充场景无 TCP 因果结论。boundary.parquet 为成对解析夹具，±2 kW 和独立可靠可用功率仅用于验证式（15），未校准实际模型。
+- diagnostic.json 和 rates.json 分轨按案例报告。困难负例取真实正常记录，允许同一笔限发兼作早回报对照，不合并为独立重复。复用 business_features，必到点按 V2 限于 1001/1002/1003/2001，另检验 0–100 kW。每秒只看严格早于当前时刻的记录。按事件中是否出现一次告警计数，晚到、歧义和设备偏差不统一强贴通信违约标签。

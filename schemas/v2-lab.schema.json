@@ -1,0 +1,313 @@
+{
+  "$defs": {
+    "BurstPlan": {
+      "additionalProperties": false,
+      "properties": {
+        "commands": {
+          "items": {
+            "maxItems": 3,
+            "minItems": 3,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "const": 1,
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array"
+          },
+          "title": "Commands",
+          "type": "array"
+        },
+        "duration_s": {
+          "const": 60,
+          "title": "Duration S",
+          "type": "integer"
+        },
+        "gi_seconds": {
+          "items": {
+            "type": "number"
+          },
+          "title": "Gi Seconds",
+          "type": "array"
+        },
+        "intervals": {
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array"
+          },
+          "title": "Intervals",
+          "type": "array"
+        },
+        "maintenance": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "const": 20,
+              "type": "integer"
+            },
+            {
+              "const": 25,
+              "type": "integer"
+            }
+          ],
+          "title": "Maintenance",
+          "type": "array"
+        }
+      },
+      "required": [
+        "duration_s",
+        "maintenance",
+        "gi_seconds",
+        "commands",
+        "intervals"
+      ],
+      "title": "BurstPlan",
+      "type": "object"
+    },
+    "ReportingPolicy": {
+      "additionalProperties": false,
+      "properties": {
+        "baseline_update_on_gi": {
+          "default": false,
+          "title": "Baseline Update On Gi",
+          "type": "boolean"
+        },
+        "baseline_update_on_periodic": {
+          "default": false,
+          "title": "Baseline Update On Periodic",
+          "type": "boolean"
+        },
+        "deadbands": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "minProperties": 1,
+          "title": "Deadbands",
+          "type": "object"
+        }
+      },
+      "required": [
+        "deadbands"
+      ],
+      "title": "ReportingPolicy",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "burst": {
+      "$ref": "#/$defs/BurstPlan"
+    },
+    "commands": {
+      "items": {
+        "maxItems": 3,
+        "minItems": 3,
+        "prefixItems": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "integer"
+          },
+          {
+            "type": "number"
+          }
+        ],
+        "type": "array"
+      },
+      "title": "Commands",
+      "type": "array"
+    },
+    "control_commands": {
+      "items": {
+        "maxItems": 3,
+        "minItems": 3,
+        "prefixItems": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "integer"
+          },
+          {
+            "type": "number"
+          }
+        ],
+        "type": "array"
+      },
+      "title": "Control Commands",
+      "type": "array"
+    },
+    "deferred_ack_s": {
+      "additionalProperties": {
+        "type": "number"
+      },
+      "title": "Deferred Ack S",
+      "type": "object"
+    },
+    "gi_seconds": {
+      "items": {
+        "type": "number"
+      },
+      "title": "Gi Seconds",
+      "type": "array"
+    },
+    "impairments": {
+      "additionalProperties": {
+        "items": {
+          "maxItems": 5,
+          "minItems": 5,
+          "prefixItems": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "integer"
+            }
+          ],
+          "type": "array"
+        },
+        "type": "array"
+      },
+      "propertyNames": {
+        "enum": [
+          "loss",
+          "backlog",
+          "control"
+        ]
+      },
+      "title": "Impairments",
+      "type": "object"
+    },
+    "maintenance": {
+      "maxItems": 2,
+      "minItems": 2,
+      "prefixItems": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "integer"
+        }
+      ],
+      "title": "Maintenance",
+      "type": "array"
+    },
+    "normal": {
+      "maxItems": 3,
+      "minItems": 3,
+      "prefixItems": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "integer"
+        },
+        {
+          "type": "integer"
+        }
+      ],
+      "title": "Normal",
+      "type": "array"
+    },
+    "periods": {
+      "maxItems": 3,
+      "minItems": 3,
+      "prefixItems": [
+        {
+          "const": 2,
+          "type": "integer"
+        },
+        {
+          "const": 5,
+          "type": "integer"
+        },
+        {
+          "const": 10,
+          "type": "integer"
+        }
+      ],
+      "title": "Periods",
+      "type": "array"
+    },
+    "reporting": {
+      "$ref": "#/$defs/ReportingPolicy"
+    },
+    "seed": {
+      "exclusiveMaximum": 4294967293,
+      "minimum": 1,
+      "title": "Seed",
+      "type": "integer"
+    },
+    "sources": {
+      "additionalProperties": {
+        "enum": [
+          "clear",
+          "cloud",
+          "low"
+        ],
+        "type": "string"
+      },
+      "propertyNames": {
+        "enum": [
+          "clear",
+          "low",
+          "cloud",
+          "loss",
+          "backlog",
+          "control",
+          "burst"
+        ]
+      },
+      "title": "Sources",
+      "type": "object"
+    },
+    "version": {
+      "const": "2.0-lab.1",
+      "title": "Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "burst",
+    "version",
+    "sources",
+    "seed",
+    "periods",
+    "reporting",
+    "gi_seconds",
+    "commands",
+    "control_commands",
+    "maintenance",
+    "deferred_ack_s",
+    "normal",
+    "impairments"
+  ],
+  "title": "LabPlan",
+  "type": "object"
+}

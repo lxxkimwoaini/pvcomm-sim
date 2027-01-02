@@ -1,5 +1,20 @@
 {
   "availability": "available_at < decision_utc_ns",
+  "control_transactions.parquet": {
+    "ack_deadline": "int64",
+    "available_at": "int64",
+    "candidate_ids": "list<string>",
+    "execution_deadline": "int64",
+    "ioa": "int64",
+    "record_id": "string",
+    "session_id": "string",
+    "stage": "string",
+    "station_id": "string",
+    "status": "string",
+    "transaction_id": "string",
+    "value": "float64",
+    "version": "int64"
+  },
   "master_records.parquet": {
     "apdu_id": "int64",
     "application_observed": "bool",
