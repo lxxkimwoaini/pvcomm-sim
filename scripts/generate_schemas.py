@@ -23,6 +23,7 @@ from pvcomm.pipeline.longrun_features import MODES as LONGRUN_MODES
 from pvcomm.pipeline.master_records import MASTER_FIELDS, ONLINE
 from pvcomm.pipeline.phase2 import TX_FIELDS
 from pvcomm.power.trajectory import PhysicalConfig
+from pvcomm.scenario.formal import Policy as FormalPolicy
 from pvcomm.scenario.loopback_probe import ProbeConfig
 from pvcomm.scenario.phase2 import LabPlan
 from pvcomm.storage.parquet import APDU_FIELDS, EVENT_FIELDS, OBJECT_FIELDS, PACKET_FIELDS, REQUIRED
@@ -41,10 +42,14 @@ def main() -> int:
         "v2-physical.schema.json": PhysicalConfig.model_json_schema(),
         "v2-probe.schema.json": ProbeConfig.model_json_schema(),
         "v2-lab.schema.json": LabPlan.model_json_schema(),
+        "v2-formal.schema.json": FormalPolicy.model_json_schema(),
         "v2-records.contract.json": {
             "version": "2.0-records.1",
             "master_records.parquet": MASTER_FIELDS,
             "control_transactions.parquet": TX_FIELDS,
+            "formal_additional_fields": {
+                "evidence_track": ["real_closed_loop", "record_supplement"]
+            },
             "online_allowlist": ONLINE,
             "availability": "available_at < decision_utc_ns",
             "primary_key": "record_id",

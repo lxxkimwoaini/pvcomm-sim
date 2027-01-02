@@ -19,13 +19,20 @@ class ReportingPolicy(V01Contract):
 
 class PointReports:
     def __init__(
-        self, station: str, policy: ReportingPolicy, evidence: Callable[[dict[str, Any]], None]
+        self,
+        station: str,
+        policy: ReportingPolicy,
+        evidence: Callable[[dict[str, Any]], None],
+        *,
+        discard_after_enqueue: Callable[[int], bool] | None = None,
     ) -> None:
         if any(v < 0 or k <= 0 for k, v in policy.deadbands.items()):
             raise ValueError("invalid point deadband")
         self.station = station
         self.policy = policy
         self.evidence = evidence
+        self.discard_after_enqueue = discard_after_enqueue
+        self.pending: dict[int, tuple[int, float]] = {}
         self.baselines: dict[int, float] = {}
 
     def sample(
@@ -61,6 +68,13 @@ class PointReports:
             self._record(ioa, value, available_kw, cot, round_id, None, "suppressed")
             return
         generated = time.monotonic_ns()
+        # Explicit RTU application send buffer, upstream of c104. A committed
+        # submission advances the local baseline even if the queue drops it.
+        if cot == 3 and self.discard_after_enqueue and self.discard_after_enqueue(ioa):
+            self.pending[ioa] = (generated, value)
+            self._record(ioa, value, available_kw, cot, round_id, generated, "rtu_buffer_discard")
+            self.pending.pop(ioa)
+            return
         try:
             success = transmit(cot)
         except Exception:
@@ -98,7 +112,7 @@ class PointReports:
             or (cot == 1 and self.policy.baseline_update_on_periodic)
             or (cot == 20 and self.policy.baseline_update_on_gi)
         )
-        if status == "sent_attempt" and update:
+        if status in ("sent_attempt", "rtu_buffer_discard") and update:
             self.baselines[ioa] = value
         self.evidence(
             dict(

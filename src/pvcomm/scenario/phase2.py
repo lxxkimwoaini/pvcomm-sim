@@ -244,14 +244,29 @@ def serve(
 
     truth = root / "ground_truth"
     with (truth / f"baseline{idx}.jsonl").open("x") as stream:
+        last_silent: dict[int, int] = {}
 
         def record(row: Row) -> None:
+            if "formal" in plan:
+                row["driver_second"] = state.step
+                # Retain one held sample per point and independent driver second,
+                # plus the first silent check after any transmission.
+                ioa = row["ioa"]
+                if row["send_status"] == "not_triggered":
+                    if last_silent.get(ioa) == state.step:
+                        return
+                    last_silent[ioa] = state.step
+                else:
+                    last_silent.pop(ioa, None)
             stream.write(json.dumps(row) + "\n")
 
         reports = PointReports(
             station.station_id,
             ReportingPolicy.model_validate(plan["reporting"]),
             record,
+            discard_after_enqueue=lambda ioa: (
+                idx == 3 and ioa == 1001 and state.step in plan.get("discard_seconds", ())
+            ),
         )
         endpoint = C104StationEndpoint(
             station,
@@ -297,18 +312,20 @@ def operate(root: Path, cfg: V01Config, plan: Row, log: RunRecorder) -> None:
         master.interrogate_all()
         anchor = ClockOrigin.capture()
         start = anchor.ts_mono_ns + 2_000_000_000
-        a, b = plan["maintenance"]
-        log.record_event(
-            "master_maintenance_plan",
-            dict(
-                station_id="PV03",
-                window_start_utc_ns=anchor.utc_ns(start) + a * 10**9,
-                window_end_utc_ns=anchor.utc_ns(start) + b * 10**9,
-            ),
-        )
+        windows = plan.get("maintenance_windows", [plan["maintenance"]])
+        for a, b in windows:
+            log.record_event(
+                "master_maintenance_plan",
+                dict(
+                    station_id="PV03",
+                    window_start_utc_ns=anchor.utc_ns(start) + a * 10**9,
+                    window_end_utc_ns=anchor.utc_ns(start) + b * 10**9,
+                ),
+            )
         publish(root / "scene.json", dict(start_mono_ns=start, start_utc_ns=anchor.utc_ns(start)))
         schedule = [(s, "gi", i, 0) for s in plan["gi_seconds"] for i in (1, 2, 3)]
-        schedule.extend([(a, "off", 3, 0), (b, "on", 3, 0)])
+        for a, b in windows:
+            schedule.extend([(a, "off", 3, 0), (b, "on", 3, 0)])
         commands = plan["commands"] + (plan["control_commands"] if root.name == "control" else [])
         schedule.extend((s, "cmd", i, v) for s, i, v in commands)
         with ThreadPoolExecutor(5) as pool:
@@ -344,14 +361,15 @@ def operate(root: Path, cfg: V01Config, plan: Row, log: RunRecorder) -> None:
             for task in tasks:
                 task.result()
         until(start / 1e9 + cfg.duration_s + 0.5)
+        if "formal" in plan:
+            publish(root / "business_end.json", dict(end_mono_ns=time.monotonic_ns()))
     finally:
         master.stop()
 
 
 def worker(root: Path, idx: int) -> None:
-    if (
-        idx not in range(4)
-        or Path("/proc/self/ns/net").stat().st_ino == Path("/proc/1/ns/net").stat().st_ino
+    if idx not in range(4) or Path("/proc/self/ns/net").stat().st_ino == int(
+        os.environ["PVCOMM_PARENT_NETNS"]
     ):
         raise RuntimeError("worker requires an isolated lab namespace")
     cfg = load_v01_config(root / "scenario.yaml")
@@ -414,7 +432,18 @@ def acquire(root: Path, source: Path, plan: Row) -> None:
     source_meta = read(source / "manifest.json")
     physical = PhysicalConfig.model_validate(source_meta["config"])
     groups = read(GROUPS)
-    if (
+    formal = plan.get("formal")
+    if formal:
+        if (
+            str(physical.day) != formal["day"]
+            or str(physical.day) not in groups["splits"][formal["split"]]
+            or physical.duration_s != duration
+            or physical.source != "oahu"
+            or list(physical.sensors) != groups["sensors"]
+            or physical.archive_sha256 != groups["sha256"][physical.day.strftime("%Y%m")]
+        ):
+            raise ValueError("formal driver and partition disagree")
+    elif (
         str(physical.day) not in groups["splits"]["val"]
         or groups["regimes"][str(physical.day)]
         != {"cloud": "broken", "low": "low", "clear": "clear"}[plan["sources"][root.name]]
@@ -446,14 +475,14 @@ def acquire(root: Path, source: Path, plan: Row) -> None:
         schema_version="0.1",
         purpose="iec104_lab",
         parameter_basis="simulation_assumption",
-        run_id="validation_" + root.name,
+        run_id=formal["key"] if formal else "validation_" + root.name,
         seed=plan["seed"],
         topology="isolated",
         duration_s=duration,
         warmup_s=2,
         command_after_s=int(plan["commands"][0][0]),
         release_after_s=int(plan["commands"][2 if root.name == "burst" else 3][0]),
-        command_kw=plan["commands"][0][2],
+        command_kw=float(plan["commands"][0][2]),
         stations=stations,
     )
     publish(root / "scenario.yaml", cfg.model_dump(mode="json"))
@@ -485,6 +514,10 @@ def acquire(root: Path, source: Path, plan: Row) -> None:
                     str(root),
                     str(idx),
                 ],
+                env={
+                    **os.environ,
+                    "PVCOMM_PARENT_NETNS": str(Path("/proc/self/ns/net").stat().st_ino),
+                },
                 stdout=out,
                 stderr=subprocess.STDOUT,
             )

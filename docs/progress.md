@@ -1743,3 +1743,11 @@ WSL 六组各 600 s 加短突发 60 s，采集和 phase2-extract 退出 0。28 �
 phase2-evaluate 退出 0，真实硬超时告警 5/5，五类负例各 0/1。补充 8 类 17 例仅同值连续发令告警；设备偏差独立对照，不混算 F1。式（15）五对为 ±2 kW 解析夹具。
 ruff check .、ruff format --check .、mypy、generate_schemas.py --check 均退出 0。pytest -q -m "not lab" 退出 0（1170 passed，67 deselected），补测 tests/test_phase2.py 含双端证据 26 passed，退出 0。
 本机证据 outputs/phase2/validated，原 A/B 未改。短样本只验证机制，未训练模型，等待 Phase 2 审阅。
+
+## 2027-01-02 仿真 V2 Phase 3 生产准备
+基线 7063fc7，[正式清单](plans/phase3-v2-formal-production.md) 32 组小时，服务器独立目录，保留旧仿真和 A/B。仅 WSL SSH，未在本机正式采集。
+服务器预检 24 逻辑 CPU、可用内存约 49 GiB，专用卷可用 67 GiB。直连下载超时后传输两份既有 Oahu 档案，服务器 SHA-256 与[数据卡](v2-dataset-card.md)一致。
+新增 RTU 提交后缓冲丢弃、连续三独立秒证据、逐作业原子发布与哈希续跑、B 轨派生、只读入口与 Test 双轨封存。UTC 午夜按授权用 ±1 ns 单测，未要求实钟跨日。
+首轮持续失步夹具未显式推进时钟，修正并加强时间递增核验。ruff check .、ruff format --check .、mypy、generate_schemas.py --check 均退出 0。
+pytest -q -m "not lab" 退出 0（1176 passed，67 deselected），复用旧 Phase 2 证据运行 test_phase2.py 与 test_v2_formal.py 共 32 passed。
+待服务器后台压测、长稳与正式联合 QC，实测以服务器 status.json、qc-summary.json 及 SHA 登记为准，未进入模型阶段。

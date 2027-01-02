@@ -121,7 +121,14 @@ def scan(dest: Path) -> None:
 
 
 def transform(
-    source: list[Row], origin: int, kind: str, variant: str, rounds: dict[str, int]
+    source: list[Row],
+    origin: int,
+    kind: str,
+    variant: str,
+    rounds: dict[str, int],
+    *,
+    station: str = "PV01",
+    bounds: tuple[int, int] | None = None,
 ) -> tuple[list[Row], list[Row], int, int]:
     """Each branch starts from the same untouched normal ledger. Times are UTC ns."""
     if variant not in CASES[kind]:
@@ -129,7 +136,7 @@ def transform(
     records = {r["record_id"]: r.copy() for r in source}
     if len(records) != len(source):
         raise ValueError("duplicate source record")
-    site = [r for r in source if r["station_id"] == "PV01" and r["available_at"] is not None]
+    site = [r for r in source if r["station_id"] == station and r["available_at"] is not None]
     changes: list[Row] = []
 
     def window(a: float, b: float) -> list[Row]:
@@ -164,7 +171,7 @@ def transform(
         )
 
     if kind in ("periodic_gap", "late"):
-        a, b = 388, 404
+        a, b = bounds or (388, 404)
         count = int(variant) if kind == "periodic_gap" else 1
         selected = [r for r in window(a, b) if r["ioa"] == 1001 and r["cot"] == 1][:count]
         if len(selected) != count or any(r["record_id"] not in rounds for r in selected):
@@ -173,9 +180,14 @@ def transform(
             if kind == "periodic_gap":
                 edit(r, "remove")
             else:
-                edit(r, "delay", available_at=r["available_at"] + int(2 * float(variant) * NS))
+                edit(
+                    r,
+                    "delay",
+                    available_at=r["available_at"] + int(PERIODS[station] * float(variant) * NS),
+                )
         if kind == "periodic_gap" and not any(
-            r["ioa"] == 1001 and r["cot"] in (3, 20) for r in window(a, a + 2 * count)
+            r["ioa"] == 1001 and r["cot"] in (3, 20)
+            for r in window(a, a + PERIODS[station] * count)
         ):
             raise ValueError("periodic omission lacks masking report")
     elif kind in ("point_replay", "station_replay", "fdia"):
@@ -199,6 +211,8 @@ def transform(
                     for d in history
                     if d["ioa"] == r["ioa"] and d["cot"] == r["cot"] and d["quality_valid"]
                 ]
+                if not candidates:
+                    raise ValueError("missing history stream")
                 donor = min(
                     candidates, key=lambda d: abs(d["available_at"] + 220 * NS - r["available_at"])
                 )
@@ -208,7 +222,7 @@ def transform(
                 raise ValueError("outside station envelope")
             edit(r, "replace", value=changed, donor=donor)
     else:
-        a, b = 440, 510
+        a, b = bounds or (440, 510)
         segment = window(a, b)
         command = next(r for r in segment if r["ioa"] == 3001 and r["cot"] == 6)
         feedback = next(r for r in segment if r["ioa"] == 1006 and r["cot"] == 3)
@@ -216,7 +230,7 @@ def transform(
         txid = command["record_id"]
         if kind == "execution":
             prior = max(
-                (r for r in window(420, 440) if r["ioa"] == 1001), key=lambda r: r["available_at"]
+                (r for r in window(a - 20, a) if r["ioa"] == 1001), key=lambda r: r["available_at"]
             )
             for r in segment:
                 if r["ioa"] == 1001:
@@ -249,7 +263,7 @@ def transform(
                     application_observed=False,
                 )
             for r in segment:
-                if r["ioa"] == 1001 and r["available_at"] > sent:
+                if r["ioa"] == 1001 and r["available_at"] > sent and bounds is None:
                     edit(r, "response", tx=second, value=target)
     if not changes:
         raise ValueError("empty supplement")

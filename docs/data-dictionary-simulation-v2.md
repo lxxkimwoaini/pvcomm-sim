@@ -56,3 +56,11 @@ PVCOMM_PHASE2=/var/lib/pvcomm/review python -m pytest -q tests/test_phase2.py -m
 - real_closed_loop 的 ground_truth/ 保存 physical_truth、terminal_baseline_truth、wire_links 和指令 anomaly_labels。wire_links 通过双方端口、TCP 字节序号、APDU 原文定位。first_lost 要求 P1 重发先于对应 P0 首次见字节，并有短时到达证据。drift 还要求新基准下静默样本在送达前且相对主站前值越限。跨轮按 P1→P0 完整交付超过 T 统计。超时标签以确认超过 3 s 为界。
 - record_supplement 每分支独立复制主站表，保留未动记录，新增模拟记录无真实包引用。改动来源见 ground_truth/record_changes.parquet，含原记录、历史来源、原轮次与事务。原包引用仅指父记录。anomaly_labels 保留机制、适用范围和不确定状态。补充场景无 TCP 因果结论。boundary.parquet 为成对解析夹具，±2 kW 和独立可靠可用功率仅用于验证式（15），未校准实际模型。
 - diagnostic.json 和 rates.json 分轨按案例报告。困难负例取真实正常记录，允许同一笔限发兼作早回报对照，不合并为独立重复。复用 business_features，必到点按 V2 限于 1001/1002/1003/2001，另检验 0–100 kW。每秒只看严格早于当前时刻的记录。按事件中是否出现一次告警计数，晚到、歧义和设备偏差不统一强贴通信违约标签。
+
+## Phase 3 正式扩展
+
+[正式配置](../configs/v2/formal.json)及[契约](../schemas/v2-formal.schema.json)按 600 秒块给定相对秒、站号、目标 kW。时段左闭右开。分区、读取示例和证据清单见[数据卡](v2-dataset-card.md)。
+
+- 正式两张主站表及派生真值表强制追加字符串 evidence_track，取 real_closed_loop 或 record_supplement。旧短验证表不回填。轨别仅供来源核验。g0.json 描述站点、馈线、点表、周期与死区，context.json 记录主站已发布的连接与维护信息，命令上下文按实际可见发令记录重建。
+- terminal_baseline_truth 的 driver_second 从 0 起计，-1 表示启动前。rtu_buffer_discard 表示主动报告在应用队列提交后丢弃，g_k_mono_ns 为提交时刻。persistent_drift 记录缺失事件、新旧基准、主站前后记录及后续独立静默秒，禁止当作真实 TCP 丢失。
+- B 轨 event_id 在分区内唯一。parent_key、parent_sha256、block 和 source_ids 定位来源，rounds 和 transactions 记录事件范围相关轮次及命令，实际改变对象逐条见 record_changes。边界 basis 分 analytic 与 nearest_actual，source_second 仅后者有值。zone 与四元组均为条件性解析结果。

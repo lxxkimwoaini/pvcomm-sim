@@ -15,6 +15,12 @@
     "value": "float64",
     "version": "int64"
   },
+  "formal_additional_fields": {
+    "evidence_track": [
+      "real_closed_loop",
+      "record_supplement"
+    ]
+  },
   "master_records.parquet": {
     "apdu_id": "int64",
     "application_observed": "bool",

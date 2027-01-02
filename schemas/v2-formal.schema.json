@@ -1,0 +1,207 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "block_seconds": {
+      "const": 600,
+      "title": "Block Seconds",
+      "type": "integer"
+    },
+    "commands": {
+      "items": {
+        "maxItems": 3,
+        "minItems": 3,
+        "prefixItems": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "integer"
+          },
+          {
+            "type": "number"
+          }
+        ],
+        "type": "array"
+      },
+      "title": "Commands",
+      "type": "array"
+    },
+    "damage": {
+      "additionalProperties": {
+        "items": {
+          "maxItems": 5,
+          "minItems": 5,
+          "prefixItems": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "integer"
+            }
+          ],
+          "type": "array"
+        },
+        "type": "array"
+      },
+      "title": "Damage",
+      "type": "object"
+    },
+    "discard_after_s": {
+      "maxItems": 2,
+      "minItems": 2,
+      "prefixItems": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "integer"
+        }
+      ],
+      "title": "Discard After S",
+      "type": "array"
+    },
+    "gate_day": {
+      "format": "date",
+      "title": "Gate Day",
+      "type": "string"
+    },
+    "gi_seconds": {
+      "items": {
+        "type": "number"
+      },
+      "title": "Gi Seconds",
+      "type": "array"
+    },
+    "groups_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Groups Sha256",
+      "type": "string"
+    },
+    "late_ack": {
+      "maxItems": 3,
+      "minItems": 3,
+      "prefixItems": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "integer"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "title": "Late Ack",
+      "type": "array"
+    },
+    "late_ack_delay_s": {
+      "exclusiveMaximum": 10,
+      "exclusiveMinimum": 3,
+      "title": "Late Ack Delay S",
+      "type": "number"
+    },
+    "limits_kw": {
+      "items": {
+        "maxItems": 2,
+        "minItems": 2,
+        "prefixItems": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "integer"
+          }
+        ],
+        "type": "array"
+      },
+      "title": "Limits Kw",
+      "type": "array"
+    },
+    "maintenance": {
+      "maxItems": 2,
+      "minItems": 2,
+      "prefixItems": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "integer"
+        }
+      ],
+      "title": "Maintenance",
+      "type": "array"
+    },
+    "minimum_events": {
+      "const": 15,
+      "title": "Minimum Events",
+      "type": "integer"
+    },
+    "slow_p99_ms": {
+      "exclusiveMaximum": 100,
+      "exclusiveMinimum": 0,
+      "title": "Slow P99 Ms",
+      "type": "integer"
+    },
+    "starts_hst": {
+      "maxItems": 2,
+      "minItems": 2,
+      "prefixItems": [
+        {
+          "format": "time",
+          "type": "string"
+        },
+        {
+          "format": "time",
+          "type": "string"
+        }
+      ],
+      "title": "Starts Hst",
+      "type": "array"
+    },
+    "stress_seconds": {
+      "const": 90,
+      "title": "Stress Seconds",
+      "type": "integer"
+    },
+    "target_events": {
+      "const": 20,
+      "title": "Target Events",
+      "type": "integer"
+    },
+    "version": {
+      "const": "2.0-formal.1",
+      "title": "Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "version",
+    "groups_sha256",
+    "gate_day",
+    "starts_hst",
+    "block_seconds",
+    "gi_seconds",
+    "maintenance",
+    "commands",
+    "damage",
+    "discard_after_s",
+    "late_ack",
+    "late_ack_delay_s",
+    "stress_seconds",
+    "slow_p99_ms",
+    "limits_kw",
+    "minimum_events",
+    "target_events"
+  ],
+  "title": "Policy",
+  "type": "object"
+}

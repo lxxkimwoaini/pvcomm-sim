@@ -278,7 +278,7 @@ def known_context(events: Iterable[Row], before: int) -> list[Row]:
     return sorted(context, key=lambda row: row["available_at"])
 
 
-def export_master_records(root: Path, dest: Path) -> Row:
+def export_master_records(root: Path, dest: Path, *, evidence_track: str | None = None) -> Row:
     pa = importlib.import_module("pyarrow")
     pq = importlib.import_module("pyarrow.parquet")
     if dest.exists() or dest.resolve().is_relative_to(root.resolve()):
@@ -321,7 +321,10 @@ def export_master_records(root: Path, dest: Path) -> Row:
     )
     dest.mkdir(parents=True, exist_ok=False)
     output = dest / "master_records.parquet"
-    pq.write_table(pa.Table.from_pylist(rows, schema=schema), output, compression="zstd")
+    table = pa.Table.from_pylist(rows, schema=schema)
+    if evidence_track:
+        table = table.append_column("evidence_track", pa.array([evidence_track] * len(rows)))
+    pq.write_table(table, output, compression="zstd")
     result = dict(
         version="2.0-records.1",
         rows=len(rows),

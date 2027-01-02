@@ -130,7 +130,7 @@ def transactions(rows: list[Row], periods: tuple[int, ...] = (2, 5, 10)) -> list
     return stages
 
 
-def save_stages(dest: Path, rows: list[Row]) -> list[Row]:
+def save_stages(dest: Path, rows: list[Row], *, track: str | None = None) -> list[Row]:
     pa = importlib.import_module("pyarrow")
     schema = pa.schema(
         [
@@ -139,6 +139,10 @@ def save_stages(dest: Path, rows: list[Row]) -> list[Row]:
         ]
     )
     tx = transactions(rows)
+    if track:
+        schema = schema.append(pa.field("evidence_track", pa.string()))
+        for stage in tx:
+            stage["evidence_track"] = track
     write(dest / "control_transactions.parquet", tx, schema)
     return tx
 
@@ -153,6 +157,15 @@ def decoder_key(r: Row) -> tuple[Any, ...]:
     )
 
 
+def buckets(segment: Row) -> range | tuple[int, ...]:
+    """Index TCP byte ranges by KiB including a possible sequence wrap."""
+    start = segment["seq"] >> 10
+    stop = ((segment["seq"] + segment["size"] - 1) >> 10) + 1
+    if stop <= 1 << 22:
+        return range(start, stop)
+    return tuple(i % (1 << 22) for i in range(start, stop))
+
+
 def link_evidence(
     rows: list[Row],
     p0: list[Row],
@@ -164,13 +177,15 @@ def link_evidence(
     plan: Row,
 ) -> list[Row]:
     peers = {frame_key(r): r for r in p1}
-    segments: dict[tuple[int, int], list[Row]] = defaultdict(list)
+    segments: dict[tuple[int, int, int], list[Row]] = defaultdict(list)
     for seg in payloads:
         if 25041 <= seg["src_port"] <= 25043:
-            segments[seg["src_port"], seg["dst_port"]].append(seg)
-    delivery: dict[tuple[int, int], list[Row]] = defaultdict(list)
+            for bucket in buckets(seg):
+                segments[seg["src_port"], seg["dst_port"], bucket].append(seg)
+    delivery: dict[tuple[int, int, int], list[Row]] = defaultdict(list)
     for seg in arrivals:
-        delivery[seg["src_port"], seg["dst_port"]].append(seg)
+        for bucket in buckets(seg):
+            delivery[seg["src_port"], seg["dst_port"], bucket].append(seg)
     attempts: dict[tuple[Any, ...], list[Row]] = defaultdict(list)
     silent: dict[tuple[str, int], Row] = {}
     offset = scene["start_utc_ns"] - scene["start_mono_ns"]
@@ -209,7 +224,7 @@ def link_evidence(
             raise ValueError("generation follows P1 departure")
         copies = [
             s
-            for s in segments[f["src_port"], f["dst_port"]]
+            for s in segments[f["src_port"], f["dst_port"], f["tcp_start_seq"] >> 10]
             if (f["tcp_start_seq"] - s["seq"]) % (2**32) < s["size"]
         ]
         # Require a second P1 transmission before the first P0 byte of this
@@ -217,7 +232,7 @@ def link_evidence(
         received = next(
             (
                 s
-                for s in delivery[f["src_port"], f["dst_port"]]
+                for s in delivery[f["src_port"], f["dst_port"], f["tcp_start_seq"] >> 10]
                 if (f["tcp_start_seq"] - s["seq"]) % (2**32) < s["size"]
             ),
             None,
@@ -353,9 +368,10 @@ def summarize(root: Path, dest: Path) -> Row:
     p0 = decoded[0]["apdus"]
     p1 = [r for d in decoded[1:] for r in d["apdus"]]
     paired = Counter(map(frame_key, p0)) == Counter(map(frame_key, p1))
-    master = export_master_records(root, dest)
+    track = REAL if "formal" in plan else None
+    master = export_master_records(root, dest, evidence_track=track)
     rows = load(dest / "master_records.parquet")
-    tx = save_stages(dest, rows)
+    tx = save_stages(dest, rows, track=track)
     parsed = parse_run(root, output_root=dest)
     tshark = iter_jsonl([dest / "parsed" / PARSER_VERSION / "iec104_apdu.jsonl"])
     parsed_frames = Counter(decoder_key(r) for r in tshark if r["parse_status"] == "complete")
@@ -366,10 +382,19 @@ def summarize(root: Path, dest: Path) -> Row:
     devices = [
         r for i in range(1, 4) for r in json.loads((source / f"device{i}.json").read_bytes())
     ]
+    if track:
+        for item in devices:
+            item["evidence_track"] = track
     write(truth / "physical_truth.parquet", devices)
     baseline = list(iter_jsonl(sorted(source.glob("baseline*.jsonl"))))
+    if track:
+        for item in baseline:
+            item["evidence_track"] = track
     write(truth / "terminal_baseline_truth.parquet", baseline)
     links = link_evidence(rows, p0, p1, payloads, arrivals, baseline, scene, plan)
+    if track:
+        for item in links:
+            item["evidence_track"] = track
     write(truth / "wire_links.parquet", links)
     commands = inspect_commands(tx, rows, links)
     events = list(iter_jsonl([root / "observed/master_events_master.jsonl"]))
